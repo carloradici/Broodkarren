@@ -387,12 +387,13 @@ let pinInvoer='',pinMelding='',geenVoorkeur=false,laatstePin='';
 const pinSrv=()=>L.modus!=='lokaal'&&!!S.pinServer&&!!WINKEL;
 async function pinApi(doe,o){let tk='';try{tk=(await db?.sessie?.())?.access_token||''}catch(e){}
   const r=await fetch(SUPA_URL+'/functions/v1/pin',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY,Authorization:'Bearer '+(tk||SUPA_KEY)},body:JSON.stringify({doe,winkel:WINKEL?.id,...(o||{})})});return r.json().catch(()=>({ok:false,fout:'geen antwoord'}))}
-const pinFout=r=>r.fout==='zwak'?'Te makkelijke pincode. Kies er een die niet makkelijk te raden is.':r.wacht?`${r.toestel?'Op dit toestel te vaak fout':'Te vaak fout'}. Probeer het over ${Math.ceil(r.wacht/60)} min. opnieuw.`:r.over!=null?`Pincode klopt niet (nog ${r.over} keer).`:'Dat lukte niet: '+(r.fout||'onbekend');
+const pinFout=r=>r.fout==='zwak'?'Te makkelijk te raden (4 dezelfde cijfers of cijfers op een rij). Kies een andere pincode.':r.wacht?`${r.toestel?'Op dit toestel te vaak fout':'Te vaak fout'}. Probeer het over ${Math.ceil(r.wacht/60)} min. opnieuw.`:r.over!=null?`Pincode klopt niet (nog ${r.over} keer).`:'Dat lukte niet: '+(r.fout||'onbekend');
 async function pinMigreer(){if((+S.pinServer||0)>=2||L.modus==='lokaal'||!WINKEL||!kanBeheren()||!S.gebruikers.length)return;
   try{const r=await pinApi('migreer');if(!r.ok)return;S.pinServer=2;S.gebruikers=S.gebruikers.map(({pin,...g})=>g);for(const k in S.pins)S.pins[k]={t:S.pins[k]?.t||0};log('Pincodes naar de server');bewaar()}catch(e){}}
 function pinVan(g){const p=S.pins[g.id];return g.rol!=='admin'&&p&&p.t>(g.pinT||0)?p.pin:g.pin}
 function pinTijdelijk(g){if(!g||g.rol==='admin'||!g.pinTijdelijk)return false;const p=S.pins[g.id];return!(p&&p.t>(g.pinT||0))}
-function pinTeMakkelijk(p){if(/^(\d)\1{3}$/.test(p))return true;const d=[...p].map(Number);const op=d.every((x,i)=>!i||x===d[i-1]+1),af=d.every((x,i)=>!i||x===d[i-1]-1);return op||af}
+function pinTeMakkelijk(p){return/^(\d)\1{3}$/.test(p)||'01234567890'.includes(p)||'09876543210'.includes(p)}
+const pinReden=p=>(/^(\d)\1{3}$/.test(p)?'4 dezelfde cijfers':'Cijfers op een rij')+' is te makkelijk. Kies een andere pincode.';
 let pinKies={stap:1,eerste:'',invoer:'',melding:''};
 function pinKiesHtml(){const g=ik();
   return`<div class="merkscherm compact"><div class="merkkop klein"><img src="${logoSrc()}" alt="${esc(winkelNaam())}" class="merklogo"><div class="merkregel"><span class="merktitel">Welkom, ${esc(g.naam)}</span></div></div>
@@ -404,7 +405,7 @@ function cijferblokHtml(pre){return`<div class="cijferblok">${[1,2,3,4,5,6,7,8,9
 function pinKiesToets(v){const g=ik();if(!g)return;if(v==='wis'){pinKies.invoer=pinKies.invoer.slice(0,-1);pinKies.melding='';render();return}
   if(pinKies.invoer.length>=4)return;pinKies.invoer+=v;pinKies.melding='';render();if(pinKies.invoer.length<4)return;
   setTimeout(()=>{const p=pinKies.invoer;pinKies.invoer='';
-    if(pinKies.stap===1){if(pinSrv()?p===laatstePin:hashPin(p,g.id)===pinVan(g)){pinKies.melding='Kies een andere pincode dan de tijdelijke.';render();return}if(pinTeMakkelijk(p)){pinKies.melding='Te makkelijk. Kies een andere pincode.';render();return}pinKies.eerste=p;pinKies.stap=2;render();return}
+    if(pinKies.stap===1){if(pinSrv()?p===laatstePin:hashPin(p,g.id)===pinVan(g)){pinKies.melding='Kies een andere pincode dan de tijdelijke.';render();return}if(pinTeMakkelijk(p)){pinKies.melding=pinReden(p);render();return}pinKies.eerste=p;pinKies.stap=2;render();return}
     if(p!==pinKies.eerste){pinKies={stap:1,eerste:'',invoer:'',melding:'De pincodes waren niet gelijk. Begin opnieuw.'};render();return}
     if(pinSrv()){pinKies.melding='Opslaan…';render();pinApi('zet',{uid:g.id,pin:p,oud:laatstePin}).then(r=>{if(!r.ok){pinKies={stap:1,eerste:'',invoer:'',melding:r.fout==='zelfde'?'Kies een andere pincode dan de tijdelijke.':pinFout(r)};render();return}
       laatstePin=p;S.pins[g.id]={t:Date.now()};pinKies={stap:1,eerste:'',invoer:'',melding:''};log('Eigen pincode gekozen');bewaar();render();bevestig('✓ Je eigen pincode is opgeslagen');naLogin()}).catch(()=>{pinKies={stap:1,eerste:'',invoer:'',melding:'Geen internet. Probeer het zo opnieuw.'};render()});return}
@@ -420,7 +421,7 @@ function pinWijzigToets(v){const g=ik(),w=pinWijzig;if(!g||!w)return;if(v==='wis
   setTimeout(()=>{const p=w.invoer;w.invoer='';
     if(w.stap===0&&pinSrv()){w.melding='Controleren…';toonPinWijzig();pinApi('check',{uid:g.id,pin:p}).then(r=>{if(!r.ok){w.melding=pinFout(r);toonPinWijzig();return}w.melding='';w.huidig=p;w.stap=1;toonPinWijzig()}).catch(()=>{w.melding='Geen internet.';toonPinWijzig()});return}
     if(w.stap===0){if(hashPin(p,g.id)!==pinVan(g)){w.melding='Huidige pincode klopt niet.';toonPinWijzig();return}w.huidig=p;w.stap=1;toonPinWijzig();return}
-    if(w.stap===1){if(p===w.huidig){w.melding='Kies een andere pincode dan je huidige.';toonPinWijzig();return}if(pinTeMakkelijk(p)){w.melding='Te makkelijk. Kies een andere pincode.';toonPinWijzig();return}w.nieuw=p;w.stap=2;toonPinWijzig();return}
+    if(w.stap===1){if(p===w.huidig){w.melding='Kies een andere pincode dan je huidige.';toonPinWijzig();return}if(pinTeMakkelijk(p)){w.melding=pinReden(p);toonPinWijzig();return}w.nieuw=p;w.stap=2;toonPinWijzig();return}
     if(p!==w.nieuw){w.stap=1;w.nieuw='';w.melding='Niet gelijk. Kies je nieuwe pincode opnieuw.';toonPinWijzig();return}
     if(pinSrv()){w.melding='Opslaan…';toonPinWijzig();pinApi('zet',{uid:g.id,pin:p,oud:w.huidig}).then(r=>{if(!r.ok){w.stap=0;w.melding=pinFout(r);toonPinWijzig();return}if(g.rol!=='admin')S.pins[g.id]={t:Date.now()};laatstePin=p;log('Pincode gewijzigd');bewaar();sluit();pinWijzig=null;bevestig('✓ Nieuwe pincode opgeslagen')}).catch(()=>{w.melding='Geen internet.';toonPinWijzig()});return}
     if(g.rol==='admin'){const i=S.gebruikers.findIndex(x=>x.id===g.id);S.gebruikers[i]={...S.gebruikers[i],pin:hashPin(p,g.id)}}else S.pins[g.id]={pin:hashPin(p,g.id),t:Date.now()};

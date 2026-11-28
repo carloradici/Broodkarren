@@ -528,7 +528,7 @@ function belItems(){if(!isAdmin()){const o=ongelezenM();return o?[{i:'💬',t:`$
   {const pf=Object.values(S.pbFouten).filter(x=>x.t>(L.pfGezien||0)).length;if(pf&&kanBeheren()&&heeft('scan'))l.push({i:'📷',t:`${pf} ${pf===1?'leesfout':'leesfouten'} pakbon gemeld`,a:'sub',v:'leesfouten'})}
   {const p=bakkerPatronen();if(p.length)l.push({i:'⚖️',t:`Bakker levert vaker te weinig: ${p.map(x=>`${x.s.naam} (${x.keer}×)`).join(', ')}`,a:'sub',v:'pakbonnen'})}
   if(h>=19&&!S.afsluit[iso()])l.push({i:'🌙',t:'Dag nog niet afgesloten',a:'sub',v:'afsluiten'});
-  if(prof().updates&&prof().versieGezien!==APP_VERSIE)l.push({i:'✨',t:`Nieuw in versie ${APP_VERSIE}`,a:'nieuwsnu'});
+  if(updatesTonen()&&prof().versieGezien!==APP_VERSIE)l.push({i:'✨',t:`Nieuw in versie ${APP_VERSIE}`,a:'nieuwsnu'});
   return l}
 function openBel(){const l=belItems(),P=prof();
   toonSheet(`<div class="pkop"><span style="width:60px"></span><b>Meldingen</b><button data-a="sluit" style="font-weight:700">Sluiten</button></div><div class="pinhoud">

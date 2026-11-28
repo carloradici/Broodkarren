@@ -56,7 +56,7 @@ export function start(createClient) {
       if (body.doe === "zet") {
         const uid = String(body.uid || ""), pin = String(body.pin || "");
         if (!/^\d{4}$/.test(pin)) return js({ ok: false, fout: "Pincode moet 4 cijfers zijn" });
-        if (!(beheer && body.oud == null) && (/^(\d)\1{3}$/.test(pin) || /^(\d\d)\1$/.test(pin) || "0123456789".includes(pin) || "9876543210".includes(pin) || ["1122", "2580", "0852", "1357", "2468", "1004", "2000", "1990"].includes(pin))) return js({ ok: false, fout: "zwak" }); // 10.65: geen makkelijke pincodes
+        if (!(beheer && body.oud == null) && (/^(\d)\1{3}$/.test(pin) || "01234567890".includes(pin) || "09876543210".includes(pin))) return js({ ok: false, fout: "zwak" }); // 10.71: milder, alleen 4 dezelfde of op een rij
         const isEigenaar = async () => { const a = (await sb.from("app_data").select("waarde").eq("winkel", w).eq("sleutel", "beheer:gebruikers").maybeSingle()).data; return ((a?.waarde?.lijst) || []).some((g) => g.id === uid && g.rol === "admin"); };
         if (!(beheer && body.oud == null && !(await isEigenaar()))) { if (pin === String(body.oud)) return js({ ok: false, fout: "zelfde" }); const c = await check(uid, body.oud); if (!c.ok) return js(c); }
         await bewaar({ uid, hash: await maak(pin), fout: 0, slot: null }); return js({ ok: true });

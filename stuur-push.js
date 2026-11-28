@@ -271,7 +271,8 @@ Deno.serve(async (req) => {
       const magNaar = (t, soort) => { if (!soort) return true; if (toestellen.includes(t)) return !uitB[soort]; return !(((profs[t.uid] || {}).pushUit) || {})[soort]; }; // aanmeldingen die niet meer bestaan (app verwijderd, nieuwe telefoon)
       for (const b of berichten) {
         const wil = (uid) => !!(profs[uid] || {}).updates;
-        const doel = b.aan === "upd" ? [...(gebr.some((g) => g.rol === "admin" && wil(g.id)) ? toestellen : []), ...(team.subs || []).filter((t) => wil(t.uid))]
+        const isBh = (uid) => gebr.some((g) => g.id === uid && g.rol === "admin"); // 10.71: updatemelding alleen naar beheerders
+        const doel = b.aan === "upd" ? [...(gebr.some((g) => g.rol === "admin" && wil(g.id)) ? toestellen : []), ...(team.subs || []).filter((t) => isBh(t.uid) && wil(t.uid))]
           : b.aan === "levering" ? [...toestellen, ...teamToestellen]
           : String(b.aan).startsWith("uid:") ? (team.subs || []).filter((t) => t.uid === String(b.aan).slice(4))
           : toestellen;
