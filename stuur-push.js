@@ -23,6 +23,7 @@ Deno.serve(async (req) => {
     let body = {};
     try { body = await req.json(); } catch (_) { /* leeg */ }
     if (body.soort === "controle") return antwoord({ ok: true, controle: true }); // controle na live zetten: niets versturen
+    if (body.soort === "ba") return antwoord(await vanBesteladvies(sb, req, body));
     // 10.59: op slot. Testmelding alleen voor een ingelogde beheerder; "Nieuwe versie" alleen als die versie echt live staat.
     if (body.test) {
       const tk = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -306,4 +307,21 @@ Deno.serve(async (req) => {
     return antwoord({ ok: false, fout: "er ging iets mis" }, 500);
   }
 });
+  // 10.74: melding van Besteladvies (deel Bestellen) doorsturen naar de Winkelapp-toestellen van die personen. Alleen met geheim BA_SLEUTEL (in beide projecten).
+  async function vanBesteladvies(sb, req, body) {
+    const sl = Deno.env.get("BA_SLEUTEL") || "", h = String(req.headers.get("x-ba-sleutel") || "");
+    let d = sl.length ^ h.length; for (let i = 0; i < sl.length; i++) d |= sl.charCodeAt(i) ^ (h.charCodeAt(i) || 0);
+    if (!sl || d) return { ok: false, fout: "geen toegang" };
+    const w = String(body.w || ""), bw = Deno.env.get("BROOD_WINKEL") || "", uids = (Array.isArray(body.uids) ? body.uids : []).map(String).slice(0, 50), b = body.bericht || {};
+    if (!/^[\w-]{1,64}$/.test(w) || (bw && w !== bw) || !uids.length) return { ok: false, fout: "onbekend" };
+    const { data: rijen } = await sb.from("app_data").select("sleutel,waarde").eq("winkel", w).in("sleutel", ["prive:push", "pushteam", "beheer:gebruikers"]);
+    const haal = (k) => ((rijen || []).find((r) => r.sleutel === k) || {}).waarde || {};
+    const gebr = haal("beheer:gebruikers").lijst || [], bh = uids.some((u) => gebr.some((g) => g.id === u && g.rol === "admin"));
+    const doel = [...(bh ? haal("prive:push").subs || [] : []), ...(haal("pushteam").subs || []).filter((t) => uids.includes(t.uid))], gezien = new Set();
+    const tekst = { titel: String(b.titel || "Bestellen").slice(0, 80), tekst: String(b.tekst || "").slice(0, 300), tag: "ba-" + String(b.tag || "").slice(0, 40), url: "./?deel=bestellen" };
+    let n = 0;
+    for (const t of doel) { if (!t || !t.endpoint || gezien.has(t.endpoint)) continue; gezien.add(t.endpoint);
+      try { await webpush.sendNotification({ endpoint: t.endpoint, keys: t.keys }, JSON.stringify(tekst), { TTL: 3600 }); n++; } catch (e) { console.log("ba push mislukt", e?.statusCode || e); } }
+    return { ok: true, verstuurd: n };
+  }
 }

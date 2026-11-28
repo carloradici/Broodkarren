@@ -4,7 +4,7 @@ const DELEN={bestellen:['🛒','Bestellen'],brood:['🥖','Brood'],kantoor:['�
 const BA_URL='https://carloradici.github.io/Coop-Besteladvies/';
 /* 10.73: deel Bestellen = Besteladvies zelf, in een frame van dezelfde site (eigen gegevens en database). Het frame blijft bestaan tussen schermen;
    andere persoon → nieuw frame (Besteladvies logt dan zelf uit). Besteladvies vraagt via postMessage om andere schermen van de Winkelapp. */
-let baEl=null,baVoor=null;window.waWie=()=>L.sessie||null;
+let baEl=null,baVoor=null,deelUrl=new URLSearchParams(location.search).get('deel');window.waWie=()=>L.sessie||null;window.waWinkel=()=>WK.id||null;
 function baToon(aan){if(aan&&baEl&&baVoor!==L.sessie){baEl.remove();baEl=null}
   if(aan&&!baEl){baEl=document.createElement('div');baEl.id='baLaag';baEl.innerHTML='<iframe src="/Coop-Besteladvies/?inapp=1" title="Bestellen" allow="camera; publickey-credentials-get; clipboard-write"></iframe>';document.body.appendChild(baEl);baVoor=L.sessie}
   if(baEl)baEl.classList.toggle('uit',!aan)}
@@ -15,7 +15,7 @@ addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f|
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
 const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','programmas','plu','nieuw','export']);
 function delen(){if(!ik())return[];const d=[];if(isAdmin()||mag('besteladvies'))d.push('bestellen');d.push('brood');if(isAdmin())d.push('kantoor');return d}
-function deelKies(){const g=ik();if(!g)return null;if(deelVan!==g.id){deelVan=g.id;deel=null}const d=delen();
+function deelKies(){const g=ik();if(!g)return null;if(deelVan!==g.id){deelVan=g.id;deel=null}const d=delen();if(deelUrl&&d.includes(deelUrl)){deel=deelUrl;deelUrl=null;history.replaceState(null,'',location.pathname);tab='home';sub=null}
   if(deel==='')return null;if(deel&&d.includes(deel))return deel;if(d.length===1)return deel=d[0];
   const o=(L.deel||{})[g.id];return o&&d.includes(o)?deel=o:null}
 function deelTabs(){const t={brood:[['home','Home'],['lijst','Klaarzetten'],...(mag('derving')?[['derving','Derving']]:[]),['check','Checklists'],['meer','Meer']],
