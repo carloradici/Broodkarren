@@ -2,6 +2,16 @@
 let deel=null,deelVan=null;
 const DELEN={bestellen:['🛒','Bestellen'],brood:['🥖','Brood'],kantoor:['🗂','Kantoor']};
 const BA_URL='https://carloradici.github.io/Coop-Besteladvies/';
+/* 10.73: deel Bestellen = Besteladvies zelf, in een frame van dezelfde site (eigen gegevens en database). Het frame blijft bestaan tussen schermen;
+   andere persoon → nieuw frame (Besteladvies logt dan zelf uit). Besteladvies vraagt via postMessage om andere schermen van de Winkelapp. */
+let baEl=null,baVoor=null;window.waWie=()=>L.sessie||null;
+function baToon(aan){if(aan&&baEl&&baVoor!==L.sessie){baEl.remove();baEl=null}
+  if(aan&&!baEl){baEl=document.createElement('div');baEl.id='baLaag';baEl.innerHTML='<iframe src="/Coop-Besteladvies/?inapp=1" title="Bestellen" allow="camera; publickey-credentials-get; clipboard-write"></iframe>';document.body.appendChild(baEl);baVoor=L.sessie}
+  if(baEl)baEl.classList.toggle('uit',!aan)}
+addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!isObj(e.data))return;const{wa,v}=e.data;
+  if(wa==='deelkies'){deel='';tab='home';sub=null;terugL=[];render()}
+  else if(wa==='sub'&&['dragers','vtretour'].includes(v)){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
+  else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
 const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','programmas','plu','nieuw','export']);
 function delen(){if(!ik())return[];const d=[];if(isAdmin()||mag('besteladvies'))d.push('bestellen');d.push('brood');if(isAdmin())d.push('kantoor');return d}
@@ -18,7 +28,7 @@ let terugL=[];
 function terugDoel(){const p=terugL[terugL.length-1];if(p&&!(p.tab===tab&&p.sub===sub))return p;return['dragers','vtretour'].includes(sub)?{tab:'home',sub:null}:KANTOOR.has(sub)&&isAdmin()?(deel==='kantoor'?{tab:'home',sub:null}:{tab:'meer',sub:'kantoor'}):{tab:'meer',sub:null}}
 function terugKnop(){const p=terugDoel(),n=p.sub==='kantoor'?'Kantoor':p.sub?'Terug':p.tab==='home'?(deel==='kantoor'?'Kantoor':deel==='bestellen'?'Bestellen':'Home'):(deelTabs().find(x=>x[0]===p.tab)||[,'Terug'])[1];return`<button class="terug" data-a="terug">‹ ${n}</button>`}
 function kiesHtml(){const g=ik(),u=new Date().getHours(),groet=u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond',{n,k}=homeKlaar(),o=betalenMag()?tbOpen().length:0;
-  const sub={bestellen:'Besteladvies, karren tellen, retourbonnen en bestelboeken',brood:n?(k===n?'✓ Alles klaargezet':`Nog ${n-k} klaar te zetten`):'Klaarzetten, derving en taken',kantoor:o?`${o} ${o===1?'factuur':'facturen'} te betalen`:'Facturen, uren, rooster en beheer'};
+  const sub={bestellen:'Besteladvies: advies, bestellen, tellen en acties',brood:n?(k===n?'✓ Alles klaargezet':`Nog ${n-k} klaar te zetten`):'Klaarzetten, derving en taken',kantoor:o?`${o} ${o===1?'factuur':'facturen'} te betalen`:'Facturen, uren, rooster en beheer'};
   return`<div class="kop"><div class="koprij"><h1>${groet} ${esc((g.naam||'').split(' ')[0])}</h1>${info('delen')}</div><p>Waar ga je mee aan de slag?</p></div>
   <div class="deeltegels">${delen().map(d=>`<button class="deeltegel deel-${d}" data-a="deel" data-v="${d}"><span class="deelic">${DELEN[d][0]}</span><span class="groei"><b>${DELEN[d][1]}</b><span class="sub">${esc(sub[d])}</span></span><span class="pijl">›</span></button>`).join('')}</div>
   <label class="deelonthoud"><input type="checkbox" id="deelOnthoud" ${(L.deel||{})[g.id]?'checked':''}> Onthoud mijn keuze op dit toestel</label>

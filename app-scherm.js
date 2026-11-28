@@ -17,6 +17,7 @@ function render(){
   if(typeof terugBewaak==='function')setTimeout(terugBewaak,0);
   try{toonUpdateBalk()}catch(e){}
   if(rbOpen())renderRetour();
+  baToon(!!L.sessie&&deel==='bestellen'&&tab==='home'&&!sub);
   const k=m.querySelector('.kop');if(k&&!merk){k.insertAdjacentHTML('afterbegin',`<img class="koplogo" src="${logoSrc()}" alt="${esc(winkelNaam())}">${isAdmin()||ongelezenM()?(()=>{const n=belItems().length;return`<button class="belknop" data-a="bel" aria-label="Meldingen">🔔${n?`<span class="belgetal">${n}</span>`:''}</button>`})():''}${ik()&&S.gebruikers.filter(g=>g.rol==='admin'||g.actief!==false).length>1?`<button class="wisselknop ${isAdmin()||ongelezenM()?'metbel':''}" data-a="wissel">${prof().emoji||'👤'} ${esc((ik().naam||'').split(' ')[0])} ⇄</button>`:''}`);const t=m.querySelector(':scope > .terug');if(t)k.prepend(t);else if(deel&&delen().length>1)k.insertAdjacentHTML('beforeend',`<button class="deelknop" data-a="deelkies">⇄ ${DELEN[deel][1]}</button>`)}
 }
 function _render(){
