@@ -190,7 +190,7 @@ function meerHtml(){
   if(sub==='dervingeuro'&&isAdmin())return terug+dervEuroHtml();
   if(sub==='uren'&&isAdmin())return terug+urenBeheerHtml();
   if(sub==='dragers'&&delen().includes('bestellen'))return terug+drHtml();
-  if(sub==='vtretour'&&betalenMag()&&delen().includes('bestellen'))return terug+vtRetourHtml();
+  if(sub==='vtretour'&&betalenMag()&&delen().includes('bestellen'))return terug+`<div class="kop"><div class="koprij"><h1>🧾 Retourbonnen Van Tol</h1>${info('vtretour')}</div><p>Scans, invullen, nakijken met de weekstaten en claimen</p></div><div id="rbView"></div>`;
   if(sub==='bestelboeken'&&bbMag())return terug+bestelboekenHtml();
   if(sub==='bbkies'&&bbMag())return`<button class="terug" data-a="sub" data-v="bestelboeken">‹ Bestelboeken</button>`+bbKiesHtml();
   if(sub==='bbsan'&&bbMag())return`<button class="terug" data-a="sub" data-v="bestelboeken">‹ Bestelboeken</button>`+bbSanHtml();
