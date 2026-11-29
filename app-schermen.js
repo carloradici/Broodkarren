@@ -232,7 +232,7 @@ function meerHtml(){
     ['soorten','Broodsoorten en instellingen','Soorten, karren, bakmomenten, oven',()=>mag('soorten')||mag('karren')],['programmas',"Bakprogramma's","Programma's koppelen aan producten",()=>mag('soorten')],['team','Medewerkers en rechten','Accounts beheren',()=>isAdmin()&&kanBeheren(),isAdmin()?'Alleen op je eigen telefoon':null],
     ['gedaan','Vandaag gedaan','Per persoon wat er is gedaan',()=>isAdmin()],['log','Logboek','Wie deed wat en wanneer',()=>isAdmin()],
     ['bestelboeken','📘 Bestelboeken','Eigen bestelboeken uit het bestelboek van de leverancier',()=>bbMag()],['nieuw','Nieuwe producten','Verkoop van nieuwe producten volgen',()=>mag('export')],['export','Exporteren naar Excel','Planning, derving of weekrapport',()=>mag('export')],['plu','PLU-lijst','PLU-nummers opzoeken',()=>true],['instellingen','App-instellingen','Weergave en persoonlijke keuzes',()=>true],['uitleg','Uitleg','Hoe werkt de app?',()=>true]];
-  if(meerAlg)return meerLijstHtml(items);
+  if(meerAlg||deel==='instellingen'&&tab==='home')return meerLijstHtml(items);
   if(kt)return`${terug}<div class="kop"><div class="koprij"><h1>🗂 Kantoor</h1>${info('kantoor')}</div><p>Alleen voor jou. Medewerkers zien dit niet.</p></div>${meerLijstHtml(items,true)}`;
   return`<div class="kop"><div class="koprij"><h1>Meer</h1>${info('meer')}</div><p>Ingelogd als <b>${esc(g.naam)}</b> (${g.rol==='admin'?'beheerder':'medewerker'})</p></div>
     ${meerLijstHtml(items)}

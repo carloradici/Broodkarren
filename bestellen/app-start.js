@@ -6,7 +6,7 @@
     const r = $('.kopRij .ruimte'); if (r) r.insertAdjacentHTML('beforebegin', '<button class="wiebtn" id="deelB" style="margin-left:8px">⇄ Bestellen</button>'); $('#deelB').onclick = () => naarWA('deelkies');
     const wie = waNu('waWie'), oud = ls.get('cba-wa-wie'); ls.set('cba-wa-wie', wie);
     if (oud && wie !== oud && sess) return logout(true);
-    addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data && e.data.ba === 'meldingen') OPEN ? ga('meldingen') : (window.__baMeld = 1); }); }
+    addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data && ['meldingen', 'beheer'].includes(e.data.ba)) OPEN ? (e.data.ba === 'beheer' ? naarKantoor() : ga('meldingen')) : (window.__baMeld = e.data.ba); }); }
   if (DEMO) return showLogin();
   if (sess) start(); else showLogin();
 });

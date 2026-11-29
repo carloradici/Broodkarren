@@ -3,7 +3,7 @@ function foutTekstKort(e){const m=String(e&&(e.message||e)||'onbekend');const st
 function meldFout(e,waar){const t=foutTekstKort(e);console.error(waar,e);try{L.laatsteFout={t:Date.now(),waar:waar||'',tekst:t,versie:APP_BOUW};bewaarL()}catch(x){}
   try{let el=document.getElementById('foutbalk');if(!el){el=document.createElement('div');el.id='foutbalk';document.body.appendChild(el)}
     el.innerHTML=`<b>Er ging iets mis${waar?' bij '+esc(waar):''}</b><div>${esc(t)}</div><button data-a="foutweg">Oké</button>`;el.classList.add('open')}catch(x){}}
-function veiligScherm(){try{return tab==='home'?(deel==='kantoor'?kantoorHomeHtml():deel==='bestellen'?bestellenHomeHtml():homeHtml()):tab==='uren'?urenPaginaHtml():tab==='check'?checkHtml():tab==='lijst'?lijstHtml():tab==='plan'?planHtml():tab==='derving'?dervingHtml():meerHtml()}
+function veiligScherm(){try{return tab==='home'?(deel==='instellingen'?meerHtml():deel==='kantoor'?kantoorHomeHtml():deel==='bestellen'?bestellenHomeHtml():homeHtml()):tab==='uren'?urenPaginaHtml():tab==='check'?checkHtml():tab==='lijst'?lijstHtml():tab==='plan'?planHtml():tab==='derving'?dervingHtml():meerHtml()}
   catch(e){const waar=(tab==='meer'&&sub?'Meer → '+sub:tab);meldFout(e,waar);if(tab==='meer'&&sub){sub=null;try{return meerHtml()}catch(x){}}tab='meer';sub=null;try{return meerHtml()}catch(x){return'<p class="leeg">Er ging iets mis. Sluit de app en open hem opnieuw.</p>'}}}
 window.addEventListener('error',e=>{if(e&&e.error)meldFout(e.error,'')});
 window.addEventListener('unhandledrejection',e=>{const r=e&&e.reason;if(r&&!(r.name==='AbortError'||r.conflict))meldFout(r,'')});
