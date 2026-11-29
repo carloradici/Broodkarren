@@ -1,9 +1,9 @@
-const VERSIE = '2.39';
+const VERSIE = '2.40';
 /* 2.32: binnen Coop Winkelapp (deel Bestellen) draait de app in een frame van dezelfde site; naarWA stuurt een verzoek naar de Winkelapp */
 const INAPP = window.top !== window.self, naarWA = (wa, v) => { try { parent.postMessage({ wa, v }, location.origin); } catch (e) { } }, waNu = k => { try { return parent[k](); } catch (e) { return null; } };
 const VAPID_PUB = 'BOChxPqkP4LeLJb1ALruz2OGohK0RhAU2neR_tluJxKv6A85Snt5-e6hhmMZKdGTddp0aXpxcer8vqLOiyWIHYU';
-const SB_URL = 'https://qgrexmttlceegavnkmkx.supabase.co';
-const SB_KEY = 'sb_publishable_X_oyYWBNmGl1_tMI-R3wnw_LAi45_me';
+const SB_URL = 'https://dmvutkvpnoeenybznskz.supabase.co'; // 3.0: één database met de Winkelapp (schema ba)
+const SB_KEY = 'sb_publishable_bWdFBTPWPSK9nLo3UDZn5w_6uvDQ_eu';
 const SRI = {}; // 2.29: alle bibliotheken staan in lib/ (geen externe scripts meer)
 const LIB = {
   // 2.25: vaste bibliotheken op de eigen site (geen afhankelijkheid van een CDN); de rest met controle-vingerafdruk (SRI)
@@ -40,7 +40,7 @@ async function idel(k) { delete mem[k]; const d = await db(); if (!d) return; re
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 
 /* ---------- Supabase ---------- */
-let sess = ls.get('cba-sess');
+let sess = INAPP ? { kind: 'wa' } : ls.get('cba-sess');
 async function authCall(grant, body) {
   const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -56,16 +56,15 @@ async function anoniem() {
   ls.set('cba-sess', sess); return sess;
 }
 const rpc = (fn, body) => rest('rpc/' + fn, { method: 'POST', body: body || {} });
-async function token() {
-  if (!sess) throw new Error('niet ingelogd');
-  if (Date.now() > sess.exp - 60000) await authCall('refresh_token', { refresh_token: sess.rt });
-  return sess.at;
+async function token() { // 3.0: de inlog van de Winkelapp (die ververst het token zelf)
+  let t = null; try { t = INAPP && await parent.waToken(); } catch (e) { }
+  if (!t) throw new Error('niet ingelogd'); return t;
 }
 /* 2.25: gegevens die andere toestellen kunnen invullen ontsmetten vóór gebruik (tegen kwaadaardige tekst): foto alleen als echte afbeelding, andere tekstvelden zonder < > " ' ` */
 const fotoOk = f => typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : '';
 function schoon(o) { if (!o || typeof o !== 'object') return o; const r = Array.isArray(o) ? [] : {}; for (const k in o) { const v = o[k]; r[k] = k === 'foto' ? fotoOk(v) : typeof v === 'string' ? v.replace(/[<>"'`]/g, '') : v && typeof v === 'object' ? schoon(v) : v; } return r; }
 async function rest(path, opt = {}) {
-  const h = { apikey: SB_KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' };
+  const h = { apikey: SB_KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json', 'Accept-Profile': 'ba', 'Content-Profile': 'ba' };
   Object.assign(h, opt.headers || {});
   const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined });
   if (!r.ok) { const t = await r.text(); throw new Error(`${r.status}: ${t.slice(0, 200)}`); }

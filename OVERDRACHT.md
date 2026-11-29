@@ -1,4 +1,4 @@
-# Overdracht – Coop Winkelapp (stand 29-11-2026, versie 10.78 / Bestellen 2.38)
+# Overdracht – Coop Winkelapp (stand 29-11-2026, versie 10.81 / Bestellen 2.40)
 
 Lees eerst `CLAUDE.md`. Dit bestand gaat over **lopend werk**. Vraag Carlo bij de start van een nieuwe chat of dit nog klopt, vóór je iets bouwt. Bouw pas na "bouwen".
 
@@ -10,6 +10,10 @@ Lees eerst `CLAUDE.md`. Dit bestand gaat over **lopend werk**. Vraag Carlo bij d
 
 ## Besluit 29-11: één database eerst (fase 4 vóór fase 2)
 Carlo wil alles in één; de Bestellen-database verdwijnt. Daarom geen losse fase 2: stappen 1) structuur uitlezen (db-uitlezen.yml, 10.78) 2) tabellen in Winkelapp-database 3) medewerkers/rechten in de Winkelapp-lijst (Carlo zet Bestellen-rechten zelf), eigen pincodes/Face ID/startcodes Bestellen weg 4) Bestellen + serverfuncties omzetten 5) gegevens overzetten, omschakelen, oud project weg. Antwoorden Carlo: inkoop alleen hij; pc-export: hij doet het met stappen van Claude (nieuwe zip via Automatisch uploaden, 1-testen.cmd, 2-installeren.cmd; oud adres blijft werken tot hij klaar is). Stap 2 en 3 gedaan (zie CLAUDE.md, Eén database). Carlo zet zelf de Bestellen-vinkjes van zijn medewerkers. Bekend: één inlog van 2.37 werkt alleen voor beheerders (face_sessie eist rol beheerder); lost zich op in stap 3/4. 10.78: blok Algemeen van keuzepagina weg, bestellen/app-retour.js weg.
+
+## Stand na stap 4/5 (29-11)
+- Bestellen op de Winkelapp-database, gegevens gekopieerd. Open: Carlo zet de pc om (nieuwe zip via Bestellen › Automatisch uploaden, uitpakken in C:\Besteladvies, 1-testen.cmd, 2-installeren.cmd); daarna db-kopie met tabellen `kassa dagverkoop upload_log`. Carlo zet Bestellen-vinkjes van medewerkers. Opruimen: oude login-code in bestellen/app-login.js en app-home (medewerkers/koppelcode-schermen), functies face/bo; oude project pas weg als alles een week goed loopt.
+- 2.38 had een fout (Meer opende niet, return-regel weggevallen door filteren op een woord); hersteld in 2.39. Les: alleen exact aangewezen regels verwijderen en elk geraakt scherm openen.
 
 ## Oud plan "100% integreren" (fase 1 klaar; fase 2 en 3 nog; fase 4 later)
 **Fase 2 – dubbele onderdelen samenvoegen** (eerst kort voorstel per punt). Advies: eerst medewerkers/rechten (lost ook naam-koppeling van één inlog op) en meldingen.

@@ -183,7 +183,7 @@ async function boekAutoHaal(nu) {
   boekArchHaal();
 }
 const BOEK_URL = 'https://static.reto.media/ordervantolversuniecom/bestelboeken/';
-async function boekHaal(naam) { try { const r = await fetch(`${SB_URL}/functions/v1/folder?w=${W}&url=${encodeURIComponent(BOEK_URL + naam)}`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await token() } }); if (!r.ok) return null; const b = await r.arrayBuffer(); return b.byteLength > 1000 ? new File([b], naam, { type: 'application/pdf' }) : null; } catch (e) { return null; } }
+async function boekHaal(naam) { try { const r = await fetch(`${SB_URL}/functions/v1/ba-folder?w=${W}&url=${encodeURIComponent(BOEK_URL + naam)}`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await token() } }); if (!r.ok) return null; const b = await r.arrayBuffer(); return b.byteLength > 1000 ? new File([b], naam, { type: 'application/pdf' }) : null; } catch (e) { return null; } }
 /* 1.73: eenmalig oudere bestelboeken ophalen; hun artikelen herkennen verkoop die niet meer in het boek staat */
 async function boekArchHaal() {
   const k = 'cba-boekarch2-' + W; if (boekArchHaal.bezig || ls.get(k) || !S.boeken.vers || !S.boeken.kw) return; boekArchHaal.bezig = 1; let n = 0; toast('Oude bestelboeken zoeken…', 3000);

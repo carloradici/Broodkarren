@@ -20,7 +20,7 @@ async function sync(full) {
   try {
     setSync('Bijwerken…');
     winkels = await rpc('mijn_winkels');
-    if (!winkels.length) { if (sess && sess.kind === 'anon') ontkoppeld(); else geenWinkel(); return; }
+    if (!winkels.length) { if (INAPP) return loginKader('Bestellen', '<p>Log in de Winkelapp opnieuw in met je pincode of Face ID.</p>'); if (sess && sess.kind === 'anon') ontkoppeld(); else geenWinkel(); return; }
     if (!W || !winkels.some(x => x.id === W)) {
       if (winkels.length === 1) { W = winkels[0].id; ls.set('cba-w', W); }
       else { kiesWinkel(); return; }
@@ -78,7 +78,7 @@ async function sync(full) {
     if (!document.body.classList.contains('inlog')) render();
   } catch (e) {
     console.warn(e); netFout(e); setSync();
-    if (/niet ingelogd|refresh|Invalid Refresh|401|JWT/i.test(e.message) && navigator.onLine) { sess = null; ls.del('cba-sess'); showLogin('Je sessie is verlopen. Log opnieuw in of koppel het toestel opnieuw.'); }
+    if (/niet ingelogd|refresh|Invalid Refresh|401|JWT/i.test(e.message) && navigator.onLine) { if (INAPP) return waIn(); sess = null; ls.del('cba-sess'); showLogin('Je sessie is verlopen. Log opnieuw in of koppel het toestel opnieuw.'); }
   }
 }
 function applyOutboxLocal() { for (const o of outbox) applyLocal(o); }

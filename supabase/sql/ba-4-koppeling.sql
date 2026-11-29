@@ -11,7 +11,7 @@ select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'naam', w.naam, 'plaats
 drop function if exists ba.push_abo(uuid, text, jsonb, jsonb);
 create or replace function ba.push_abo(w uuid, ep text, sub jsonb, wie text, uit jsonb) returns boolean language plpgsql security definer set search_path = ba, public as $$
 declare p jsonb := ba.persoon(w); begin
-if p is null or sub->>'endpoint' is distinct from ep or (ep !~ '^https://([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)/' and ep !~ '^wa:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64}$') then return false; end if;
+if p is null or sub->>'endpoint' is distinct from ep or (ep !~ '^https://([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)/' and ep !~ '^wa:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64}$') or (ep ~ '^wa:' and ep <> 'wa:' || w || ':' || (p->>'id')) then return false; end if;
 delete from push_abos where endpoint = ep; insert into push_abos (endpoint, winkel_id, sub, wie, uit, uid) values (ep, w, sub, 'mw:' || (p->>'id'), coalesce(uit, '[]'), auth.uid()); return true; end $$;
 drop function if exists ba.nieuwe_uploadsleutel(uuid);
 create or replace function ba.nieuwe_uploadsleutel(w uuid, wie text) returns text language plpgsql security definer set search_path = ba, public, extensions as $$

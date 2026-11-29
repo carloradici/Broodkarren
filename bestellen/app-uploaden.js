@@ -1,5 +1,5 @@
 /* ---------- 1.12: uploaden op Home en automatisch uploaden ---------- */
-const AUTO_URL = SB_URL + '/functions/v1/dagexport';
+const AUTO_URL = SB_URL + '/functions/v1/ba-dagexport';
 function uploadStatus() {
   const last = M.dagLijst[M.dagLijst.length - 1]; const oud = last ? C.diff(last, C.today()) : 99;
   const d = [last ? `Verkoop t/m ${C.fmtDag(last)}` : 'Nog geen verkoop'];
