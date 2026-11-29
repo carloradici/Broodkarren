@@ -1,6 +1,6 @@
 # Coop Winkelapp (was Brood Opzet, repo Broodkarren) – afspraken voor Claude
 
-Web-app (PWA) van Coop Vogelenzang voor broodkarren klaarzetten, derving, bestellen, uren, chat enz. Draait via GitHub Pages, offline met Supabase-sync. Eigenaar: Carlo (werkt alleen vanaf zijn iPhone, spreekt Nederlands).
+Web-app (PWA) van Coop Vogelenzang voor broodkarren klaarzetten, derving, bestellen, uren, chat enz. Draait via GitHub Pages op https://winkelapp.coopvogelenzang.nl (10.90, CNAME-bestand; subdomein bij Strato → carloradici.github.io, domein geverifieerd bij GitHub; oude link carloradici.github.io/Broodkarren stuurt door), offline met Supabase-sync. Eigenaar: Carlo (werkt alleen vanaf zijn iPhone, spreekt Nederlands).
 
 ## Werkwijze
 - **Staat er een `OVERDRACHT.md`, lees die direct na dit bestand** (lopend werk uit de vorige chat) en vraag Carlo eerst of het nog klopt.

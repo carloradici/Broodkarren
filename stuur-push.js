@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
       if (!ok) return antwoord({ ok: false, fout: "alleen voor de beheerder" }, 403);
     }
     if (body.soort === "update") {
-      const live = await fetch("https://carloradici.github.io/Broodkarren/index.html?t=" + Date.now()).then((r) => r.text()).catch(() => "");
+      const live = await fetch("https://winkelapp.coopvogelenzang.nl/index.html?t=" + Date.now()).then((r) => r.text()).catch(() => "");
       if (!live.includes(`APP_BOUW='${String(body.versie || "")}'`)) return antwoord({ ok: false, fout: "deze versie staat niet live" }, 400);
     }
 

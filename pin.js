@@ -86,9 +86,9 @@ export function start(createClient) {
         if (body.doe === "faceUit") { await sb.from("pin_geheim").delete().eq("winkel", w).eq("uid", fk); return js({ ok: true }); }
         let f = null; try { f = JSON.parse((await rij(fk))?.hash || "null"); } catch (_) { } if (!f || f.cred !== body.cred) return js({ ok: false, weg: true });
         if (body.doe === "faceC") { const c = b64u(crypto.getRandomValues(new Uint8Array(32))); await fz({ ...f, c, ct: Date.now() + 120000 }); return js({ ok: true, c }); }
-        if (body.doe === "faceLogin") { let c = ""; try { c = JSON.parse(new TextDecoder().decode(ub64u(String(body.cd || "")))).challenge; } catch (_) { }
+        if (body.doe === "faceLogin") { let c = "", o = ""; try { ({ challenge: c, origin: o } = JSON.parse(new TextDecoder().decode(ub64u(String(body.cd || ""))))); } catch (_) { }
           const { c: fc, ct, ...k } = f; if (!fc || c !== fc || !(ct > Date.now())) return js({ ok: false }, 401); await fz(k); // uitdaging eenmalig
-          const n = await controleer({ pub: k.pub, alg: k.alg, teller: +k.n || 0, uitdaging: c, cd: String(body.cd), ad: String(body.ad || ""), sig: String(body.sig || ""), rp: "carloradici.github.io", origins: ["https://carloradici.github.io"] }).catch(() => null);
+          const n = await controleer({ pub: k.pub, alg: k.alg, teller: +k.n || 0, uitdaging: c, cd: String(body.cd), ad: String(body.ad || ""), sig: String(body.sig || ""), rp: String(o).replace("https://", ""), origins: ["https://winkelapp.coopvogelenzang.nl", "https://carloradici.github.io"] }).catch(() => null);
           if (n === null) return js({ ok: false }, 401); await fz({ ...k, n }); await sb.rpc("pin_toestel_goed", { d: user.id }); await baSessie(uid); return js({ ok: true, bewijs: await maakBewijs(w, uid) }); }
         return js({ ok: false }, 400);
       }
