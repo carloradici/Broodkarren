@@ -1,0 +1,18 @@
+# Schema ba (Bestellen) zichtbaar maken in de API van de Winkelapp-database, naast public. Met de hand starten; doet niets als ba er al bij staat.
+name: db-api
+on: workflow_dispatch
+permissions: {}
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Schema ba toevoegen
+        env:
+          T: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          U=https://api.supabase.com/v1/projects/dmvutkvpnoeenybznskz/postgrest
+          s=$(curl -s -m 60 $U -H "Authorization: Bearer $T" | jq -r '.db_schema // empty'); echo "nu: $s"
+          [ -n "$s" ] || { echo "::error::kon instelling niet lezen"; exit 1; }
+          echo "$s" | tr ',' '\n' | tr -d ' ' | grep -qx ba && { echo "::notice::ba staat er al"; exit 0; }
+          n=$(curl -s -m 60 -X PATCH $U -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d "$(jq -n --arg s "$s, ba" '{db_schema:$s}')" | jq -r '.db_schema // empty')
+          echo "$n" | grep -q ba && echo "::notice::gelukt: $n" || { echo "::error::mislukt"; exit 1; }

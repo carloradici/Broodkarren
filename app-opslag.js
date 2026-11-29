@@ -75,6 +75,7 @@ function maakDb(){
     async anoniem(){return chk(await c.auth.signInAnonymously()).session},
     async registreer(e,p){return chk(await c.auth.signUp({email:e,password:p,options:{emailRedirectTo:appUrl()}})).session},
     async logout(){await c.auth.signOut({scope:'local'})},
+    async baUit(){if(wid())await c.schema('ba').rpc('uitloggen',{w:wid()})}, /* 10.79: Bestellen-sessie van dit toestel stoppen */
     async retourWeg(p){chk(await c.storage.from('retour').remove([p]))},
     async retourUrl(p){const r=await c.storage.from('retour').createSignedUrl(p,600);return r.data?.signedUrl||null},
     async retourUp(p,b){chk(await c.storage.from('retour').upload(p,b,{upsert:true,contentType:'image/jpeg'}))},

@@ -270,7 +270,7 @@ document.addEventListener('click',async e=>{
   case'kiesnaam':loginKeuze=v;pinInvoer='';pinMelding='';render();return;
   case'pin':if(pinInvoer.length>=4)return;pinInvoer+=v;pinMelding='';if(pinInvoer.length===4){render();setTimeout(probeerLogin,120)}else render();return;
   case'pinwis':pinInvoer=pinInvoer.slice(0,-1);pinMelding='';render();return;
-  case'uitloggen':if(prof().overdracht&&!chatOverdrachtKlaar&&L.sessie&&ik()){chatOverdrachtVraag('uitloggen');return}chatOverdrachtKlaar=false;log('Uitgelogd');L.sessie=null;ovenModus=false;bewaar();render();return;
+  case'uitloggen':if(prof().overdracht&&!chatOverdrachtKlaar&&L.sessie&&ik()){chatOverdrachtVraag('uitloggen');return}chatOverdrachtKlaar=false;log('Uitgelogd');db?.baUit?.().catch(()=>{});L.sessie=null;ovenModus=false;bewaar();render();return;
   case'gebruiker':openGebruiker(S.gebruikers.find(x=>x.id===v));return;
   case'nieuwegebruiker':openGebruiker({id:nieuwId(),naam:'',rol:'medewerker',rechten:{...STANDAARD_RECHTEN},actief:true,nieuw:true});return;
   case'gopslaan':gebruikerOpslaan();return;
@@ -360,7 +360,7 @@ document.addEventListener('click',async e=>{
   case'oefenstop':location.reload();return;
   case'nieuwsklaar':S.profielen[L.sessie]={...(S.profielen[L.sessie]||{}),versieGezien:APP_VERSIE};bewaar();sluit();toonOverdracht();return;
   case'karkleur':{const k=S.karren.find(x=>x.nr===+v);if(k)k.kleur=b.dataset.k;else S.karren.push({nr:+v,naam:'',kleur:b.dataset.k});bewaar();render();return}
-  case'wissel':if(prof().overdracht&&!chatOverdrachtKlaar&&L.sessie&&ik()){chatOverdrachtVraag('wissel');return}chatOverdrachtKlaar=false;log('Gewisseld van persoon');L.sessie=null;loginKeuze=null;geenVoorkeur=true;ovenModus=false;sub=null;bewaar();render();return;
+  case'wissel':if(prof().overdracht&&!chatOverdrachtKlaar&&L.sessie&&ik()){chatOverdrachtVraag('wissel');return}chatOverdrachtKlaar=false;log('Gewisseld van persoon');db?.baUit?.().catch(()=>{});L.sessie=null;loginKeuze=null;geenVoorkeur=true;ovenModus=false;sub=null;bewaar();render();return;
   case'welkomdeel':welkomDeel();return;
   case'welkompdf':maakQrPdf('welkom');return;
   case'qrwinkel':if(!isAdmin())return;toonSheet(`<div class="pkop"><span style="width:70px"></span><b>QR-code voor de winkel</b><button data-a="sluit" style="font-weight:700">Klaar</button></div><div class="pinhoud"><p class="hulp">Hang deze A4 op bij de broodafdeling. Collega's scannen hem met de camera en zetten de app op hun beginscherm, op iPhone én Android.</p><div id="winkelQr" class="welkomqr groot"></div><div class="knoppen"><button class="knop" data-a="qrwinkelpdf">PDF maken / printen</button></div><p class="hulp" style="text-align:center">${esc(appUrl())}</p></div>`);laadQr().then(()=>{const el=document.getElementById('winkelQr');if(el)el.innerHTML=qrSvg(appUrl(),6)}).catch(()=>{});return;

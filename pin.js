@@ -60,7 +60,9 @@ export function start(createClient) {
         if (pg.laatste) { await sb.from("app_data").upsert({ winkel: w, sleutel: "prive:pinslot", waarde: { uid, t: Date.now() } }, { onConflict: "winkel,sleutel" }); return { ok: false, wacht: pg.duur || 300 }; }
         return h ? { ok: false, over: pg.over } : { ok: false, fout: "geen pincode" };
       };
-      if (body.doe === "check") return js(await check(String(body.uid || ""), body.pin));
+      const baSessie = async (u) => { try { const a = (await sb.from("app_data").select("waarde").eq("winkel", w).eq("sleutel", "beheer:gebruikers").maybeSingle()).data, g = ((a?.waarde?.lijst) || []).find((x) => x.id === u); // 10.79: sessie voor Bestellen (schema ba), 12 uur
+        if (g && (g.rol === "admin" || (g.actief !== false && g.rechten?.besteladvies === true))) await sb.schema("ba").rpc("sessie_maak", { d: user.id, w, p: u }); } catch (_) { } };
+      if (body.doe === "check") { const uid = String(body.uid || ""), r = await check(uid, body.pin); if (r.ok) await baSessie(uid); return js(r); }
       if (body.doe === "zet") {
         const uid = String(body.uid || ""), pin = String(body.pin || "");
         if (!/^\d{4}$/.test(pin)) return js({ ok: false, fout: "Pincode moet 4 cijfers zijn" });
@@ -87,7 +89,7 @@ export function start(createClient) {
         if (body.doe === "faceLogin") { let c = ""; try { c = JSON.parse(new TextDecoder().decode(ub64u(String(body.cd || "")))).challenge; } catch (_) { }
           const { c: fc, ct, ...k } = f; if (!fc || c !== fc || !(ct > Date.now())) return js({ ok: false }, 401); await fz(k); // uitdaging eenmalig
           const n = await controleer({ pub: k.pub, alg: k.alg, teller: +k.n || 0, uitdaging: c, cd: String(body.cd), ad: String(body.ad || ""), sig: String(body.sig || ""), rp: "carloradici.github.io", origins: ["https://carloradici.github.io"] }).catch(() => null);
-          if (n === null) return js({ ok: false }, 401); await fz({ ...k, n }); await sb.rpc("pin_toestel_goed", { d: user.id }); return js({ ok: true, bewijs: await maakBewijs(w, uid) }); }
+          if (n === null) return js({ ok: false }, 401); await fz({ ...k, n }); await sb.rpc("pin_toestel_goed", { d: user.id }); await baSessie(uid); return js({ ok: true, bewijs: await maakBewijs(w, uid) }); }
         return js({ ok: false }, 400);
       }
       if (/^uren/.test(body.doe)) { // 10.64: eigen uren (prive:uren), alleen met een geldig persoonsbewijs; tijden moeten 'nu' zijn (±10 min)
