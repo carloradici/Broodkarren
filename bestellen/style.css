@@ -553,7 +553,7 @@ header.kop.sub .koplogo{display:none}
 header.kop.sub .kopRij{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 8px)}
 header.kop.sub .sync{padding-right:110px;text-align:left}
 header.kop.sub .terug{margin-top:0;font-size:17px;padding:10px 14px 6px 0;min-height:44px}
-header.kop.sub h1{font-size:23px;margin:2px 110px 0 0}header.kop.sub .terug.hide+.groet+h1{margin-top:8px}
+header.kop.sub h1{font-size:23px;margin:2px 110px 0 0}header.kop.sub .terug.hide+.groet+.titelrij h1{margin-top:8px}
 header.kop.sub p:empty{display:none}header.kop.sub p{font-size:14px}
 .belknop,.belwrap .hulpknop{width:44px;height:44px}
 /* bestellijst */
@@ -728,3 +728,20 @@ svg.qrk{width:44px;height:44px;display:block;margin-top:3px}
 .rijflex{display:flex;align-items:stretch;border-top:1px solid var(--lijn)}.rijflex:first-child{border-top:0}.rijflex .rijknop{flex:1;min-width:0;border-top:0}.ster{width:46px;flex:none;border:0;border-left:1px solid var(--lijn);background:none;color:var(--grijs);font-size:21px}.ster.aan{color:var(--oranje)}
 .meergroep,.lijstblok:has(.karkop){padding:0;overflow:hidden}.groepkop,.karkop{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:var(--merk);color:#1a1a1a;padding:12px 16px;font-size:16px;font-family:inherit}.groepkop span{font-size:13px;font-weight:600}.karkop b{font-size:17px}.meergroep .meerinhoud{display:none}.meergroep.open .meerinhoud{display:block}
 .startcode{font-size:40px;font-weight:800;letter-spacing:6px;text-align:center;margin:14px 0}
+
+/* 2.42: in de Winkelapp dezelfde kop en onderbalk als Brood */
+.titelrij{display:flex;align-items:center;gap:10px}.titelrij h1{flex:0 1 auto;min-width:0}
+.kopinfo{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800;font-size:16px;line-height:1;padding:0;margin-top:8px;opacity:.9}.kopinfo.hide{display:none}
+body.inapp header.kop{background:#f17d04;color:#fff;--opKop:#fff;padding:0 max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left))}
+body.inapp header.kop .sync,body.inapp header.kop .sync.off,body.inapp header.kop.sub .sync{display:block;margin:0 -18px 8px;padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;text-align:center;font-size:13px;font-weight:600;color:#fff;background:none}
+body.inapp header.kop p{color:rgba(255,255,255,.88)}body.inapp header.kop .terug{color:#fff}
+body.inapp header.kop h1{color:#fff;font-size:28px;font-weight:800;margin:0}body.inapp header.kop.sub h1{font-size:24px;margin:2px 0 0}
+body.inapp header.kop .groet{font-size:14px;color:rgba(255,255,255,.88);margin-top:8px}
+body.inapp .kopRij{gap:8px}body.inapp header.kop .koplogo{width:84px}
+body.inapp #deelB,body.inapp #wieB{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.85);color:#fff;font-weight:700;font-size:13px;border-radius:16px;padding:5px 10px;margin:0;max-width:40vw}
+body.inapp .belknop{width:40px;height:34px;border-color:rgba(255,255,255,.85);background:rgba(255,255,255,.12);color:#fff;font-size:17px}body.inapp .belgetal{border-color:#f17d04}
+body.inapp header.kop.sub{padding-top:0;min-height:0}body.inapp header.kop.sub .kopRij{top:calc(env(safe-area-inset-top) + 36px)}body.inapp header.kop.sub #deelB{display:none}
+body.inapp header.kop.sub .terug{padding-right:150px}
+body.inapp nav.tabs button{display:block;padding:0 0 12px;font-size:14px;font-weight:600;color:var(--grijs)}body.inapp nav.tabs .navic{display:none}
+body.inapp nav.tabs button::before{content:"";display:block;position:static;height:3px;width:60%;margin:0 auto 10px;border-radius:2px;background:transparent}
+body.inapp nav.tabs button.on{color:#f17d04}body.inapp nav.tabs button.on::before{background:#f17d04}

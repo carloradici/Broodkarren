@@ -21,6 +21,7 @@ window.waBrood=()=>{const pl=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.ge
   return JSON.parse(JSON.stringify({ok:true,nu,winkel:WK.id||null,soorten,dagen,voorraad,boeken,eigen}))};
 addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!isObj(e.data))return;const{wa,v}=e.data;
   if(wa==='deelkies'){deel='';tab='home';sub=null;terugL=[];render()}
+  else if(wa==='wissel'){const b=document.createElement('button');b.dataset.a='wissel';b.hidden=true;document.body.append(b);b.click();b.remove()} /* 10.83: persoon wisselen vanuit Bestellen */
   else if(wa==='sub'&&(['dragers','vtretour','bestelboeken'].includes(v)||ALGEMEEN.has(v))){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
   else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */

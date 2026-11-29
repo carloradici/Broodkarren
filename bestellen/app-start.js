@@ -1,7 +1,8 @@
 /* ---------- start ---------- */
 (f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : setTimeout(f))(() => {
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => /\/bestellen\/$/.test(r.scope) && r.unregister())).catch(() => { }); // 2.35: in de Winkelapp regelt die app het offline werken en bijwerken
-  if (INAPP) { // 2.32: knop naar de delen van Coop Winkelapp; andere persoon in de Winkelapp = hier eerst uitloggen
+  if (INAPP) { document.body.classList.add('inapp'); // 2.42: kop en onderbalk zoals Brood
+    // 2.32: knop naar de delen van Coop Winkelapp; andere persoon in de Winkelapp = hier eerst uitloggen
     const r = $('.kopRij .ruimte'); if (r) r.insertAdjacentHTML('beforebegin', '<button class="wiebtn" id="deelB" style="margin-left:8px">⇄ Bestellen</button>'); $('#deelB').onclick = () => naarWA('deelkies');
     const wie = waNu('waWie'), oud = ls.get('cba-wa-wie'); ls.set('cba-wa-wie', wie);
     if (oud && wie !== oud && sess) return logout(true);
