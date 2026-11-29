@@ -187,6 +187,7 @@ function meerHtml(){
   if(sub==='tebetalen'&&betalenMag())return terug+betalenHtml();
   if(sub==='vaste'&&betalenMag())return terug+vasteHtml();
   if(sub==='hometeam'&&isAdmin())return terug+homeTeamHtml();
+  if(sub==='menuind'&&isAdmin())return terug+menuIndHtml();
   if(sub==='dervingeuro'&&isAdmin())return terug+dervEuroHtml();
   if(sub==='uren'&&isAdmin())return terug+urenBeheerHtml();
   if(sub==='dragers'&&delen().includes('bestellen'))return terug+drHtml();

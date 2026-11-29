@@ -234,7 +234,7 @@ async function start() {
   if (!INAPP && !DEMO) return loginKader('Bestellen', '<p>Bestellen zit in de Coop Winkelapp. Open de Winkelapp en kies Bestellen.</p>');
   if (!OPEN) return inlogScherm();
   shell();
-  if (INAPP && window.__baMeld) { const m = window.__baMeld; window.__baMeld = 0; setTimeout(() => m === 'beheer' ? naarKantoor() : ga('meldingen'), 300); }
+  if (INAPP && window.__baMeld) { const m = window.__baMeld; window.__baMeld = 0; setTimeout(() => baOpen(m), 300); }
   if (INAPP && !DEMO) pushOpslaan().catch(e => { if (/weigert/.test(e.message)) inlogScherm('Log opnieuw in: je sessie op de server was afgelopen.'); }); // 2.33: meldingen via Coop Winkelapp; 2.35: weigert de server = sessie weg, dus opnieuw inloggen
   const had = await loadCache();
   eigenaar = berekenEigenaar(); rol = eigenaar ? 'admin' : 'winkel';

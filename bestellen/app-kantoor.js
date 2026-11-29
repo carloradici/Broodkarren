@@ -21,6 +21,7 @@ function startEvents(v) {
   v.querySelectorAll('[data-spk]').forEach(b => b.onclick = () => { const w = Object.assign({}, S.inst, { start: Object.assign({}, (S.inst || {}).start, { [b.dataset.spk]: true }) }); if (DEMO) { S.inst = w; render(); } else saveInst(w); });
 }
 function naarKantoor() { ui.meerG = 'kantoor'; ga('meer'); }
+function baOpen(m) { if (m === 'beheer') return naarKantoor(); if (m === 'indeling') { ui.meerG = 'indeling'; return ga('meer'); } ga('meldingen'); }
 /* rapporten: vorige week, advies, acties */
 function vorigeWeek() { const w = C.isoWeek(C.add(C.today(), -7)); return `${w.y}-${String(w.w).padStart(2, '0')}`; }
 async function renderRapport() {

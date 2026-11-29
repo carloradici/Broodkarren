@@ -122,7 +122,7 @@ function splitsen(){
   if(betalenMag()){for(const[m,f]of Object.entries(S.bank))o['prive:bank:'+m]={data:f||null};if(Object.keys(S.vaste).length)o['prive:vaste']=S.vaste;if(isObj(S.retour))o['prive:retour']=S.retour}
   if(Object.keys(S.checklists).length)o.checklists=S.checklists;
   if(isObj(S.dragers)&&S.dragers.tel?.length)o.dragers=S.dragers;
-  if(Object.keys(S.homeTeam).length)o.hometeam=S.homeTeam;
+  if(Object.keys(S.homeTeam).length)o.hometeam=S.homeTeam;if(isObj(S.meerInd)&&Object.keys(S.meerInd).length)o.meerind=S.meerInd;
   if(Object.keys(S.bestelboeken.boeken).length||S.bestelboeken.editie.naam||Object.keys(S.bestelboeken.eigen).length)o.bestelboeken=S.bestelboeken;
   /* 10.0: wat niet in het pakket zit, gaat niet naar de server */
   if(!heeft('deeg'))delete o.voorraad;if(!heeft('push'))delete o.pushteam;
@@ -157,7 +157,7 @@ function pasToe(k,v){
   else if(k==='prive:retour')S.retour=v;
   else if(k==='checklists')S.checklists=v;
   else if(k==='dragers')S.dragers=v;
-  else if(k==='hometeam')S.homeTeam=v;
+  else if(k==='hometeam')S.homeTeam=v;else if(k==='meerind')S.meerInd=isObj(v)?v:{};
   else if(k==='bestelboeken')S.bestelboeken=vulBestelboeken(v);
   else if(k==='pakbonfouten')S.pbFouten=v;
   else if(k==='pushteam')S.pushTeam=v;
