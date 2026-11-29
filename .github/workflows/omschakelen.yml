@@ -1,0 +1,22 @@
+# Eén database, omschakelen: meldingen van Bestellen elk kwartier vanuit de Winkelapp-database (ba-push), oude cron uit, kassaverkoop voor Brood via ba-verkoop. Herhaalbaar. Met de hand starten.
+name: omschakelen
+on: workflow_dispatch
+permissions: {}
+jobs:
+  om:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Omschakelen
+        env:
+          TB: ${{ secrets.SUPABASE_TOKEN_BESTELLEN }}
+          TW: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          q(){ jq -n --arg q "$3" '{query:$q}' | curl -s -m 120 -X POST "https://api.supabase.com/v1/projects/$1/database/query" -H "Authorization: Bearer $2" -H 'Content-Type: application/json' -d @-; echo; }
+          W=dmvutkvpnoeenybznskz; O=qgrexmttlceegavnkmkx
+          q $W "$TW" "select cron.unschedule('bestellen-push') from cron.job where jobname = 'bestellen-push'" >/dev/null
+          q $W "$TW" "select cron.schedule('bestellen-push', '*/15 * * * *', replace(replace(command, '/functions/v1/stuur-push', '/functions/v1/ba-push'), 'body := ''{}''::jsonb', 'body := ''{\"soort\":\"cron\"}''::jsonb')) from cron.job where jobname = 'stuur-push-elke-10-min'" >/dev/null
+          echo "nieuw: $(q $W "$TW" "select jobname, schedule, position('ba-push' in command) > 0 juist_adres, position('\"soort\":\"cron\"' in command) > 0 juiste_soort from cron.job where jobname = 'bestellen-push'")"
+          q $O "$TB" "select cron.unschedule('besteladvies-push') from cron.job where jobname = 'besteladvies-push'" >/dev/null
+          echo "oud nog actief: $(q $O "$TB" "select count(*) from cron.job where jobname = 'besteladvies-push'")"
+          c=$(curl -s -m 60 -o /tmp/o -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$W/secrets" -H "Authorization: Bearer $TW" -H 'Content-Type: application/json' -d '[{"name":"VERKOOP_URL","value":"https://dmvutkvpnoeenybznskz.supabase.co/functions/v1/ba-verkoop"}]'); echo "VERKOOP_URL: $c"
+          [ "$c" -lt 300 ] || { echo "::error::geheim zetten mislukt"; exit 1; }

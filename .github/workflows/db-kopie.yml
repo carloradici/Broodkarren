@@ -1,0 +1,21 @@
+# Eén database, stap 5: Bestellen-gegevens van het oude project naar schema ba in de Winkelapp-database. Herhaalbaar. Met de hand starten.
+name: db-kopie
+on:
+  workflow_dispatch:
+    inputs:
+      tabellen:
+        description: 'Alleen deze tabellen (leeg = alles), bijv. kassa dagverkoop upload_log'
+        required: false
+permissions:
+  contents: read
+jobs:
+  kopie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Kopiëren
+        env:
+          TB: ${{ secrets.SUPABASE_TOKEN_BESTELLEN }}
+          TW: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          TABELLEN: ${{ inputs.tabellen }}
+        run: python3 supabase/tools/kopie.py
