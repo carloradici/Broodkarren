@@ -66,6 +66,12 @@ Updates: bij openen meteen bijwerken (updBijOpen), bijwerkscherm, na update inge
 - Supabase: SQL als platte tekst in de chat, compacte delen zonder commentaar (max ~5 KB per deel), altijd met link naar de juiste Supabase-pagina. Nooit "vervang één regel": altijd het hele bestand. Niets nodig? Zeg: "Voor Supabase hoef je niets te doen".
 - Na oplevering alleen: wat nieuw is, dat het op GitHub staat, of Supabase iets nodig heeft (alleen nog SQL; Edge Functions gaan automatisch live: controleer de run van functies-live).
 
+## Eén database (stap 2, 29-11-2026)
+Bestellen-tabellen staan (nog leeg) in de Winkelapp-database, schema `ba` (zelfde namen/kolommen als in Besteladvies; winkel_id = public.winkels.id). SQL in `supabase/sql/ba-1-tabellen.sql`, `ba-2-functies.sql`, `ba-3-regels.sql` (herhaalbaar), uitgevoerd met `.github/workflows/db-sql.yml` (input: bestandsnaam; één transactie). Eerst testen in de nagebootste database (Postgres 16, mock van auth.uid()/storage/app_data/mag_winkel).
+- Wie: `ba.sessies` (toestel uid, winkel, persoon = Winkelapp-gebruiker-id, 12 uur), alleen aangemaakt door de server (`ba.sessie_maak`, service_role). `ba.persoon(w)` = gebruiker uit app_data beheer:gebruikers (actief, toestel nog lid via mag_winkel).
+- Rechten: `ba.is_lid`, `ba.is_beheerder` (rol admin), `ba.mag(w,r)` = admin of `rechten.ba_<r>` = true. Inkoop alleen beheerder (besluit Carlo). Opslagmap `pdfs` met mappen per winkel (`ba.is_lid_t`).
+- Nog niet in gebruik: stap 3 (pin.js maakt sessie + Bestellen-rechten in RECHTEN), stap 4 (Bestellen-code + serverfuncties naar schema ba, schema ba blootstellen in de API), stap 5 (gegevens overzetten, pc-export nieuw adres via Automatisch uploaden).
+
 ## Deel Bestellen (map `bestellen/`, was Coop Besteladvies)
 Eigen app (eigen code, eigen Supabase-project `qgrexmttlceegavnkmkx`, eigen database) die de Winkelapp toont in een frame (`#baLaag`, iframe `bestellen/?inapp=1`, baToon in render()). Zelfde site, dus zelfde opslag (sleutels `cba-…`).
 - Opbouw als de Winkelapp: `bestellen/index.html` + `bestellen/laden.js` (LADEN, blob-URL, CSP zonder 'unsafe-inline'; frame alleen van dezelfde site) + `app-*.js` binnen `(function(){'use strict'; … })()` + `rekenkern.js` (window.C) + `lib/` (pdf.js via `pdfjs()`, xlsx via `xlsxRijen`, barcode + zxing wasm, ocr). Geen eigen service worker meer (de Winkelapp regelt offline en bijwerken).
