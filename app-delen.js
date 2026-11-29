@@ -3,7 +3,7 @@ let deel=null,deelVan=null;
 const DELEN={bestellen:['🛒','Bestellen'],brood:['🥖','Brood'],kantoor:['🗂','Kantoor']};
 /* 10.73: deel Bestellen = Besteladvies zelf, in een frame van dezelfde site (eigen gegevens en database). Het frame blijft bestaan tussen schermen;
    andere persoon → nieuw frame (Besteladvies logt dan zelf uit). Besteladvies vraagt via postMessage om andere schermen van de Winkelapp. */
-let baEl=null,baVoor=null,baKlaar=0,baWacht=null,deelUrl=new URLSearchParams(location.search).get('deel');window.waWie=()=>L.sessie||null;window.waWinkel=()=>WK.id||null;
+let baEl=null,baVoor=null,baKlaar=0,baWacht=null,deelUrl=new URLSearchParams(location.search).get('deel');window.waWie=()=>L.sessie||null;window.waAlg=()=>{const s0=sub;meerAlg='lijst';sub=null;try{return(meerHtml()||[]).map(x=>[x[0],String(x[1]).replace(/<[^>]+>/g,'').trim(),String(x[2]||'').replace(/<[^>]+>/g,'')])}catch(e){return[]}finally{meerAlg=0;sub=s0}};window.waWinkel=()=>WK.id||null;
 function baToon(aan){if(aan&&baEl&&baVoor!==L.sessie){baEl.remove();baEl=null}
   if(aan&&!baEl){baEl=document.createElement('div');baEl.id='baLaag';baEl.innerHTML='<iframe src="bestellen/?inapp=1" title="Bestellen" allow="camera; publickey-credentials-get; clipboard-write"></iframe>';baKlaar=0;baEl.querySelector('iframe').onload=()=>{baKlaar=1;setTimeout(baStuur,1500)};document.body.appendChild(baEl);baVoor=L.sessie}
   if(baEl)baEl.classList.toggle('uit',!aan)}
@@ -21,7 +21,7 @@ window.waBrood=()=>{const pl=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.ge
   return JSON.parse(JSON.stringify({ok:true,nu,winkel:WK.id||null,soorten,dagen,voorraad,boeken,eigen}))};
 addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!isObj(e.data))return;const{wa,v}=e.data;
   if(wa==='deelkies'){deel='';tab='home';sub=null;terugL=[];render()}
-  else if(wa==='sub'&&['dragers','vtretour'].includes(v)){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
+  else if(wa==='sub'&&(['dragers','vtretour'].includes(v)||ALGEMEEN.has(v))){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
   else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
 const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','programmas','plu','nieuw','export']);
@@ -39,17 +39,18 @@ let terugL=[];
 function terugDoel(){const p=terugL[terugL.length-1];if(p&&!(p.tab===tab&&p.sub===sub))return p;return['dragers','vtretour'].includes(sub)?{tab:'home',sub:null}:KANTOOR.has(sub)&&isAdmin()?(deel==='kantoor'?{tab:'home',sub:null}:{tab:'meer',sub:'kantoor'}):{tab:'meer',sub:null}}
 function terugKnop(){const p=terugDoel(),n=p.sub==='kantoor'?'Kantoor':p.sub?'Terug':p.tab==='home'?(deel==='kantoor'?'Kantoor':deel==='bestellen'?'Bestellen':'Home'):(deelTabs().find(x=>x[0]===p.tab)||[,'Terug'])[1];return`<button class="terug" data-a="terug">‹ ${n}</button>`}
 function kiesHtml(){const g=ik(),u=new Date().getHours(),groet=u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond',{n,k}=homeKlaar(),o=betalenMag()?tbOpen().length:0;
-  const sub={bestellen:'Besteladvies: advies, bestellen, tellen en acties',brood:n?(k===n?'✓ Alles klaargezet':`Nog ${n-k} klaar te zetten`):'Klaarzetten, derving en taken',kantoor:o?`${o} ${o===1?'factuur':'facturen'} te betalen`:'Facturen, uren, rooster en beheer'};
+  const ondt={bestellen:'Besteladvies: advies, bestellen, tellen en acties',brood:n?(k===n?'✓ Alles klaargezet':`Nog ${n-k} klaar te zetten`):'Klaarzetten, derving en taken',kantoor:o?`${o} ${o===1?'factuur':'facturen'} te betalen`:'Facturen, uren, rooster en beheer'};
   return`<div class="kop"><div class="koprij"><h1>${groet} ${esc((g.naam||'').split(' ')[0])}</h1>${info('delen')}</div><p>Waar ga je mee aan de slag?</p></div>
-  <div class="deeltegels">${delen().map(d=>`<button class="deeltegel deel-${d}" data-a="deel" data-v="${d}"><span class="deelic">${DELEN[d][0]}</span><span class="groei"><b>${DELEN[d][1]}</b><span class="sub">${esc(sub[d])}</span></span><span class="pijl">›</span></button>`).join('')}</div>
+  <div class="deeltegels">${delen().map(d=>`<button class="deeltegel deel-${d}" data-a="deel" data-v="${d}"><span class="deelic">${DELEN[d][0]}</span><span class="groei"><b>${DELEN[d][1]}</b><span class="sub">${esc(ondt[d])}</span></span><span class="pijl">›</span></button>`).join('')}</div>
   <label class="deelonthoud"><input type="checkbox" id="deelOnthoud" ${(L.deel||{})[g.id]?'checked':''}> Onthoud mijn keuze op dit toestel</label>
-  <p class="sub" style="text-align:center;margin:12px 20px">Wisselen kan altijd met de knop bovenin.</p>`}
+  <p class="sub" style="text-align:center;margin:12px 20px">Wisselen kan altijd met de knop bovenin.</p>${(()=>{const s0=sub;meerAlg='html';sub=null;try{return meerHtml()}finally{meerAlg=0;sub=s0}})()}`}
 function bestellenHomeHtml(){return`<div class="kop"><div class="koprij"><h1>🛒 Bestellen</h1>${info('bestellen')}</div><p>Bestellen wordt geladen…</p></div>`}
 function kantoorHomeHtml(){const s=sub;sub='kantoor';try{return meerHtml().replace(/^<button class="terug"[^>]*>[^<]*<\/button>/,'')}finally{sub=s}}
 function deelActie(a,v){
   if(a==='deel'){const g=ik();if(!g||!delen().includes(v))return true;const cb=document.getElementById('deelOnthoud');L.deel={...(L.deel||{})};if(cb&&cb.checked)L.deel[g.id]=v;else delete L.deel[g.id];bewaarL();deel=v;tab='home';sub=null;terugL=[];render();return true}
   if(a==='deelkies'){deel='';sub=null;tab='home';render();return true}
   if(a==='bameld'){baNaar('meldingen');return true}
+  if(deel===''&&a==='sub'){const d=delen();deel=(L.deel||{})[L.sessie]||(d.includes('brood')?'brood':d[0]);tab='meer';sub=null;terugL=[]} // 10.76: Algemeen op de keuzepagina
   if(a==='terug'){let p;while((p=terugL.pop())&&p.tab===tab&&p.sub===sub);p=p||terugDoel();plekBewaar();tab=p.tab;sub=p.sub;render();plekTerug(false);return true}
   return drActie(a,v)}
 /* ---------- 10.68 Bestellen: karren en planken tellen (S.dragers, gedeeld) en retourbonnen van Van Tol bekijken (uit de weekstaten, alleen beheerder) ---------- */

@@ -488,6 +488,8 @@ const MEER_GROEP={mijnuren:'dagelijks',uren:'beheer',berichten:'dagelijks',vraag
   afwijkend:'planning',bestel:'planning',bestelboeken:'planning',rapport:'rapporten',dervingeuro:'rapporten',nieuw:'rapporten',export:'rapporten',gedaan:'rapporten',log:'rapporten',
   soorten:'instellingen',programmas:'instellingen',team:'instellingen',instellingen:'instellingen',klaar:'beheer',qrwinkel:'beheer',cadeau:'beheer',push:'beheer',leesfouten:'beheer',kassa:'beheer',weekoverzicht:'beheer',besteladvies:'beheer',prijzen:'beheer',backup:'beheer',winkels:'beheer',winkel:'beheer',kantoor:'kantoor',facturen:'beheer',vaste:'beheer',tebetalen:'beheer',hometeam:'beheer',abonnement:'beheer',aanbieder:'beheer',uitleg:'hulp'};
 const KANTOOR=new Set(['facturen','tebetalen','vaste','cadeau','uren','rapport','dervingeuro','weekoverzicht','nieuw','export','besteladvies','kassa','prijzen','leesfouten','backup','klaar','qrwinkel','push','hometeam','winkels','winkel','abonnement','aanbieder']);
+/* 10.76: Algemeen = in elk deel onderaan Meer, op de keuzepagina en in Bestellen */
+const ALGEMEEN=new Set(['berichten','vraag','notities','team','instellingen','uitleg','push','winkels','winkel','abonnement']);let meerAlg=0;
 const GROEPEN=[['dagelijks','Dagelijks'],['planning','Planning'],['rapporten','Rapporten'],['instellingen','Instellingen'],['beheer','Beheer'],['hulp','Hulp']];
 function meerLijstHtml(items,kt){
   if(isAdmin()&&kanBeheren())items=[...items,['klaar','✅ Klaar voor gebruik',"Wat nog ontbreekt: foto's, PLU, programma's, pincodes",()=>true],['qrwinkel','📱 QR-code voor de winkel','A4 om op te hangen bij de broodafdeling',()=>true,null,'qrwinkel'],
@@ -508,12 +510,14 @@ function meerLijstHtml(items,kt){
   if(kt)wel.splice(0,wel.length,...kA);else if(kA.length){const ni=betalenMag()?tbInLijst().length:0;wel.splice(0,wel.length,...wel.filter(x=>!KANTOOR.has(x[0])));if(!delen().includes('kantoor'))wel.unshift(['kantoor','🗂 Kantoor',(ni?`📥 ${ni} nieuwe factuur · `:'')+'Facturen, uren, cadeaubonnen, rapporten en beheer',()=>true,null,null,null,kA.map(x=>String(x[1]).replace(/<[^>]+>/g,'')).join(' ').toLowerCase()])}
   const rij=x=>{const[k,t,sb,,,act,fv,zx]=x;return`<div class="rij" data-zoekmeer="${esc((String(t).replace(/<[^>]+>/g,'')+' '+sb+' '+(zx||'')).toLowerCase())}"><div class="rijflex"><button class="regel" data-a="${act||'sub'}" data-v="${fv||k}"><div class="groei"><div class="naam">${t}</div><div class="sub">${sb}</div></div><span class="pijl">›</span></button><button class="pot ster ${fav.includes(k)?'aan':''}" data-a="fav" data-v="${k}" aria-label="Favoriet">${fav.includes(k)?'★':'☆'}</button></div></div>`};
   const favs=(kt||delen().includes('kantoor')?wel:alle).filter(x=>fav.includes(x[0])),favH=favs.length?`<div class="sectie menu meergroep open" data-groep="fav"><div class="karkop"><b>★ Favorieten</b></div><div class="meerinhoud">${favs.map(rij).join('')}</div></div>`:'';
-  if(wel.length<=9)return`${favH}<div class="sectie menu">${wel.map(rij).join('')}</div>`;
+  let algH='';if(!kt&&(deel||meerAlg)){const alg=alle.filter(x=>ALGEMEEN.has(x[0]));if(meerAlg==='lijst')return alg;algH=alg.length?`<div class="sectie menu"><div class="karkop"><b>Algemeen</b></div>${alg.map(rij).join('')}</div>`:'';if(meerAlg)return algH;
+    wel.splice(0,wel.length,...(deel==='kantoor'?kA:wel).filter(x=>!ALGEMEEN.has(x[0])&&x[0]!=='kantoor'))}
+  if(wel.length<=9)return`${favH}<div class="sectie menu">${wel.map(rij).join('')}</div>${algH}`;
   return`<div class="zoekbalk"><input class="veld" id="meerZoek" type="search" placeholder="Zoek een onderdeel" autocomplete="off"></div><div id="meerGroepen">
    ${favH}
    ${wel.filter(x=>x[0]==='kantoor').map(x=>`<div class="sectie menu">${rij(x)}</div>`).join('')}
    ${GROEPEN.map(([g,naam])=>{const l=wel.filter(x=>(MEER_GROEP[x[0]]||'hulp')===g);if(!l.length)return'';const open=kt||!!(P.meerOpen||{})[g];
-     return`<div class="sectie menu meergroep ${open?'open':''}" data-groep="${g}">${kt?`<div class="karkop"><b>${naam}</b></div>`:`<button class="groepkop" data-a="meergroep" data-v="${g}"><b>${naam}</b><span>${l.length} ${open?'▴':'▾'}</span></button>`}<div class="meerinhoud">${l.map(rij).join('')}</div></div>`}).join('')}</div>`}
+     return`<div class="sectie menu meergroep ${open?'open':''}" data-groep="${g}">${kt?`<div class="karkop"><b>${naam}</b></div>`:`<button class="groepkop" data-a="meergroep" data-v="${g}"><b>${naam}</b><span>${l.length} ${open?'▴':'▾'}</span></button>`}<div class="meerinhoud">${l.map(rij).join('')}</div></div>`}).join('')}${algH}</div>`}
 function meerZoekFilter(z){const c=document.getElementById('meerGroepen');if(!c)return;z=z.trim().toLowerCase();c.classList.toggle('zoekend',!!z);
   c.querySelectorAll('[data-zoekmeer]').forEach(r=>r.style.display=!z||r.dataset.zoekmeer.includes(z)?'':'none');
   c.querySelectorAll('.meergroep').forEach(g=>{const rs=[...g.querySelectorAll('[data-zoekmeer]')];g.style.display=!z||rs.some(r=>r.style.display!=='none')?'':'none'})}

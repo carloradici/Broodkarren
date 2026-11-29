@@ -230,6 +230,7 @@ function plekSegment() {
 }
 /* meer: groepen + slim zoeken */
 const MEER_GROEPEN = [['indeling', '✏️', 'Indeling aanpassen', 'Volgorde en plek van de menu-items, voor iedereen'], ['kantoor', '🏢', 'Kantoor', 'Planning, bestanden en instellingen'], ['mij', '👤', 'Mijn app', 'Weergave, pincode en ander persoon'], ['bestellen', '🛒', 'Bestellen instellen', 'Looproute, rapporten, besteldagen, advies'], ['team', '👥', 'Medewerkers', 'Pincodes, rechten, nieuwe medewerker, wie deed wat'], ['plekken', '📅', 'Actie planning', 'Vers op de koeltafels, KW op de koppen'], ['data', '📤', 'Gegevens uploaden', 'Bestanden, automatisch uploaden, controleren'], ['winkel', '🏪', 'Winkel', 'Koppelcode, openingstijden, afdelingen'], ['geav', '🧰', 'Geavanceerd', 'Techniek en zeldzame instellingen, alleen voor de beheerder'], ['hulp', '❓', 'Hulp', 'Uitleg, rondleiding en oefenen']];
+if (INAPP) MEER_GROEPEN.push(['alg', '🧭', 'Algemeen', 'Chat, notities, medewerkers, meldingen en instellingen van de Winkelapp']); // 2.36
 function naarBeheer(sec) { ui.bsub = sec; ga('beheer'); }
 function meerItems() {
   const kU = mag('upload'), kI = mag('instellingen'), kT = mag('team');
@@ -275,7 +276,7 @@ function meerItems() {
     ['snel', 'waKar', '🛒', 'Karren tellen', 'Karren en planken tellen (Winkelapp)', 'karren tellen planken rolcontainers saldo van tol', true, () => naarWA('sub', 'dragers')],
     ['snel', 'waRet', '🧾', 'Retourbonnen Van Tol', 'Scans, nakijken en claimen (Winkelapp)', 'retourbon retour karren kratten statiegeld van tol', isBeheer(), () => naarWA('sub', 'vtretour')],
     ['snel', 'waCl', '☑️', 'Checklists Bestellen', 'De checklists van dit deel (Winkelapp)', 'checklist taken lijst afvinken', true, () => naarWA('tab', 'check')],
-    ['snel', 'waMeer', '📱', 'Meer van de Winkelapp', 'Chat, App-instellingen, uitleg', 'winkelapp chat instellingen', true, () => naarWA('tab', 'meer')]);
+    ...(waNu('waAlg') || []).map(([k, t, sb]) => ['alg', 'wa_' + k, '', esc(t), esc(sb), String(t).toLowerCase(), true, () => naarWA('sub', k)])); // 2.36: Algemeen = dezelfde lijst als in de Winkelapp
   const m = (S.inst || {}).menu || {};
   return L.filter(x => x[6] && !(INAPP && ['mKar', 'mRet', 'mUpd', 'mWis', 'mUit'].includes(x[1]))).map((x, i) => { const o = m[x[1]] || (x[1] === 'pAct' && (m.pKop || m.pTaf)) || {}; return { g: o.g || x[0], id: x[1], ic: x[2], t: x[3], s: x[4], syn: x[5], go: x[7], o: o.o ?? i * 10 }; }).sort((a, b) => a.o - b.o);
 }
