@@ -44,7 +44,7 @@ export async function verwerk({ sb, webpush, body, token, nu = new Date(), haal 
 
   // 1.28: nieuwe app-versie melden. Veilig zonder sleutel: de versie komt van GitHub zelf en elke versie gaat maar één keer.
   const updateCheck = async () => {
-    const r = await haal('https://carloradici.github.io/Coop-Besteladvies/version.json?t=' + nu.getTime(), { cache: 'no-store' }); if (!r.ok) return null;
+    const r = await haal('https://carloradici.github.io/Broodkarren/bestellen/version.json?t=' + nu.getTime(), { cache: 'no-store' }); if (!r.ok) return null;
     const v = String((await r.json()).versie || ''); if (!/^\d+\.\d+$/.test(v) || !(await eenmalig('update-' + v))) return null;
     const { data: bh } = await sb.from('medewerkers').select('id,email').eq('rol', 'beheerder'); const bs = new Set((bh || []).flatMap(m => ['mw:' + m.id].concat(m.email ? ['mail:' + m.email] : []))); // 2.30: alleen beheerders (2.33: wie = mw:<id> of mail:<e-mail>)
     await stuur((abos || []).filter(a => bs.has(a.wie) && wil(a, 'update')), { titel: '📲 Nieuwe versie', tekst: `Versie ${v} staat klaar · tik om bij te werken`, tag: 'update', url: './?update=1' }); return v;
@@ -193,7 +193,7 @@ export function start(webpush, createClient) {
     try {
       const sb = createClient(Deno.env.get('SUPABASE_URL'), geheimeSleutel(), { auth: { persistSession: false, autoRefreshToken: false } });
       const clean = s => String(s || '').replace(/[^A-Za-z0-9_-]/g, '');
-      webpush.setVapidDetails('https://carloradici.github.io/Coop-Besteladvies/', clean(Deno.env.get('VAPID_PUBLIC')), clean(Deno.env.get('VAPID_PRIVATE')));
+      webpush.setVapidDetails('https://carloradici.github.io/Broodkarren/', clean(Deno.env.get('VAPID_PUBLIC')), clean(Deno.env.get('VAPID_PRIVATE')));
       const body = await req.json().catch(() => ({}));
       const auth = req.headers.get('authorization') || '';
       const token = auth.startsWith('Bearer ') && auth.split('.').length === 3 ? auth.slice(7) : null;

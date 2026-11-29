@@ -78,7 +78,7 @@ export function start(XLSX, webpush, createClient) {
     try {
       const sb = createClient(Deno.env.get('SUPABASE_URL'), geheimeSleutel(), { auth: { persistSession: false, autoRefreshToken: false } });
       const clean = s => String(s || '').replace(/[^A-Za-z0-9_-]/g, '');
-      let wp = null; try { webpush.setVapidDetails('https://carloradici.github.io/Coop-Besteladvies/', clean(Deno.env.get('VAPID_PUBLIC')), clean(Deno.env.get('VAPID_PRIVATE'))); wp = webpush; } catch (e) { }
+      let wp = null; try { webpush.setVapidDetails('https://carloradici.github.io/Broodkarren/', clean(Deno.env.get('VAPID_PUBLIC')), clean(Deno.env.get('VAPID_PRIVATE'))); wp = webpush; } catch (e) { }
       const url = new URL(req.url);
       const sleutel = req.headers.get('x-sleutel') || '';
       const test = req.method === 'GET' || url.searchParams.get('test') === '1';
