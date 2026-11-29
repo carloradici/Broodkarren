@@ -290,7 +290,7 @@ function renderMeer() {
       const sc = items.map(x => [Math.max((zoekScore(q, x.t) || -5) + 5, zoekScore(q, x.s), zoekScore(q, x.syn), zoekScore(q, (MEER_GROEPEN.find(g => g[0] === x.g) || [])[2])), x]).filter(z => z[0] > 0).sort((a, b) => b[0] - a[0]);
       return sc.length ? `<div class="blk lijstblok">${sc.slice(0, 12).map(([, x]) => knop(Object.assign({}, x, { s: `${(MEER_GROEPEN.find(g => g[0] === x.g) || [])[2] || ''}${x.s ? ' · ' + x.s : ''}` }))).join('')}</div>` : '<div class="empty">Niets gevonden. Probeer een ander woord.</div>';
     }
-    const voet = `<p class="small" style="text-align:center">Coop Besteladvies · versie ${VERSIE}</p>`;
+    const voet = `<p class="small" style="text-align:center">Coop ${INAPP ? 'Winkelapp' : 'Besteladvies'} · versie ${VERSIE}</p>`;
     if (ui.meerG === 'indeling') return indelingHtml(items);
     if (ui.meerG === 'kantoor') return startHtml() + groepen(MEER_GROEPEN.filter(g => KANTOOR_G.includes(g[0]) && items.some(x => x.g === g[0]))) + voet;
     if (ui.meerG) return `<div class="blk lijstblok">${items.filter(x => x.g === ui.meerG).map(knop).join('')}</div>`;

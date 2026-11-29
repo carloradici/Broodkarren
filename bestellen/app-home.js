@@ -56,7 +56,7 @@ function kop() {
   if (ui.tab === 'mwedit') { const m = mwLijst().find(x => x.id === ui.mwId); t[1] = m ? m.naam : ''; }
   if (ui.tab === 'meer' && ui.meerG) { const g = MEER_GROEPEN.find(x => x[0] === ui.meerG); if (g) t = [g[2], g[3]]; }
   $('#kopG').classList.toggle('hide', ui.tab !== 'home'); if (ui.tab === 'home') { $('#kopG').textContent = groet(); t = [mijnNaam() + ' 👋', t[1]]; } // 2.42: zoals Brood
-  $('#kop').classList.toggle('sub', ui.tab !== 'home'); $('#terugB').classList.toggle('hide', ui.tab === 'home' || ui.tab === 'taken' || ui.tab === 'tellen' || BESTEL_OD.includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG)); { const hb = $('#hulpB'); if (hb) hb.classList.toggle('hide', ui.tab === 'home'); }
+  $('#kop').classList.toggle('sub', !(['home', 'tellen', 'taken'].includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG))); $('#terugB').classList.toggle('hide', ui.tab === 'home' || ui.tab === 'taken' || ui.tab === 'tellen' || BESTEL_OD.includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG)); { const hb = $('#hulpB'); if (hb) hb.classList.toggle('hide', ui.tab === 'home'); } // 2.43: hoofdtabbladen met logo en ⇄, zoals Brood
   belTel();
   const gNaam = g => '‹ ' + ((MEER_GROEPEN.find(x => x[0] === g) || [])[2] || 'Meer');
   $('#terugB').textContent = ui.tab === 'acties' ? '‹ Actie planning' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' : ui.tab === 'meer' ? (KANTOOR_G.includes(ui.meerG) ? '‹ Beheer Bestellen' : '‹ Meer') : ui.tab === 'beheer' ? gNaam(BSUB_GROEP[ui.bsub] || 'data') : ui.tab !== 'mwedit' && MEER_SUB.includes(ui.tab) && ui.meerG ? gNaam(ui.meerG) : ui.tab === 'eerder' && ui.eTerug ? '‹ ' + OD_NM[ui.eTerug] : ui.tab === 'mwedit' ? '‹ Medewerkers' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' :  MEER_SUB.includes(ui.tab) ? '‹ Meer' : '‹ Home';
@@ -472,6 +472,7 @@ const NIEUWS = [['🗄️', 'Eén database met de Winkelapp', 'Inloggen, medewer
 let nieuweVersie = null;
 const updTonen = () => rol === 'admin' && !INAPP && ((S.pref || {}).upd ?? true); // 2.30: alleen beheerder; medewerkers werken stil bij
 async function zoekUpdate(stil, forceer) {
+  if (INAPP) return; // de Winkelapp werkt Bestellen bij
   if (DEMO) { if (!stil) toast(`✓ Je hebt de nieuwste versie (${VERSIE})`); return; }
   if (!navigator.onLine) { if (!stil) toast('Geen internet – probeer het straks nog eens'); return; }
   if (!stil) toast('Controleren…');
