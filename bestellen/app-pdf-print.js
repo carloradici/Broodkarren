@@ -275,6 +275,7 @@ function meerItems() {
     ['snel', 'waCl', '☑️', 'Checklists Bestellen', 'De checklists van dit deel (Winkelapp)', 'checklist taken lijst afvinken', true, () => naarWA('tab', 'check')],
     ...(waNu('waAlg') || []).map(([k, t, sb]) => ['alg', 'wa_' + k, '', esc(t), esc(sb), String(t).toLowerCase(), true, () => naarWA('sub', k)])); // 2.36: Algemeen = dezelfde lijst als in de Winkelapp
   const m = (S.inst || {}).menu || {};
+  return L.filter(x => x[6] && !(INAPP && ['mUpd', 'mWis', 'mUit'].includes(x[1]))).map((x, i) => { const o = m[x[1]] || (x[1] === 'pAct' && (m.pKop || m.pTaf)) || {}; return { g: o.g || x[0], id: x[1], ic: x[2], t: x[3], s: x[4], syn: x[5], go: x[7], o: o.o ?? i * 10 }; }).sort((a, b) => a.o - b.o);
 }
 function renderMeer() {
   const v = $('#view'); const items = meerItems(); const q = ui.meerQ || '', pr = S.pref || {}, mo = pr.meerOpen || {};
