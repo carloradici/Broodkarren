@@ -4,7 +4,7 @@ Web-app (PWA) van Coop Vogelenzang voor broodkarren klaarzetten, derving, bestel
 
 ## Werkwijze
 - **Staat er een `OVERDRACHT.md`, lees die direct na dit bestand** (lopend werk uit de vorige chat) en vraag Carlo eerst of het nog klopt.
-- Pas pas iets aan als Carlo letterlijk "bouwen" zegt. Daarvóór: kort voorstel (wat, waar in de app, hoe het werkt). Is iets onduidelijk, stel één korte vraag.
+- Pas pas iets aan als Carlo letterlijk "bouwen" zegt; vraag dat met keuzeknoppen (AskUserQuestion: A Bouwen · B Nog even wachten). Daarvóór: kort voorstel (wat, waar in de app, hoe het werkt). Is iets onduidelijk, stel één korte vraag.
 - **Lees alleen de bestanden die je nodig hebt.** Zoek een functie met `grep -n "function naam\|naam=" app-*.js` en lees dan alleen dat stuk.
 - Pas gericht aan (Edit), herschrijf geen hele bestanden. Houd code compact.
 - Nieuw scherm = meteen een eigen hulptekst.
