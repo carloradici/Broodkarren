@@ -3,7 +3,7 @@ let deel=null,deelVan=null;
 const DELEN={bestellen:['🛒','Bestellen'],brood:['🥖','Brood'],kantoor:['🗂','Kantoor']};
 /* 10.73: deel Bestellen = Besteladvies zelf, in een frame van dezelfde site (eigen gegevens en database). Het frame blijft bestaan tussen schermen;
    andere persoon → nieuw frame (Besteladvies logt dan zelf uit). Besteladvies vraagt via postMessage om andere schermen van de Winkelapp. */
-let baEl=null,baVoor=null,baKlaar=0,baWacht=null,deelUrl=new URLSearchParams(location.search).get('deel');window.waWie=()=>L.sessie||null;window.waAlg=()=>{const s0=sub;meerAlg='lijst';sub=null;try{return(meerHtml()||[]).map(x=>[x[0],String(x[1]).replace(/<[^>]+>/g,'').trim(),String(x[2]||'').replace(/<[^>]+>/g,'')])}catch(e){return[]}finally{meerAlg=0;sub=s0}};window.waWinkel=()=>WK.id||null;window.waToken=async()=>{try{return(await db?.sessie?.())?.access_token||null}catch(e){return null}}; /* 10.81: Bestellen gebruikt dezelfde inlog en database */window.waBewijs=()=>{const g=ik();return g&&L.bewijs?.u===g.id?{t:L.bewijs.t,w:WINKEL?.id,naam:g.naam}:null}; /* 10.77: één inlog voor Bestellen (wa-login in bestellen/face.js) */
+let baEl=null,baVoor=null,baKlaar=0,baWacht=null,deelUrl=new URLSearchParams(location.search).get('deel');window.waWie=()=>L.sessie||null;window.waAlg=()=>{const s0=sub;meerAlg='lijst';sub=null;try{return(meerHtml()||[]).map(x=>[x[0],String(x[1]).replace(/<[^>]+>/g,'').trim(),String(x[2]||'').replace(/<[^>]+>/g,'')])}catch(e){return[]}finally{meerAlg=0;sub=s0}};window.waWinkel=()=>WK.id||null;window.waBb=()=>!!bbMag();window.waToken=async()=>{try{return(await db?.sessie?.())?.access_token||null}catch(e){return null}}; /* 10.81: Bestellen gebruikt dezelfde inlog en database */window.waBewijs=()=>{const g=ik();return g&&L.bewijs?.u===g.id?{t:L.bewijs.t,w:WINKEL?.id,naam:g.naam}:null}; /* 10.77: één inlog voor Bestellen (wa-login in bestellen/face.js) */
 function baToon(aan){if(aan&&baEl&&baVoor!==L.sessie){baEl.remove();baEl=null}
   if(aan&&!baEl){baEl=document.createElement('div');baEl.id='baLaag';baEl.innerHTML='<iframe src="bestellen/?inapp=1" title="Bestellen" allow="camera; publickey-credentials-get; clipboard-write"></iframe>';baKlaar=0;baEl.querySelector('iframe').onload=()=>{baKlaar=1;setTimeout(baStuur,1500)};document.body.appendChild(baEl);baVoor=L.sessie}
   if(baEl)baEl.classList.toggle('uit',!aan)}
@@ -21,7 +21,7 @@ window.waBrood=()=>{const pl=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.ge
   return JSON.parse(JSON.stringify({ok:true,nu,winkel:WK.id||null,soorten,dagen,voorraad,boeken,eigen}))};
 addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!isObj(e.data))return;const{wa,v}=e.data;
   if(wa==='deelkies'){deel='';tab='home';sub=null;terugL=[];render()}
-  else if(wa==='sub'&&(['dragers','vtretour'].includes(v)||ALGEMEEN.has(v))){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
+  else if(wa==='sub'&&(['dragers','vtretour','bestelboeken'].includes(v)||ALGEMEEN.has(v))){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
   else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
 const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','programmas','plu','nieuw','export']);

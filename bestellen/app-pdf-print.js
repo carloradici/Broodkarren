@@ -228,14 +228,14 @@ function plekSegment() {
   d.querySelectorAll('[data-pls]').forEach(b => b.onclick = () => { ui.plekSoort = b.dataset.pls; ls.set('cba-apsoort', b.dataset.pls); ga(b.dataset.pls === 'kop' ? 'kwacties' : 'tafels'); });
 }
 /* meer: groepen + slim zoeken */
-const MEER_GROEPEN = [['indeling', '✏️', 'Indeling aanpassen', 'Volgorde en plek van de menu-items, voor iedereen'], ['kantoor', '🏢', 'Kantoor', 'Planning, bestanden en instellingen'], ['mij', '👤', 'Mijn app', 'Weergave, pincode en ander persoon'], ['bestellen', '🛒', 'Bestellen instellen', 'Looproute, rapporten, besteldagen, advies'], ['team', '👥', 'Medewerkers', 'Pincodes, rechten, nieuwe medewerker, wie deed wat'], ['plekken', '📅', 'Actie planning', 'Vers op de koeltafels, KW op de koppen'], ['data', '📤', 'Gegevens uploaden', 'Bestanden, automatisch uploaden, controleren'], ['winkel', '🏪', 'Winkel', 'Koppelcode, openingstijden, afdelingen'], ['geav', '🧰', 'Geavanceerd', 'Techniek en zeldzame instellingen, alleen voor de beheerder'], ['hulp', '❓', 'Hulp', 'Uitleg, rondleiding en oefenen']];
+const MEER_GROEPEN = [['indeling', '✏️', 'Indeling aanpassen', 'Volgorde en plek van de menu-items, voor iedereen'], ['kantoor', '⚙️', 'Beheer Bestellen', 'Planning, bestanden en instellingen'], ['mij', '👤', 'Mijn app', 'Weergave, pincode en ander persoon'], ['bestellen', '🛒', 'Bestellen instellen', 'Looproute, rapporten, besteldagen, advies'], ['team', '👥', 'Medewerkers', 'Pincodes, rechten, nieuwe medewerker, wie deed wat'], ['plekken', '📅', 'Actie planning', 'Vers op de koeltafels, KW op de koppen'], ['data', '📤', 'Gegevens uploaden', 'Bestanden, automatisch uploaden, controleren'], ['winkel', '🏪', 'Winkel', 'Koppelcode, openingstijden, afdelingen'], ['geav', '🧰', 'Geavanceerd', 'Techniek en zeldzame instellingen, alleen voor de beheerder'], ['hulp', '❓', 'Hulp', 'Uitleg, rondleiding en oefenen']];
 if (INAPP) MEER_GROEPEN.push(['alg', '🧭', 'Algemeen', 'Chat, notities, medewerkers, meldingen en instellingen van de Winkelapp']); // 2.36
 function naarBeheer(sec) { ui.bsub = sec; ga('beheer'); }
 function meerItems() {
   const kU = mag('upload'), kI = mag('instellingen'), kT = mag('team');
   const L = [
-    ['mij', 'mApp', '⚙️', 'App-instellingen', 'Licht of donker, tekstgrootte, pincode', 'pincode vergrendelen uitloggen weergave thema donker licht donkere modus lettergrootte tekst groot scherm', true, () => ga('appinst')],
-    ['mij', 'mMeld', '🔔', 'Pushmeldingen', 'Meldingen op dit toestel aan of uit', 'notificatie notificaties push bel herinnering melding', true, () => ga('meldingen')],
+    ['mij', 'mApp', '⚙️', INAPP ? 'Weergave Bestellen' : 'App-instellingen', 'Licht of donker, tekstgrootte, pincode', 'pincode vergrendelen uitloggen weergave thema donker licht donkere modus lettergrootte tekst groot scherm', true, () => ga('appinst')],
+    ['mij', 'mMeld', '🔔', INAPP ? 'Meldingen Bestellen' : 'Pushmeldingen', 'Meldingen op dit toestel aan of uit', 'notificatie notificaties push bel herinnering melding', true, () => ga('meldingen')],
     ['mij', 'mPin', '🔑', kanFace() ? 'Pincode en Face ID' : 'Pincode wijzigen', 'Je eigen pincode', 'pincode wachtwoord code inloggen face id', !!mw, pinWijzigen],
     ['mij', 'mWis', '👤', 'Ander persoon', `Nu ingelogd: ${esc(mijnNaam())}`, 'wisselen andere medewerker uitloggen vergrendelen naam', !!mw, () => { if (OEFEN) return toast('Stop eerst met oefenen'); inlogScherm(); }],
     ['snel', 'mLev', '🚚', 'Overtypen in de terminal', 'Per leverancier, met controle', 'leverancier terminal versunie van tol lijst bellen pdf printen', mag('bestellen') || mag('afvinken'), () => ga('leverancier')],
@@ -264,7 +264,7 @@ function meerItems() {
     ['geav', 'mBt', '♻️', 'Back-up terugzetten', 'Een eerder gemaakte back-up terugzetten', 'backup terugzetten herstellen restore', isBeheer(), backupTerug],
     ['mij', 'mUpd', '🔄', 'Controleren op updates', `Je hebt versie ${VERSIE}`, 'update versie nieuw bijwerken', true, () => zoekUpdate(false)],
     ['mij', 'mUit', '🚪', DEMO ? 'Terug naar startscherm' : sess && sess.kind === 'anon' ? 'Toestel ontkoppelen' : 'Uitloggen', '', 'uitloggen afmelden ontkoppelen', !(isMail() && !eigenaar && !DEMO), () => { if (DEMO) showLogin(); else logout(); }],
-    ['hulp', 'mUitl', '📖', 'Uitleg en woordenlijst', 'Hoe alles werkt en wat de woorden betekenen', 'uitleg hulp help woordenlijst woorden betekenis handleiding', true, () => ga('uitleg')],
+    ['hulp', 'mUitl', '📖', INAPP ? 'Uitleg Bestellen' : 'Uitleg en woordenlijst', 'Hoe alles werkt en wat de woorden betekenen', 'uitleg hulp help woordenlijst woorden betekenis handleiding', true, () => ga('uitleg')],
     ['hulp', 'mTour', '🧭', 'Rondleiding', 'De uitleg van het begin nog eens zien', 'rondleiding tour start uitleg', true, () => tour()],
     ['geav', 'mGeb', '📈', 'Wat wordt gebruikt', 'Hoe vaak elk scherm geopend wordt', 'gebruik statistiek teller functies tellen', isBeheer(), () => ga('gebruik')],
     ['hulp', 'mOef', '🎓', OEFEN ? 'Stoppen met oefenen' : 'Oefenen', 'Alles uitproberen zonder dat er iets echt verandert', 'oefenen oefenronde proberen test leren', true, () => OEFEN ? stopOefenen() : startOefenen()]
@@ -272,6 +272,7 @@ function meerItems() {
   if (INAPP) L.unshift(['snel', 'waDeel', '⇄', 'Ander deel kiezen', 'Brood of Kantoor in Coop Winkelapp', 'deel wisselen brood kantoor winkelapp', true, () => naarWA('deelkies')],
     ['snel', 'waKar', '🛒', 'Karren tellen', 'Karren en planken tellen (Winkelapp)', 'karren tellen planken rolcontainers saldo van tol', true, () => naarWA('sub', 'dragers')],
     ['snel', 'waRet', '🧾', 'Retourbonnen Van Tol', 'Scans, nakijken en claimen (Winkelapp)', 'retourbon retour karren kratten statiegeld van tol', isBeheer(), () => naarWA('sub', 'vtretour')],
+    ['snel', 'waBb', '📘', 'Bestelboeken', 'Eigen bestelboeken van de leverancier (Winkelapp)', 'bestelboek bestelboeken reto printen', !!waNu('waBb'), () => naarWA('sub', 'bestelboeken')],
     ['snel', 'waCl', '☑️', 'Checklists Bestellen', 'De checklists van dit deel (Winkelapp)', 'checklist taken lijst afvinken', true, () => naarWA('tab', 'check')],
     ...(waNu('waAlg') || []).map(([k, t, sb]) => ['alg', 'wa_' + k, '', esc(t), esc(sb), String(t).toLowerCase(), true, () => naarWA('sub', k)])); // 2.36: Algemeen = dezelfde lijst als in de Winkelapp
   const m = (S.inst || {}).menu || {};
@@ -297,7 +298,7 @@ function renderMeer() {
     const o = startPunten().filter(p => !p[2]).length, snel = items.filter(x => x.g === 'snel');
     return (fav.length ? `<div class="blk lijstblok"><div class="karkop"><b>★ Favorieten</b></div>${fav.map(id => knop(items.find(x => x.id === id))).join('')}</div>` : '')
       + (snel.length ? groep('snel', '⚡', 'Snel', snel) : '')
-      + (kantoorMag() ? `<div class="blk lijstblok"><button class="rijknop" data-mg="kantoor"><span class="meeric">🏢</span><span style="flex:1"><b>Kantoor</b><br><span class="small">${o ? `🚀 Start hier: nog ${o} ${o === 1 ? 'punt' : 'punten'}` : 'Planning, bestanden en instellingen'}</span></span>${o ? `<b class="telbadge">${o}</b>` : ''}<span class="pijl">›</span></button></div>` : '')
+      + (kantoorMag() ? `<div class="blk lijstblok"><button class="rijknop" data-mg="kantoor"><span class="meeric">⚙️</span><span style="flex:1"><b>Beheer Bestellen</b><br><span class="small">${o ? `🚀 Start hier: nog ${o} ${o === 1 ? 'punt' : 'punten'}` : 'Planning, bestanden en instellingen'}</span></span>${o ? `<b class="telbadge">${o}</b>` : ''}<span class="pijl">›</span></button></div>` : '')
       + groepen(MEER_GROEPEN.filter(g => !['kantoor', 'indeling'].includes(g[0]) && !KANTOOR_G.includes(g[0]) && items.some(x => x.g === g[0])))
       + (isBeheer() ? '<button class="btn sec" data-mg="indeling" style="width:calc(100% - 32px);margin:4px 16px 16px">✏️ Indeling aanpassen</button>' : '') + voet;
   };

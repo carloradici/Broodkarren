@@ -59,7 +59,7 @@ function kop() {
   $('#kop').classList.toggle('sub', ui.tab !== 'home'); $('#terugB').classList.toggle('hide', ui.tab === 'home' || ui.tab === 'taken' || ui.tab === 'tellen' || BESTEL_OD.includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG)); { const hb = $('#hulpB'); if (hb) hb.classList.remove('hide'); }
   belTel();
   const gNaam = g => '‹ ' + ((MEER_GROEPEN.find(x => x[0] === g) || [])[2] || 'Meer');
-  $('#terugB').textContent = ui.tab === 'acties' ? '‹ Actie planning' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' : ui.tab === 'meer' ? (KANTOOR_G.includes(ui.meerG) ? '‹ Kantoor' : '‹ Meer') : ui.tab === 'beheer' ? gNaam(BSUB_GROEP[ui.bsub] || 'data') : ui.tab !== 'mwedit' && MEER_SUB.includes(ui.tab) && ui.meerG ? gNaam(ui.meerG) : ui.tab === 'eerder' && ui.eTerug ? '‹ ' + OD_NM[ui.eTerug] : ui.tab === 'mwedit' ? '‹ Medewerkers' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' :  MEER_SUB.includes(ui.tab) ? '‹ Meer' : '‹ Home';
+  $('#terugB').textContent = ui.tab === 'acties' ? '‹ Actie planning' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' : ui.tab === 'meer' ? (KANTOOR_G.includes(ui.meerG) ? '‹ Beheer Bestellen' : '‹ Meer') : ui.tab === 'beheer' ? gNaam(BSUB_GROEP[ui.bsub] || 'data') : ui.tab !== 'mwedit' && MEER_SUB.includes(ui.tab) && ui.meerG ? gNaam(ui.meerG) : ui.tab === 'eerder' && ui.eTerug ? '‹ ' + OD_NM[ui.eTerug] : ui.tab === 'mwedit' ? '‹ Medewerkers' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' :  MEER_SUB.includes(ui.tab) ? '‹ Meer' : '‹ Home';
   $('#kopT').textContent = t[0]; if (BESTEL_OD.includes(ui.tab)) $('#kopS').innerHTML = lijstKopTekst(ui.tab, t[1]); else $('#kopS').textContent = t[1];
   const wb = $('#wieB'); wb.classList.add('hide'); if (mw) wb.textContent = `👤 ${mw.naam} ⇄`;
   $('.koplogo').src = logoSrc();
@@ -394,8 +394,8 @@ const HULP = {
   overig: ['Overig', 'Artikelen die je niet via de terminal bestelt, met wat er verkocht is en wat de app verwacht.'],
   assort: ['Assortiment', 'Wat er nieuw is, uit het bestelboek gaat of gesaneerd is. Tik op <b>Schap klaar</b> zodra het schap klopt.'],
   taken: ['Taken', 'Wat de app vandaag vraagt, taken en berichten voor jou, meldingen en berichten voor collega\'s. Tik op ✓ Gedaan of Gelezen als het klaar is.'],
-  meer: ['Meer', 'Zoek bovenaan een onderdeel. Tik op het <b>sterretje ☆</b> om iets als favoriet bovenaan te zetten. Tik op een oranje kop om een groep open of dicht te klappen; de app onthoudt dat voor jou. Onder <b>Kantoor</b> staan planning, bestanden en instellingen.'],
-  'meer:kantoor': ['Kantoor', 'Alles voor de beheerder: bestellen, medewerkers, actie planning, uploads en de winkel. Bovenaan staat <b>Start hier</b> met wat nog moet gebeuren. Tik op een oranje kop om een groep open of dicht te klappen.'],
+  meer: ['Meer', 'Zoek bovenaan een onderdeel. Tik op het <b>sterretje ☆</b> om iets als favoriet bovenaan te zetten. Tik op een oranje kop om een groep open of dicht te klappen; de app onthoudt dat voor jou. Onder <b>Beheer Bestellen</b> staan planning, bestanden en instellingen.'],
+  'meer:kantoor': ['Beheer Bestellen', 'Alles voor de beheerder van Bestellen: bestellen, medewerkers, actie planning, uploads en de winkel. Bovenaan staat <b>Start hier</b> met wat nog moet gebeuren. Tik op een oranje kop om een groep open of dicht te klappen.'],
   'meer:mij': ['Mijn app', 'Weergave, meldingen, pincode, wisselen van medewerker, updates en uitloggen.'],
   'meer:bestellen': ['Bestellen instellen', 'Looproute, rapporten, exporteren, besteldagen en advies-instellingen.'],
   'meer:team': ['Medewerkers', 'Medewerkers toevoegen, rechten en pincodes, wie deed wat, en taken geven.'],

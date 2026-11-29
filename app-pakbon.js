@@ -487,7 +487,7 @@ const MAT_LABEL={bijna:['Bijna op','aangepast'],op:['Op!','rood'],besteld:['Best
 const MEER_GROEP={mijnuren:'dagelijks',uren:'beheer',berichten:'dagelijks',vraag:'dagelijks',materiaal:'dagelijks',notities:'dagelijks',dervlijsten:'dagelijks',ontdooi:'dagelijks',pakbonnen:'dagelijks',afsluiten:'dagelijks',plu:'dagelijks',
   afwijkend:'planning',bestel:'planning',bestelboeken:'planning',rapport:'rapporten',dervingeuro:'rapporten',nieuw:'rapporten',export:'rapporten',gedaan:'rapporten',log:'rapporten',
   soorten:'instellingen',programmas:'instellingen',team:'instellingen',instellingen:'instellingen',klaar:'beheer',qrwinkel:'beheer',cadeau:'beheer',push:'beheer',leesfouten:'beheer',kassa:'beheer',weekoverzicht:'beheer',besteladvies:'beheer',prijzen:'beheer',backup:'beheer',winkels:'beheer',winkel:'beheer',kantoor:'kantoor',facturen:'beheer',vaste:'beheer',tebetalen:'beheer',hometeam:'beheer',abonnement:'beheer',aanbieder:'beheer',uitleg:'hulp'};
-const KANTOOR=new Set(['facturen','tebetalen','vaste','cadeau','uren','rapport','dervingeuro','weekoverzicht','nieuw','export','besteladvies','kassa','prijzen','leesfouten','backup','klaar','qrwinkel','push','hometeam','winkels','winkel','abonnement','aanbieder']);
+const KANTOOR=new Set(['facturen','tebetalen','vaste','cadeau','uren','rapport','dervingeuro','weekoverzicht','nieuw','export','besteladvies','kassa','prijzen','leesfouten','backup','klaar','qrwinkel','hometeam','aanbieder']); /* 10.82: push, winkels, winkel, abonnement alleen onder Algemeen */
 /* 10.76: Algemeen = in elk deel onderaan Meer, op de keuzepagina en in Bestellen */
 const ALGEMEEN=new Set(['berichten','vraag','notities','team','instellingen','uitleg','push','winkels','winkel','abonnement']);let meerAlg=0;
 const GROEPEN=[['dagelijks','Dagelijks'],['planning','Planning'],['rapporten','Rapporten'],['instellingen','Instellingen'],['beheer','Beheer'],['hulp','Hulp']];
@@ -511,7 +511,7 @@ function meerLijstHtml(items,kt){
   const rij=x=>{const[k,t,sb,,,act,fv,zx]=x;return`<div class="rij" data-zoekmeer="${esc((String(t).replace(/<[^>]+>/g,'')+' '+sb+' '+(zx||'')).toLowerCase())}"><div class="rijflex"><button class="regel" data-a="${act||'sub'}" data-v="${fv||k}"><div class="groei"><div class="naam">${t}</div><div class="sub">${sb}</div></div><span class="pijl">›</span></button><button class="pot ster ${fav.includes(k)?'aan':''}" data-a="fav" data-v="${k}" aria-label="Favoriet">${fav.includes(k)?'★':'☆'}</button></div></div>`};
   const favs=(kt||delen().includes('kantoor')?wel:alle).filter(x=>fav.includes(x[0])),favH=favs.length?`<div class="sectie menu meergroep open" data-groep="fav"><div class="karkop"><b>★ Favorieten</b></div><div class="meerinhoud">${favs.map(rij).join('')}</div></div>`:'';
   let algH='';if(!kt&&(deel||meerAlg)){const alg=alle.filter(x=>ALGEMEEN.has(x[0]));if(meerAlg)return alg;algH=alg.length?`<div class="sectie menu"><div class="karkop"><b>Algemeen</b></div>${alg.map(rij).join('')}</div>`:'';
-    wel.splice(0,wel.length,...(deel==='kantoor'?kA:wel).filter(x=>!ALGEMEEN.has(x[0])&&x[0]!=='kantoor'))}
+    wel.splice(0,wel.length,...(deel==='kantoor'?[]:wel).filter(x=>!ALGEMEEN.has(x[0])&&x[0]!=='kantoor'))} /* 10.82: Meer in Kantoor = alleen Algemeen (de rest staat op de tab Kantoor) */
   if(wel.length<=9)return`${favH}<div class="sectie menu">${wel.map(rij).join('')}</div>${algH}`;
   return`<div class="zoekbalk"><input class="veld" id="meerZoek" type="search" placeholder="Zoek een onderdeel" autocomplete="off"></div><div id="meerGroepen">
    ${favH}
