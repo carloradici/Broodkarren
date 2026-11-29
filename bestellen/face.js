@@ -50,6 +50,14 @@ export function start(createClient, SB_URL, GEHEIM, RP = 'carloradici.github.io'
         await sb.from('face_sleutels').update({ teller: n }).eq('winkel_id', w).eq('medewerker_id', mid).eq('uid', uid);
         const { data: ok } = await sb.rpc('face_sessie', { u: uid, w, mid }); return js({ ok: ok === true });
       }
+      if (b.soort === 'wa') { // 2.37: één inlog. De Winkelapp-server bevestigt het persoonsbewijs (geheim BA_SLEUTEL); dezelfde naam in deze winkel = sessie, zonder tweede pincode
+        const sl = Deno.env.get('BA_SLEUTEL') || '', ak = Deno.env.get('SUPABASE_ANON_KEY') || 'sb_publishable_X_oyYWBNmGl1_tMI-R3wnw_LAi45_me'; if (!sl) return js({ ok: false }, 503);
+        const { data: wk } = await createClient(SB_URL, ak, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } }).rpc('mijn_winkels'); if (!(wk || []).some(x => x.id === w)) return js({ ok: false }, 403);
+        const r = await fetch('https://dmvutkvpnoeenybznskz.supabase.co/functions/v1/pin', { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', 'x-ba-sleutel': sl }, body: JSON.stringify({ doe: 'ba', bewijs: String(b.bewijs || ''), winkel: String(b.ww || '') }) });
+        const p = await r.json().catch(() => ({})), { data: ms } = await sb.from('medewerkers').select('id,naam,actief').eq('winkel_id', w), nm = t => String(t || '').trim().toLowerCase();
+        const m = (ms || []).filter(x => x.actief !== false && nm(p.naam) && nm(x.naam) === nm(p.naam)); if (!p.ok || m.length !== 1 || m[0].id !== mid) return js({ ok: false }, 401); // precies één actieve medewerker met die naam
+        const { data: ok } = await sb.rpc('face_sessie', { u: uid, w, mid }); return js({ ok: ok === true });
+      }
       return js({ ok: false }, 400);
     } catch (e) { console.error(e); return js({ ok: false, fout: 'Er ging iets mis' }, 500); }
   });

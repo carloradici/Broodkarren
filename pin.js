@@ -1,6 +1,7 @@
 // Brood Opzet – pincodes controleren en opslaan op de server (Supabase Edge Function "pin"). 10.60.
 // Pincodes staan sterk versleuteld (PBKDF2) in tabel pin_geheim, die alleen deze functie kan lezen. Toestellen krijgen geen pincodes meer.
 // Acties: check {uid,pin} · zet {uid,pin,oud} (eigen pincode, of beheerder zonder oud) · migreer (beheerder: oude pincodes eenmalig overnemen).
+import { controleer, sleutel } from "./face.js"; // 10.77: Face ID-ondertekening controleren (zelfde code als Bestellen)
 export function start(createClient) {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
   const js = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -24,6 +25,13 @@ export function start(createClient) {
       const body = await req.json().catch(() => ({})), tk = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (body.doe === "controle") return js({ ok: true, controle: true });
       const URL_ = Deno.env.get("SUPABASE_URL"), sb = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+      if (body.doe === "ba") { // 10.77: Bestellen-server vraagt wie bij een persoonsbewijs hoort (één inlog). Alleen met geheim BA_SLEUTEL.
+        const sl = Deno.env.get("BA_SLEUTEL") || "", h = String(req.headers.get("x-ba-sleutel") || ""), w = String(body.winkel || ""), bw = Deno.env.get("BROOD_WINKEL") || "";
+        let d = sl.length ^ h.length; for (let i = 0; i < sl.length; i++) d |= sl.charCodeAt(i) ^ (h.charCodeAt(i) || 0);
+        const u = !sl || d || (bw && w !== bw) ? null : await leesBewijs(body.bewijs, w); if (!u) return js({ ok: false }, 401);
+        const a = (await sb.from("app_data").select("waarde").eq("winkel", w).eq("sleutel", "beheer:gebruikers").maybeSingle()).data, g = ((a?.waarde?.lijst) || []).find((x) => x.id === u);
+        return g && (g.rol === "admin" || g.actief !== false) ? js({ ok: true, naam: String(g.naam || "") }) : js({ ok: false }, 401);
+      }
       const user = tk.split(".").length === 3 ? (await sb.auth.getUser(tk)).data?.user : null;
       if (!user) return js({ ok: false, fout: "niet gekoppeld" }, 401);
       const w = String(body.winkel || ""), mijn = await createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: "Bearer " + tk } } }).rpc("mijn_winkels");
@@ -67,6 +75,20 @@ export function start(createClient) {
         const gs = ((a.find((r) => r.sleutel === "beheer:gebruikers") || {}).waarde || {}).lijst || [], q = await sb.from("pin_geheim").select("uid").eq("winkel", w); if (q.error) throw q.error; const al = new Set((q.data || []).map((r) => r.uid));
         let n = 0; for (const g of gs) { if (al.has(g.id)) continue; const o = await oudeHash(g.id); if (o) { await bewaar({ uid: g.id, hash: "fnv:" + o, fout: 0 }); n++; } }
         await bewaar({ uid: "__migratie", hash: null }); return js({ ok: true, n });
+      }
+      if (/^face/.test(body.doe)) { // 10.77: Face ID op de server: sleutel per persoon per toestel in pin_geheim (uid face:<persoon>:<toestel>); goede Face ID = persoonsbewijs, net als een pincode
+        const uid = String(body.uid || ""), fk = "face:" + uid + ":" + user.id, fz = (o) => bewaar({ uid: fk, hash: JSON.stringify(o), fout: 0, slot: null });
+        if (body.doe === "faceZet") { if (!uid || (await leesBewijs(body.bewijs, w)) !== uid) return js({ ok: false, fout: "log opnieuw in" }, 401); const pc = await check(uid, body.pin); if (!pc.ok) return js(pc, 401); // ook de pincode: een gestolen bewijs alleen is niet genoeg
+          const alg = +body.alg, pub = String(body.pub || ""); if (![-7, -257].includes(alg) || !/^[\w-]{16,400}$/.test(String(body.cred || ""))) return js({ ok: false }, 400);
+          try { await sleutel(pub, alg); } catch (_) { return js({ ok: false }, 400); } await fz({ cred: String(body.cred), pub, alg, n: 0 }); return js({ ok: true }); }
+        if (body.doe === "faceUit") { await sb.from("pin_geheim").delete().eq("winkel", w).eq("uid", fk); return js({ ok: true }); }
+        let f = null; try { f = JSON.parse((await rij(fk))?.hash || "null"); } catch (_) { } if (!f || f.cred !== body.cred) return js({ ok: false, weg: true });
+        if (body.doe === "faceC") { const c = b64u(crypto.getRandomValues(new Uint8Array(32))); await fz({ ...f, c, ct: Date.now() + 120000 }); return js({ ok: true, c }); }
+        if (body.doe === "faceLogin") { let c = ""; try { c = JSON.parse(new TextDecoder().decode(ub64u(String(body.cd || "")))).challenge; } catch (_) { }
+          const { c: fc, ct, ...k } = f; if (!fc || c !== fc || !(ct > Date.now())) return js({ ok: false }, 401); await fz(k); // uitdaging eenmalig
+          const n = await controleer({ pub: k.pub, alg: k.alg, teller: +k.n || 0, uitdaging: c, cd: String(body.cd), ad: String(body.ad || ""), sig: String(body.sig || ""), rp: "carloradici.github.io", origins: ["https://carloradici.github.io"] }).catch(() => null);
+          if (n === null) return js({ ok: false }, 401); await fz({ ...k, n }); await sb.rpc("pin_toestel_goed", { d: user.id }); return js({ ok: true, bewijs: await maakBewijs(w, uid) }); }
+        return js({ ok: false }, 400);
       }
       if (/^uren/.test(body.doe)) { // 10.64: eigen uren (prive:uren), alleen met een geldig persoonsbewijs; tijden moeten 'nu' zijn (±10 min)
         const u = await leesBewijs(body.bewijs, w); if (!u) return js({ ok: false, fout: "log opnieuw in" }, 401);

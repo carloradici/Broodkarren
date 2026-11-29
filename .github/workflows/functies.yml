@@ -4,7 +4,7 @@ name: functies-live
 on:
   push:
     branches: [main]
-    paths: [stuur-push.js, factuur-in.js, bestelboek.js, brood-export.js, pin.js, verkoop.js, 'supabase/functions/**', .github/workflows/functies.yml]
+    paths: [bestellen/face.js, stuur-push.js, factuur-in.js, bestelboek.js, brood-export.js, pin.js, verkoop.js, 'supabase/functions/**', .github/workflows/functies.yml]
   workflow_dispatch:
 jobs:
   live:
@@ -23,7 +23,7 @@ jobs:
           version: 3.4.0
       - name: Gedeelde code klaarzetten
         if: env.SUPABASE_ACCESS_TOKEN != ''
-        run: mkdir -p supabase/functions/_shared && cp stuur-push.js factuur-in.js bestelboek.js brood-export.js pin.js verkoop.js supabase/functions/_shared/
+        run: mkdir -p supabase/functions/_shared && cp stuur-push.js factuur-in.js bestelboek.js brood-export.js pin.js verkoop.js bestellen/face.js supabase/functions/_shared/
       - name: Live zetten
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |

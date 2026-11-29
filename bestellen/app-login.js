@@ -98,11 +98,18 @@ async function inlogScherm(msg) {
     }
     await rpc('vergrendel', { w: W }).catch(() => { });
     IN.namen = await rpc('namen', { w: W }); ls.set('cba-namen:' + W, IN.namen);
+    if (INAPP && !DEMO && !ui.pinVergeten && await waLogin()) return;
     tekenInlog();
   } catch (e) {
     if (/niet ingelogd|refresh|Invalid Refresh|401|JWT/i.test(e.message) && navigator.onLine) return isMail() ? naarMail('Je sessie is verlopen. Log opnieuw in met je e-mail.') : ontkoppeld();
     if (!cache) { loginKader('Geen verbinding', '<p>Er is geen internet. De eerste keer inloggen op dit toestel, met e-mail, koppelcode of je pincode, kan alleen met internet. Daarna kun je op dit toestel ook zonder internet inloggen met je pincode.</p><div class="form"><button class="btn" id="opn">Opnieuw proberen</button></div>'); $('#opn').onclick = () => inlogScherm(); }
   }
+}
+async function waLogin() { // 2.37: één inlog. Ingelogd in de Winkelapp = hier ook, zonder pincode (persoonsbewijs, de server zoekt dezelfde naam)
+  const b = waNu('waBewijs'), nm = t => String(t || '').trim().toLowerCase(); if (!b || !b.t) return false;
+  const g = (IN.namen || []).find(m => nm(m.naam) === nm(b.naam)); if (!g) { IN.msg = 'Je naam staat hier anders dan in de Winkelapp. Log in met je pincode.'; return false; }
+  const r = await faceFn({ soort: 'wa', mid: g.id, bewijs: b.t, ww: b.w }).catch(() => null); if (!r || !r.ok) return false;
+  IN.keuze = g.id; ingelogd(g); return true;
 }
 function naamScherm(namen) {
   loginKader('Wie ben jij?', `<p>Eenmalig: kies je naam of vul hem in. Daarna kies je een pincode.</p><div class="form namen">${namen.map(n => `<button class="btn" data-nm="${esc(n)}">${esc(n)}<small>beheerder</small></button>`).join('')}</div><div class="form"><label for="nmI">${namen.length ? 'Of vul je naam in' : 'Jouw naam'}</label><input type="text" id="nmI" placeholder="Bijv. Carlo" autocomplete="given-name"><button class="btn" id="nmB">Verder</button><div class="msg" id="nmM"></div></div>`);

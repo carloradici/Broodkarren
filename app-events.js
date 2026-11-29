@@ -368,7 +368,7 @@ document.addEventListener('click',async e=>{
   case'pk':pinKiesToets(v);return;
   case'facelogin':faceLogin();return;
   case'faceaan':faceAan();return;
-  case'faceuit':delete L.faceid;bewaarL();log('Face ID uitgezet op dit toestel');render();return;
+  case'faceuit':if(L.faceid?.srv&&pinSrv())pinApi('faceUit',{uid:L.faceid.uid}).catch(()=>{});delete L.faceid;bewaarL();log('Face ID uitgezet op dit toestel');render();return;
   case'pw':pinWijzigToets(v);return;
   case'pinwijzig':openPinWijzig();return;
   case'cbtab':case'cbopen':case'cbtoevoegen':case'cbnieuw':case'cbtoeopslaan':case'cbuitgeven':case'cbinwisselen':case'cbuitterug':case'cbgebruiktterug':case'cbweg':case'cbexport':case'bdk':case'cbselmodus':case'cbsel':case'cbselalles':case'cbselreeks':case'cbreeksok':case'cbselwaarde':case'cbwaardeopslaan':case'cbseluitgeven':case'cbwaardezet':case'cbwaardewijzig':{

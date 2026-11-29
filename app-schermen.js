@@ -443,17 +443,26 @@ function loginAls(g){fouteLogins=0;geenVoorkeur=false;pinMelding='';L.sessie=g.i
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');t+='='.repeat((4-t.length%4)%4);return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
 function faceKan(){return!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext!==false)}
-function faceVoor(g){return!!(g&&g.rol==='admin'&&kanBeheren()&&L.faceid&&L.faceid.uid===g.id&&faceKan())}
+const faceHier=(u=L.sessie)=>!!(L.faceid&&L.faceid.uid===u&&(!pinSrv()||L.faceid.srv)); /* 10.77: met pincodes op de server telt alleen Face ID die de server kent */
+function faceVoor(g){return!!(g&&g.rol==='admin'&&kanBeheren()&&faceHier(g.id)&&faceKan())}
 async function faceAan(){const g=ik();if(!g||g.rol!=='admin'||!kanBeheren())return;
   if(!faceKan()){toast('Face ID wordt op dit toestel niet ondersteund');return}
+  if(pinSrv()&&(L.bewijs?.u!==g.id||!laatstePin)){toast('Log eerst opnieuw in met je pincode, dan Face ID aanzetten');return}
   try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Brood Opzet'},
       user:{id:new TextEncoder().encode(g.id),name:g.naam,displayName:g.naam},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
       authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000}});
-    L.faceid={uid:g.id,cred:b64u(c.rawId),t:Date.now()};bewaarL();log('Face ID aangezet op dit toestel');render();bevestig('✓ Face ID staat aan')}
+    let srv=0;if(pinSrv()){const pub=c.response.getPublicKey?.();if(!pub){toast('Face ID wordt op dit toestel niet ondersteund');return}
+      const r=await pinApi('faceZet',{uid:g.id,bewijs:L.bewijs.t,pin:laatstePin,cred:b64u(c.rawId),pub:b64u(pub),alg:c.response.getPublicKeyAlgorithm()});if(!r.ok){toast(r.fout==='log opnieuw in'?'Log eerst opnieuw in met je pincode':'Face ID aanzetten lukte niet');return}srv=1}
+    L.faceid={uid:g.id,cred:b64u(c.rawId),t:Date.now(),srv};bewaarL();log('Face ID aangezet op dit toestel');render();bevestig('✓ Face ID staat aan')}
   catch(e){if(e&&e.name==='NotAllowedError'){toast('Face ID is geannuleerd');return}toast('Face ID aanzetten lukte niet: '+(e.message||e))}}
 async function faceLogin(){const g=S.gebruikers.find(x=>x.id===loginKeuze);if(!faceVoor(g))return;
   if(Date.now()<geblokkeerdTot){pinMelding='Even wachten na te veel foute pogingen.';render();return}
-  try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64u(L.faceid.cred)}],userVerification:'required',timeout:60000}});loginAls(g)}
+  try{const cr=L.faceid.cred,opt=c=>({publicKey:{challenge:c,allowCredentials:[{type:'public-key',id:unb64u(cr)}],userVerification:'required',timeout:60000}});
+    if(!pinSrv()){await navigator.credentials.get(opt(crypto.getRandomValues(new Uint8Array(32))));loginAls(g);return}
+    const u=await pinApi('faceC',{uid:g.id,cred:cr});if(!u.c){if(u.weg){delete L.faceid;bewaarL()}pinMelding=u.weg?'Face ID staat uit. Zet het opnieuw aan in Meer.':'Face ID lukte niet. Gebruik je pincode.';render();return}
+    const a=(await navigator.credentials.get(opt(unb64u(u.c)))).response,r=await pinApi('faceLogin',{uid:g.id,cred:cr,ad:b64u(a.authenticatorData),cd:b64u(a.clientDataJSON),sig:b64u(a.signature)});
+    if(!r.ok||!r.bewijs){pinMelding='Face ID lukte niet. Gebruik je pincode.';render();return}
+    laatstePin='';L.bewijs={u:g.id,t:r.bewijs};bewaarL();loginAls(g);setTimeout(()=>{chatHaal();urenHaal()},500)}
   catch(e){pinMelding=e&&e.name==='NotAllowedError'?'Face ID geannuleerd. Gebruik je pincode.':'Face ID lukte niet. Gebruik je pincode.';render()}}
 function probeerLogin(){
   const g=S.gebruikers.find(x=>x.id===loginKeuze),p=pinInvoer;pinInvoer='';
