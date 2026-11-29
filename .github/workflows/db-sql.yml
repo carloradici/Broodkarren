@@ -21,6 +21,6 @@ jobs:
         run: |
           [[ "$B" =~ ^[a-z0-9-]+\.sql$ ]] && [ -f "supabase/sql/$B" ] || { echo "::error::onbekend bestand"; exit 1; }
           q(){ jq -n --arg q "$1" '{query:$q}' | curl -s -m 120 -o /tmp/o -w '%{http_code}' -X POST https://api.supabase.com/v1/projects/dmvutkvpnoeenybznskz/database/query -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d @-; }
-          c=$(q "$(cat "supabase/sql/$B")"); echo "antwoord $c"; head -c 600 /tmp/o; echo
+          c=$(q "$(cat "supabase/sql/$B")"); echo "antwoord $c"; head -c 3000 /tmp/o; echo
           [ "$c" -lt 300 ] || { echo "::error title=$B::mislukt ($c)"; exit 1; }
           q "select (select count(*) from pg_tables where schemaname='ba') tabellen, (select count(*) from pg_proc where pronamespace='ba'::regnamespace) functies, (select count(*) from pg_policies where schemaname='ba' or policyname like 'ba %') regels" >/dev/null; echo "::notice title=$B::gelukt $(cat /tmp/o)"
