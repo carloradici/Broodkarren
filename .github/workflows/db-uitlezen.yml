@@ -1,0 +1,49 @@
+# Stap 1 één database: structuur (geen gegevens) van beide Supabase-projecten uitlezen, alleen lezen.
+# De uitkomst staat versleuteld in het logboek; alleen Claude heeft de sleutel. Met de hand starten: Actions › db-uitlezen › Run workflow.
+name: db-uitlezen
+on: workflow_dispatch
+permissions: {}
+jobs:
+  lezen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Uitlezen en versleutelen
+        env:
+          TB: ${{ secrets.SUPABASE_TOKEN_BESTELLEN }}
+          TW: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PUB: |
+            -----BEGIN PUBLIC KEY-----
+            MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyqsyeNNHKJ7odO1nqUUS
+            rCaWtMq+Q/12BbPyQ9Uw+q+uWh4uRuRnZvHJg279GKjTTvUyOUbowXX8D4tOC+LI
+            AUVQ/PuAjxWRQm/Jhyf2y+N7nu+SX5arS8otRgQJJLaaZfbAE1JB+kuK7ZZ9aVb4
+            w48JIV7T8WdWhqna9yk459ThdZJ7LzOtmie2hWUzVjY2ROQgBjiGPTamTWE4+9tA
+            FFi+tWJa1DugnEMmyfm2V0E2nhn+Qzc/By+Ybu92ID9tEMhyjW5UFUYyyZfzjtCY
+            +TUUt55g+frFxfJWvp5nbVQWgUvUmrRJt05Dq50htJgUEeJyDNafFqDay9kV59Qu
+            Ta1nGXI9HDWRM3yKGGQPTFhnYQQ2FuckfiP0DPZi586fERw9uc7TI1ZZXf98BT8c
+            6Bn/DWj8XSNRP1A4J9oEuZwlBpGen3PVKECqg+8HHVRHj8r2LNaWbdlbXWB+ARfw
+            r7/x49xBaw3wVJqg9J4Ce+LNdn4AVDD25qkjVFvyMLeTAgMBAAE=
+            -----END PUBLIC KEY-----
+        run: |
+          set -u; mkdir -p uit; cd uit
+          q(){ jq -n --arg q "$3" '{query:$q}' | curl -s -m 60 -X POST "https://api.supabase.com/v1/projects/$1/database/query" -H "Authorization: Bearer $2" -H 'Content-Type: application/json' -d @- > "$4.json" || echo fout > "$4.json"; }
+          for P in qgrexmttlceegavnkmkx:TB dmvutkvpnoeenybznskz:TW; do R=${P%%:*}; T=${P##*:}; T=${!T}; mkdir -p $R; cd $R
+            q $R $T "select table_schema,table_name,column_name,data_type,is_nullable,column_default from information_schema.columns where table_schema in ('public','storage') order by 1,2,ordinal_position" kolommen
+            q $R $T "select conrelid::regclass::text t,conname,pg_get_constraintdef(oid) d from pg_constraint where connamespace='public'::regnamespace" constraints
+            q $R $T "select tablename,indexdef from pg_indexes where schemaname='public'" indexen
+            q $R $T "select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='public'::regnamespace and relkind in ('r','v')" rls
+            q $R $T "select schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check from pg_policies where schemaname in ('public','storage')" policies
+            q $R $T "select p.proname,pg_get_function_identity_arguments(p.oid) args,pg_get_functiondef(p.oid) def,p.proacl::text acl from pg_proc p where pronamespace='public'::regnamespace and prokind in ('f','p')" functies
+            q $R $T "select tgrelid::regclass::text t,tgname,pg_get_triggerdef(oid) d from pg_trigger where not tgisinternal" triggers
+            q $R $T "select relname,n_live_tup from pg_stat_user_tables order by 1" aantallen
+            q $R $T "select id,public,file_size_limit,allowed_mime_types from storage.buckets" buckets
+            q $R $T "select table_name,grantee,privilege_type from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')" rechten
+            q $R $T "select extname from pg_extension" extensies
+            q $R $T "select jobname,schedule,command from cron.job" cron
+            curl -s -m 60 "https://api.supabase.com/v1/projects/$R/functions" -H "Authorization: Bearer $T" | jq '[.[]|{slug,verify_jwt,status}]' > functies-edge.json || true
+            curl -s -m 60 "https://api.supabase.com/v1/projects/$R/secrets" -H "Authorization: Bearer $T" | jq '[.[].name]' > geheimen-namen.json || true
+            cd ..; done
+          tar czf ../u.tgz . ; cd ..; openssl rand -hex 32 > k; echo "$PUB" > pub.pem
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in u.tgz -out u.enc -pass file:k
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in k -out k.enc
+          echo "===SLEUTEL==="; base64 -w0 k.enc; echo; echo "===DATA==="; base64 -w0 u.enc; echo; echo "===EINDE==="
+          ls -l u.tgz; rm -f k u.tgz

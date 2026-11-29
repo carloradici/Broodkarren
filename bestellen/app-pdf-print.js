@@ -194,7 +194,6 @@ function belItems() {
   for (const od of BESTEL_OD) { if (od === 'gm' || !mag('o_' + od) || !mag('tellen')) continue; const cur = besteldag(od).cur; if (!cur || cur.besteldag !== C.today()) continue; const t = telKeuze(od, cur); if (t.open.length) out.push({ ic: '🔢', t: `${odNaam(od)}: tel ${t.open.length} artikelen`, sub: 'Dan wordt het advies beter', ga: od, jij: true }); }
   // 2.25: medewerkers bij wie de pincode na veel fouten geblokkeerd is (mogelijk iemand die probeert te raden)
   if (mag('team') && (window.__pinBlok || []).length) out.unshift({ ic: '⚠️', t: `Pincode geblokkeerd: ${window.__pinBlok.map(x => esc(x.naam)).join(', ')}`, sub: 'Na herhaald foute pogingen. Was jij dit niet, praat erover met het team.', ga: 'team' });
-  if (isBeheer()) { const R = RB || ls.get('cba-retour'), n = R ? (R.bonnen || []).filter(b => b.cl && C.diff(b.cl, C.today()) >= 28 && rbFout(rbStatus(b))).length : 0; if (n) out.push({ ic: '📨', t: `${n} geclaimde ${n === 1 ? 'retourbon' : 'retourbonnen'} nog niet opgelost`, sub: 'Al 4 weken of langer: vraag Van Tol na', fn: () => { ls.set('cba-rbfil', 'gecl'); ui.rbEdit = null; ga('retour'); } }); }
   if (updTonen() && ls.get('cba-gezien-' + wieSleutel()) !== VERSIE) out.unshift({ ic: '✨', t: `Nieuw in versie ${VERSIE}`, sub: 'Wat er veranderd is', fn: toonNieuws });
   for (const r of openTaken()) out.unshift({ ic: r.soort === 'bericht' ? '✉️' : '☑️', t: r.tekst, sub: r.soort === 'bericht' ? `Bericht van ${r.wie || ''}` : `Taak van ${r.wie || ''}`, ga: 'taken', jij: true, taak: true });
   return out;
@@ -243,8 +242,6 @@ function meerItems() {
     [kantoorMag() ? 'bestellen' : 'snel', 'mRoute', '🚶', 'Looproute', 'Bestellijst in de volgorde waarin je door de winkel loopt', 'looproute route pad paden volgorde lopen winkel stelling bestelvolgorde', mag('bestellen') || mag('afvinken'), () => ga('route')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mEer', '📜', 'Eerdere bestellingen', 'Terugkijken wat er per besteldag besteld is', 'eerder vorige bestellingen geschiedenis historie besteld terugkijken', mag('bestellen') || mag('afvinken'), () => { ui.eTerug = null; ga('eerder'); }],
     ['snel', 'mLc', '📦', 'Leverdag-check', 'Afvinken bij het uitpakken, ontbrekende artikelen doorgeven', 'levering controle uitpakken ontbreekt niet geleverd', true, () => ga('levering')],
-    ['snel', 'mKar', '🛒', 'Karren tellen', 'Karren en planken in de winkel tellen', 'karren tellen planken rolcontainers containers saldo van tol', true, () => { ui.karT = null; ga('karren'); }],
-    ['bestellen', 'mRet', '🛒', 'Retourbonnen', 'Karren en kratten retour naar Van Tol', 'retourbon retour karren kratten statiegeld van tol container bigbag saldo bon', kantoorMag(), () => { ui.rbEdit = null; ga('retour'); }],
     ['bestellen', 'mRap', '📊', 'Rapporten', 'Vorige week, hoe goed het advies was, acties terugblik', 'week overzicht samenvatting vorige week derving weggooien resultaat hoe goed advies controle terugblik rapport', kantoorMag(), () => ga('rapport')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mExp', '📤', 'Exporteren', 'Bestellijst, verkoop of acties naar Excel', 'excel export exporteren delen bestand', kU || mag('bestellen'), () => ga('export')],
     ['bestellen', 'bDagen', '🗓️', 'Besteldagen en deadlines', 'Wanneer je bestelt en tot hoe laat', 'deadline sluitingstijd besteltijd uiterlijk besteldag schema tijd', kI, () => naarBeheer('dagen')],
@@ -278,7 +275,6 @@ function meerItems() {
     ['snel', 'waCl', '☑️', 'Checklists Bestellen', 'De checklists van dit deel (Winkelapp)', 'checklist taken lijst afvinken', true, () => naarWA('tab', 'check')],
     ...(waNu('waAlg') || []).map(([k, t, sb]) => ['alg', 'wa_' + k, '', esc(t), esc(sb), String(t).toLowerCase(), true, () => naarWA('sub', k)])); // 2.36: Algemeen = dezelfde lijst als in de Winkelapp
   const m = (S.inst || {}).menu || {};
-  return L.filter(x => x[6] && !(INAPP && ['mKar', 'mRet', 'mUpd', 'mWis', 'mUit'].includes(x[1]))).map((x, i) => { const o = m[x[1]] || (x[1] === 'pAct' && (m.pKop || m.pTaf)) || {}; return { g: o.g || x[0], id: x[1], ic: x[2], t: x[3], s: x[4], syn: x[5], go: x[7], o: o.o ?? i * 10 }; }).sort((a, b) => a.o - b.o);
 }
 function renderMeer() {
   const v = $('#view'); const items = meerItems(); const q = ui.meerQ || '', pr = S.pref || {}, mo = pr.meerOpen || {};

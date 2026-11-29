@@ -1,4 +1,4 @@
-# Overdracht – Coop Winkelapp (stand 29-11-2026, versie 10.77 / Bestellen 2.37)
+# Overdracht – Coop Winkelapp (stand 29-11-2026, versie 10.78 / Bestellen 2.38)
 
 Lees eerst `CLAUDE.md`. Dit bestand gaat over **lopend werk**. Vraag Carlo bij de start van een nieuwe chat of dit nog klopt, vóór je iets bouwt. Bouw pas na "bouwen".
 
@@ -8,7 +8,10 @@ Lees eerst `CLAUDE.md`. Dit bestand gaat over **lopend werk**. Vraag Carlo bij d
 - Repo **Coop-Besteladvies** verwijdert Carlo pas als alles helemaal klaar is.
 - Controlelijst (secties 10.67 t/m 10.75) nog niet helemaal nagelopen: https://claude.ai/artifact/RBJA8mzoCK7VgUzaHUY9ja
 
-## Plan "100% integreren" (fase 1 klaar; fase 2 en 3 nog; fase 4 later)
+## Besluit 29-11: één database eerst (fase 4 vóór fase 2)
+Carlo wil alles in één; de Bestellen-database verdwijnt. Daarom geen losse fase 2: stappen 1) structuur uitlezen (db-uitlezen.yml, 10.78) 2) tabellen in Winkelapp-database 3) medewerkers/rechten in de Winkelapp-lijst (Carlo zet Bestellen-rechten zelf), eigen pincodes/Face ID/startcodes Bestellen weg 4) Bestellen + serverfuncties omzetten 5) gegevens overzetten, omschakelen, oud project weg. Open vragen aan Carlo (vóór stap 2): wie mag inkoopprijzen/marges zien; kan hij het adres van de kassa-export op de pc zelf aanpassen. 10.78: blok Algemeen van keuzepagina weg, bestellen/app-retour.js weg.
+
+## Oud plan "100% integreren" (fase 1 klaar; fase 2 en 3 nog; fase 4 later)
 **Fase 2 – dubbele onderdelen samenvoegen** (eerst kort voorstel per punt). Advies: eerst medewerkers/rechten (lost ook naam-koppeling van één inlog op) en meldingen.
 - Taken (Bestellen) + Checklists (Winkelapp) → één.
 - Medewerkers en rechten → één lijst (Bestellen: eigen medewerkers/pincodes/rechten, trigger `mw_rechten`).
