@@ -280,19 +280,19 @@ function rvPlZet(x){if(!x){RV.pl=null;return}const per=RV.pl?.per||'0';RV.pl={..
 function rvBewaar(){try{localStorage.setItem('broodkarren-rvm',JSON.stringify({lijst:RV.lijst,id:RV.id,laatste:RV.laatste,pl:RV.pl,ov:RV.ov,ovT:RV.ovT}))}catch(e){}}
 function rvUitCache(){try{const c=JSON.parse(localStorage.getItem('broodkarren-rvm')||'null');if(c&&!RV.lijst)Object.assign(RV,c,{oud:1})}catch(e){}}
 /* 10.108: echt live via websocket (functie rvm-live ↔ Popitin); lukt dat niet: elke 5 s verversen */
-let rvTik=null,rvWs=null,rvWsMis=0;
-function rvLive(){if(rvTik||rvWs||sub!=='rvm')return;if(rvWsMis<2&&WINKEL&&!OEFEN)rvWsStart();else rvPoll()}
+let rvTik=null,rvWs=null,rvWsMis=0;const rvOpen=()=>sub==='rvm'||deel==='statiegeld'&&tab==='home'&&!sub;
+function rvLive(){if(rvTik||rvWs||!rvOpen())return;if(rvWsMis<2&&WINKEL&&!OEFEN)rvWsStart();else rvPoll()}
 function rvPlTeken(){const el=document.getElementById('rvPlBox');if(el&&!RV.graf)el.outerHTML=rvPlHtml()}
-function rvPoll(){if(rvTik)return;rvTik=setInterval(async()=>{if(sub!=='rvm'||!RV.pl){clearInterval(rvTik);rvTik=null;return}if(document.hidden||RV.bezig)return;
+function rvPoll(){if(rvTik)return;rvTik=setInterval(async()=>{if(!rvOpen()||!RV.pl){clearInterval(rvTik);rvTik=null;return}if(document.hidden||RV.bezig)return;
   try{rvPlZet((await rvHaal({doe:'scherm',alleen:'pl',...rvPer()})).pl);rvBewaar();rvPlTeken()}catch(e){}},5e3)}
 async function rvWsStart(){let tk='';try{tk=(await db?.sessie?.())?.access_token||''}catch(e){}if(!tk){rvWsMis=9;return rvPoll()}
   let ok=0,ws;try{ws=rvWs=new WebSocket(SUPA_URL.replace(/^http/,'ws')+'/functions/v1/rvm-live?apikey='+encodeURIComponent(SUPA_KEY))}catch(e){rvWs=null;rvWsMis=9;return rvPoll()}
   ws.onopen=()=>ws.send(JSON.stringify({tk,winkel:WINKEL.id}));
-  ws.onmessage=e=>{if(sub!=='rvm')return ws.close();let d;try{d=JSON.parse(e.data)}catch(x){return}if(d.fout){if(d.fout!=='dicht')rvWsMis=9;return}
+  ws.onmessage=e=>{if(!rvOpen())return ws.close();let d;try{d=JSON.parse(e.data)}catch(x){return}if(d.fout){if(d.fout!=='dicht')rvWsMis=9;return}
     const P=RV.pl;if(!d.live||!P)return;ok=1;RV.live=1;
     for(const[k,a]of Object.entries(d.live)){if(k===P.ev||k===P.flt){if(P.per==='1')continue;const L=k===P.ev?P.evL:P.fltL;for(const x of a)if(!L.some(y=>y.ts===x.ts))L.unshift(x)}else P.live[k]=a}
     RV.plT=Date.now();rvBewaar();rvPlTeken()};
-  ws.onclose=()=>{rvWs=null;RV.live=0;if(!ok)rvWsMis++;if(sub==='rvm')setTimeout(rvLive,ok?1e3:0);else rvPlTeken()}}
+  ws.onclose=()=>{rvWs=null;RV.live=0;if(!ok)rvWsMis++;if(rvOpen())setTimeout(rvLive,ok?1e3:0);else rvPlTeken()}}
 async function rvLaad(st){RV.bezig=1;RV.fout='';render();try{
   if(st==='lijst'){const x=await rvHaal({doe:'scherm',...rvPer()});RV.lijst=x.apparaten||[];if(!RV.lijst.some(d=>d.id===RV.id))RV.id=x.asset||RV.lijst[0]?.id||null;rvPlZet(x.pl);
     if(RV.id===x.asset&&x.assetLaatste){RV.laatste=x.assetLaatste;RV.attr=0;RV.bezig=0;rvBewaar();render();if(!RV.ov||Date.now()-(RV.ovT||0)>9e5){await rvOv().catch(()=>{});RV.ovT=Date.now();rvBewaar()}return render()}}
@@ -368,4 +368,4 @@ function rvmHtml(){if(!RV.gestart){RV.gestart=1;rvUitCache();setTimeout(()=>rvLa
     ${v.items.map(i=>`<div style="margin-top:8px"><b>${({DEVICE:'♻️',ENTITY_VIEW:'👁',ASSET:'🏪'}[i.t]||'')} ${esc(i.naam)}</b>${i.type?` <span class="sub">${esc(i.type)}</span>`:''}<div class="sub">Meetwaarden: ${S2(i.ts.s)}${i.ts.keys.length?' – '+esc(i.ts.keys.join(', ')):''}</div><div class="sub">Attributen: ${S2(i.at.s)}${i.at.keys.length?' – '+esc(i.at.keys.join(', ')):''}</div></div>`).join('')}
     <div style="margin-top:8px">Dashboards: ${v.dashboards.length?esc(v.dashboards.join(', ')):S2(v.dashS)}</div>
     ${(v.dash||[]).map(d=>`<div style="margin-top:10px"><b>📋 ${esc(d.titel)}</b> <span class="sub">${S2(d.s)}</span>${d.widgets.map(w=>`<div class="sub" style="margin-top:4px">▸ <b>${esc(w.titel||'(zonder titel)')}</b>${w.bron.length?' · uit '+esc(w.bron.join(', ')):''}${w.keys.length?'<br>'+esc(w.keys.join(', ')):''}</div>`).join('')}</div>`).join('')}</div></div>`}
-  return h+`<div class="knoppen" style="margin-top:10px;flex-wrap:wrap"><button class="knop rand" data-a="rvm" data-v="ververs">↻ Vernieuwen</button><button class="knop rand" data-a="rvm" data-v="verken">🔍 Verkennen</button><button class="knop rand" data-a="rvm" data-v="kopie">📋 Gegevens voor Claude</button><a class="knop rand" href="https://dashboard.popitin.nl" target="_blank" rel="noopener noreferrer">↗ Dashboard Popitin</a></div>`}
+  return h+`<div class="knoppen" style="margin-top:10px;flex-wrap:wrap"><button class="knop rand" data-a="rvm" data-v="ververs">↻ Vernieuwen</button>${isAdmin()?`<button class="knop rand" data-a="rvm" data-v="verken">🔍 Verkennen</button><button class="knop rand" data-a="rvm" data-v="kopie">📋 Gegevens voor Claude</button>`:''}<a class="knop rand" href="https://dashboard.popitin.nl" target="_blank" rel="noopener noreferrer">↗ Dashboard Popitin</a></div>`}

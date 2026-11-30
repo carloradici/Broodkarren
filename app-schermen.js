@@ -223,7 +223,7 @@ function meerHtml(){
   if(sub==='weekoverzicht'&&isAdmin()&&kanBeheren())return terug+weekoverzichtHtml();
   if(sub==='besteladvies'&&isAdmin()&&kanBeheren())return terug+bestelAdviesHtml();
   if(sub==='kassa'&&isAdmin()&&kanBeheren())return terug+kassaHtml();
-  if(sub==='rvm'&&isAdmin())return terug+rvmHtml();
+  if(sub==='rvm'&&mag('rvm'))return terug+rvmHtml();
   if(sub==='prijzen'&&isAdmin()&&kanBeheren())return terug+prijzenHtml();
   if(sub==='backup'&&isAdmin()&&kanBeheren())return terug+backupHtml();
   const kt=sub==='kantoor'&&isAdmin();sub=kt?sub:null;const g=ik();
