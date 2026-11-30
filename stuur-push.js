@@ -265,7 +265,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      // 10.107: statiegeld-automaat: bak (BiB) 80% en 95% vol, alleen BROOD_WINKEL, alleen lezen bij Popitin (TB_SLEUTEL). Opnieuw na legen (< 50%).
+      // 10.107/10.125: statiegeld-automaat: bak (BiB) 80% en 95% vol, storing en offline, alleen BROOD_WINKEL, alleen lezen bij Popitin (TB_SLEUTEL). Opnieuw na legen (< 50%).
       const TBK = Deno.env.get("TB_SLEUTEL"), VASTW = Deno.env.get("BROOD_WINKEL") || "";
       if (TBK && !body.test && body.soort !== "update" && (!VASTW || winkel.id === VASTW)) {
         try {
@@ -280,6 +280,15 @@ Deno.serve(async (req) => {
               if (v >= 95 && !verstuurd.rvm95) { m(`Bak is ${Math.round(v)}% vol – bijna helemaal vol, nu legen`); nieuw.push("rvm95", "rvm80"); }
               else if (v >= 80 && !verstuurd.rvm80) { m(`Bak is ${Math.round(v)}% vol – plan het legen`); nieuw.push("rvm80"); }
             }
+            // 10.125: storing (live_faults) en offline (geen heartbeat > 30 min): één keer melden, en melden als het weer goed is
+            const ms = (t, x) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-" + x, url: "./#rvm", aan: "beheer", soort: "rvm-storing" });
+            const fk = Object.keys(L).find((x) => /_live_faults$/.test(x)), code = fk ? String(L[fk]?.[0]?.value ?? "").trim().slice(0, 40) : null;
+            if (code) { if (!verstuurd["rvmf:" + code]) { ms(`⚠️ Storing ${code} – kijk bij de automaat`, "storing"); nieuw.push("rvmf:" + code); } }
+            else if (code !== null) { const oud = Object.keys(verstuurd).filter((x) => x.startsWith("rvmf:")); if (oud.length) { for (const x of oud) delete verstuurd[x]; ms(`✅ Storing ${oud.map((x) => x.slice(5)).join(", ")} opgelost`, "storing"); nieuw.push("rvm-ok"); } }
+            const hk = Object.keys(L).find((x) => /_live_heartbeat$/.test(x)), hb = hk ? Number(L[hk]?.[0]?.value) || Number(L[hk]?.[0]?.ts) : 0;
+            if (hb) { const weg = Date.now() - hb > 30 * 6e4;
+              if (weg && !verstuurd.rvmoff) { ms(`📴 Geen signaal sinds ${new Date(hb).toLocaleTimeString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" })} – staat de automaat aan en heeft hij bereik?`, "offline"); nieuw.push("rvmoff"); }
+              else if (!weg && verstuurd.rvmoff) { delete verstuurd.rvmoff; ms("✅ Weer online", "offline"); nieuw.push("rvm-on"); } }
           }
         } catch (e) { console.log("rvm controle mislukt", String(e?.message || e)); }
       }
