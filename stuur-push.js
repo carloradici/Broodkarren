@@ -265,6 +265,25 @@ Deno.serve(async (req) => {
         }
       }
 
+      // 10.107: statiegeld-automaat: bak (BiB) 80% en 95% vol, alleen BROOD_WINKEL, alleen lezen bij Popitin (TB_SLEUTEL). Opnieuw na legen (< 50%).
+      const TBK = Deno.env.get("TB_SLEUTEL"), VASTW = Deno.env.get("BROOD_WINKEL") || "";
+      if (TBK && !body.test && body.soort !== "update" && (!VASTW || winkel.id === VASTW)) {
+        try {
+          const tb = async (p) => { const r = await fetch("https://dashboard.popitin.nl" + p, { method: "GET", headers: { "X-Authorization": "ApiKey " + TBK.trim() }, redirect: "manual" }); if (!r.ok) throw new Error("popitin " + r.status); return await r.json(); };
+          const pl = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))).sort((a, b) => String(b.name || "").localeCompare(String(a.name || "")))[0];
+          if (pl) {
+            const L = (await tb("/api/plugins/telemetry/ENTITY_VIEW/" + pl.id.id + "/values/timeseries")) || {};
+            const k = Object.keys(L).find((x) => !/^kpi_|master_change|_live_faults$/i.test(x) && /bib|vul/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, ""))), v = k ? parseFloat(L[k]?.[0]?.value) : NaN;
+            if (!isNaN(v)) {
+              if (v < 50 && (verstuurd.rvm80 || verstuurd.rvm95)) { delete verstuurd.rvm80; delete verstuurd.rvm95; nieuw.push("rvm-leeg"); }
+              const m = (t) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-bak", url: "./#rvm", aan: "beheer", soort: "rvm-bak" });
+              if (v >= 95 && !verstuurd.rvm95) { m(`Bak is ${Math.round(v)}% vol – bijna helemaal vol, nu legen`); nieuw.push("rvm95", "rvm80"); }
+              else if (v >= 80 && !verstuurd.rvm80) { m(`Bak is ${Math.round(v)}% vol – plan het legen`); nieuw.push("rvm80"); }
+            }
+          }
+        } catch (e) { console.log("rvm controle mislukt", String(e?.message || e)); }
+      }
+
       let n = 0;
       const dood = new Set();
       const uitB = push.uit || {}, profs = haal("profielen");

@@ -8,6 +8,7 @@ if(!document.hidden)controleerSessie();
 weerLaden();
 function volgHash(){const h=location.hash;if(!L.sessie||!h)return;const weg=()=>history.replaceState(null,'',location.pathname+location.search);
   if(h==='#materiaal'){tab='meer';sub='materiaal';weg();render()}
+  if(h==='#rvm'&&isAdmin()){if(delen().includes('kantoor'))deel='kantoor';tab='meer';sub='rvm';weg();render()}
   else if(h==='#berichten'){tab='meer';sub='berichten';weg();render()}
   else if(h==='#tebetalen'){weg();if(betalenMag()){tab='meer';sub='tebetalen';tbTab='planning';render()}}
   else if(h==='#uren'){weg();if(urenMag()){tab='uren';urenView='klok';sub=null;render()}}
