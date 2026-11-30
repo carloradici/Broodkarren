@@ -330,12 +330,28 @@ function rvGeb(v){let o=v;try{o=typeof v==='string'?JSON.parse(v):v}catch(e){}if
 /* 10.104: live status uit de laatste waarden van de plaatsing (namen nog onbekend: herkennen op naam) */
 /* 10.111: live-waarden van de plaatsing (namen bekend): live_battery, live_network, live_fill (BiB %), live_credit_cents, live_heartbeat (ms), live_intake/hatch/press/eject, live_faults */
 const RV_MOD=[['intake','Inname',{waiting:'Klaar voor inname',busy:'Bezig',blocked:'Geblokkeerd'}],['hatch','Acceptatieluik',{closed:'Dicht',open:'Open'}],['press','Pers',{home:'Thuispositie',busy:'Bezig'}],['eject','Uitworp',{home:'Thuispositie',busy:'Bezig'}]];
+/* 10.112: eigen schematische tekening van de automaat; onderdeel rood bij een storing (code begint met I = inname, H of L = luik, P = pers, E of U = uitworp; anders alles rood), bak kleurt mee met de vulling */
+function rvTekening(W){const fl=String(W.live_faults??'').trim().toUpperCase(),fill=parseFloat(W.live_fill),R='#c62828',G='#2e7d32',O='#ef6c00',Gr='#9e9e9e';
+  const fout=p=>!!fl&&(p.test(fl)||!/^[IHLPEU]/.test(fl)),st=(p,v,ok)=>fout(p)?R:v==null?Gr:ok.includes(String(v))?G:O;
+  const c={in:st(/^I/,W.live_intake,['waiting','ready']),lu:st(/^[HL]/,W.live_hatch,['closed']),pe:st(/^P/,W.live_press,['home']),ui:st(/^[EU]/,W.live_eject,['home']),bak:isNaN(fill)?Gr:fill>=80?R:fill>=60?O:G};
+  const f=x=>x+'33',h=isNaN(fill)?0:Math.max(0,Math.min(100,fill))*0.34;
+  return`<svg viewBox="0 0 320 170" style="width:100%;max-width:420px;display:block;margin:6px auto" role="img" aria-label="Schets van de automaat">
+  <g stroke-width="3" stroke-linejoin="round" fill="none">
+   <rect x="34" y="44" width="110" height="44" rx="10" transform="rotate(-28 89 66)" stroke="${c.in}" fill="${f(c.in)}"/>
+   <rect x="22" y="34" width="16" height="62" rx="5" transform="rotate(-28 89 66)" stroke="${c.lu}" fill="${f(c.lu)}"/>
+   <rect x="150" y="70" width="70" height="40" rx="8" stroke="${c.pe}" fill="${f(c.pe)}"/>
+   <path d="M220 86 h34 l14 -18 h22 v20 h-20 l-14 18 h-36z" stroke="${c.ui}" fill="${f(c.ui)}"/>
+   <rect x="40" y="112" width="250" height="14" rx="7" stroke="#555"/><circle cx="58" cy="132" r="9" stroke="#555"/><circle cx="272" cy="132" r="9" stroke="#555"/>
+   <rect x="90" y="128" width="150" height="38" rx="8" stroke="${c.bak}"/><rect x="92" y="${164-h}" width="146" height="${h}" rx="6" fill="${f(c.bak)}" stroke="none"/>
+  </g>
+  <g font-size="11" fill="currentColor" text-anchor="middle"><text x="70" y="18">Inname${c.lu===R?' · luik':''}</text><text x="185" y="62">Pers</text><text x="272" y="60">Uitworp</text><text x="165" y="151">Bak ${isNaN(fill)?'':Math.round(fill)+'%'}</text></g></svg>
+  <div class="sub" style="text-align:center;margin-bottom:6px">🟢 in orde · 🟠 bezig/let op · 🔴 storing${fl?' ('+esc(fl)+')':''}</div>`}
 function rvLiveHtml(P){const L=P.live||{},kaal=k=>k.replace(/^popitin_placement_[0-9a-f]+_?/i,''),W={};for(const k of Object.keys(L))W[kaal(k)]=L[k]?.[0]?.value;
   const ago=t=>{const s=Math.round((Date.now()-t)/1e3),m=Math.round(s/60);return s<60?s+' s geleden':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':Math.round(m/1440)+' dagen geleden'};
   const ts=+W.live_heartbeat||Math.max(0,...Object.values(L).map(a=>+(a?.[0]?.ts)||0)),kl=!ts?'⚪':Date.now()-ts<5*6e4?'🟢':Date.now()-ts<30*6e4?'🟠':'🔴';
   const n=x=>parseFloat(x),fill=n(W.live_fill),tg=[['🔋 Batterij',W.live_battery!=null?Math.round(n(W.live_battery))+' %':null],['📶 Netwerk',W.live_network!=null?Math.round(n(W.live_network))+' %':null],['🗑 Bak vol (BiB)',isNaN(fill)?null:Math.round(fill)+' %',fill>=80],['💶 Creditsaldo',W.live_credit_cents!=null?'€ '+(n(W.live_credit_cents)/100).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}):null]].filter(x=>x[1]!=null);
   const fl=String(W.live_faults??'').trim();
-  return`<div class="sub" style="margin:4px 0"><b>Live status</b></div><div style="margin-bottom:6px">${kl} Laatste signaal: <b>${ts?ago(ts):'onbekend'}</b></div>
+  return`<div class="sub" style="margin:4px 0"><b>Live status</b></div>${rvTekening(W)}<div style="margin-bottom:6px">${kl} Laatste signaal: <b>${ts?ago(ts):'onbekend'}</b></div>
   ${tg.length?`<div class="rvtegels">${tg.map(([t,w,al])=>`<div class="rvtegel" ${al?'style="border-color:var(--rood)"':''}><div class="sub">${t}</div><b>${esc(w)}</b>${al?'<div class="sub">⚠️ bijna vol</div>':''}</div>`).join('')}</div>`:''}
   <div style="margin-top:8px">${fl?`⚠️ Storing nu: <b>${esc(fl)}</b>`:'✓ Geen storingscodes'}</div>
   ${RV_MOD.some(([k])=>W['live_'+k]!=null)?`<div class="rvtegels" style="margin-top:8px">${RV_MOD.filter(([k])=>W['live_'+k]!=null).map(([k,t,m])=>{const v=String(W['live_'+k]);return`<div class="rvtegel"><div class="sub">${t}</div><b>${esc(m[v]||v)}</b></div>`}).join('')}</div>`:''}`}
