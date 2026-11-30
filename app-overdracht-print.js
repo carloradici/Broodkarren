@@ -18,7 +18,7 @@ function overdrachtRegels(){
   if(isAdmin()){const o=ongelezen();if(o)uit.push(`${o} ongelezen ${o===1?'bericht':'berichten'} van medewerkers`)}else{const o=ongelezenM();if(o)uit.push(`💬 ${o} ${o===1?'nieuw antwoord':'nieuwe antwoorden'} van de beheerder (Meer → Chat)`)}
   return uit;
 }
-function toonOverdracht(){const ov=chatOverdrachtRegels(),l=[...overdrachtRegels(),...ov];if(ov.length){L.ovGezien=Date.now();bewaarL()}if(!l.length)return;
+function toonOverdracht(){return;/* 10.124: venster Overdracht na inloggen uit (Carlo) */const ov=chatOverdrachtRegels(),l=[...overdrachtRegels(),...ov];if(ov.length){L.ovGezien=Date.now();bewaarL()}if(!l.length)return;
   toonSheet(`<div class="pkop"><span style="width:70px"></span><b>Overdracht</b><button data-a="sluit" style="font-weight:700">Begrepen</button></div><div class="pinhoud">
    <p class="hulp">Dit staat er nog open:</p><div class="sectie" style="margin:0">${l.map(t=>`<div class="rij inv"><div class="groei"><div class="naam" style="font-size:16px;font-weight:500">${esc(t)}</div></div></div>`).join('')}</div>${ov.length?`<div class="knoppen"><button class="knop rand" data-c="ovreageer">💬 Reageren in de teamchat</button></div>`:''}</div>`)}
 
