@@ -80,7 +80,7 @@ export function start(createClient) {
       }
       if (doe === "scherm") {
         const nu = Date.now(), van = Number(q.get("van")), tot = Number(q.get("tot")), alleenPl = q.get("alleen") === "pl";
-        if (!(van > nu - 8 * 864e5) || !(tot > van && tot <= nu + 36e5)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
+        if (!(van > nu - 32 * 864e5) || !(tot > van && tot <= nu + 36e5)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
         const T = (e, p, s) => tb("/api/plugins/telemetry/" + e.t + "/" + e.id + p, s), asset = ents.find((e) => e.t === "ASSET"), pl = ents.filter((e) => e.t === "ENTITY_VIEW").sort((a, b) => (b.naam || "").localeCompare(a.naam || ""))[0];
         const [aL, pK, pL] = await Promise.all([!alleenPl && asset ? T(asset, "/values/timeseries", "laatste waarden").catch(() => null) : null, pl ? T(pl, "/keys/timeseries", "meetwaarden").catch(() => []) : [], pl ? T(pl, "/values/timeseries", "live status").catch(() => ({})) : {}]);
         const ks = Array.isArray(pK) ? pK.filter((k) => typeof k === "string") : [], ev = ks.find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), fl = ks.find((k) => /_live_faults$/.test(k));
