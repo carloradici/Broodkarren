@@ -38,15 +38,25 @@ export function start(createClient) {
       const st = async (p) => { try { return { s: 200, d: await tb(p, "verken") }; } catch (e) { const m = String(e?.message || "").match(/ (\d{3}) /); return { s: m ? +m[1] : 0 }; } };
       if (doe === "verken") {
         const it = await Promise.all(ents.slice(0, 10).map(async (e) => { const B = "/api/plugins/telemetry/" + e.t + "/" + e.id, k = await st(B + "/keys/timeseries"), a = await st(B + "/values/attributes");
-          return { naam: e.label || e.naam, t: e.t, type: e.type, ts: { s: k.s, keys: Array.isArray(k.d) ? k.d.filter((x) => typeof x === "string").slice(0, 20) : [] }, at: { s: a.s, keys: Array.isArray(a.d) ? a.d.map((x) => String(x?.key || "")).slice(0, 20) : [] } }; }));
+          return { naam: e.label || e.naam, t: e.t, type: e.type, ts: { s: k.s, keys: Array.isArray(k.d) ? k.d.filter((x) => typeof x === "string").slice(0, 40) : [] }, at: { s: a.s, keys: Array.isArray(a.d) ? a.d.map((x) => String(x?.key || "")).slice(0, 20) : [] } }; }));
         const db = await st(cid ? "/api/customer/" + cid + "/dashboards?pageSize=50&page=0" : "/api/tenant/dashboards?pageSize=50&page=0");
         // 10.102: opzet van de dashboards (alleen lezen): per widget de titel, de bron (alias) en de getoonde waarden
-        const kort = (x, n = 60) => String(x ?? "").slice(0, n), dl = Array.isArray(db.d?.data) ? db.d.data.filter((d) => UUID.test(String(d?.id?.id || ""))).slice(0, 3) : [];
-        const dash = await Promise.all(dl.map(async (d) => { const r = await st("/api/dashboard/" + d.id.id), c = r.d?.configuration || {}, al = c.entityAliases || {};
+        // 10.117: ook het startdashboard (Dashboard home) van account en klant, en /api/user/dashboards
+        const kort = (x, n = 60) => String(x ?? "").slice(0, n), ids = new Map(), zet = (id, t) => { id = String(id || ""); if (UUID.test(id) && !ids.has(id)) ids.set(id, t || ""); };
+        for (const d of (Array.isArray(db.d?.data) ? db.d.data : [])) zet(d?.id?.id, d?.title || d?.name);
+        const [hi, ud, ci] = await Promise.all([st("/api/dashboard/home/info"), st("/api/user/dashboards?pageSize=50&page=0"), cid ? st("/api/customer/" + cid) : Promise.resolve({})]);
+        zet(hi.d?.dashboardId?.id, "Startdashboard"); for (const d of (Array.isArray(ud.d?.data) ? ud.d.data : [])) zet(d?.id?.id, d?.title || d?.name);
+        for (const a of [me?.additionalInfo, ci.d?.additionalInfo]) { zet(a?.homeDashboardId?.id || a?.homeDashboardId, "Startdashboard"); zet(a?.defaultDashboardId?.id || a?.defaultDashboardId, "Standaard dashboard"); }
+        const dl = [...ids].slice(0, 6).map(([id, title]) => ({ id: { id }, title }));
+        const lees = async (d) => { const r = await st("/api/dashboard/" + d.id.id), c = r.d?.configuration || {}, al = c.entityAliases || {};
           const bron = (id) => { const a = al[id] || {}, f = a.filter || {}; return kort(a.alias) + " (" + kort(f.type) + (f.entityType ? " " + kort(f.entityType) : "") + (f.singleEntity?.entityType ? " " + kort(f.singleEntity.entityType) : "") + (f.relationType ? " via " + kort(f.relationType) : "") + ")"; };
-          const w = Object.values(c.widgets || {}).slice(0, 40).map((x) => ({ titel: kort(x?.config?.title), bron: (x?.config?.datasources || []).map((s) => s?.entityAliasId ? bron(s.entityAliasId) : kort(s?.type)).slice(0, 3), keys: (x?.config?.datasources || []).flatMap((s) => (s?.dataKeys || []).map((k) => kort(k?.type, 12) + ":" + kort(k?.name, 40) + (k?.label && k.label !== k.name ? " (" + kort(k.label, 40) + ")" : ""))).slice(0, 20) })).filter((x) => x.keys.length || x.titel);
-          return { titel: kort(d?.title || d?.name), s: r.s, widgets: w }; }));
-        return js({ ok: true, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: Array.isArray(db.d?.data) ? db.d.data.map((d) => String(d?.title || d?.name || "")).slice(0, 20) : [], dashS: db.s, dash });
+          const w = Object.values(c.widgets || {}).slice(0, 60).map((x) => ({ titel: kort(x?.config?.title) || kort(x?.typeFullFqn || x?.typeAlias, 40), bron: (x?.config?.datasources || []).map((s) => s?.entityAliasId ? bron(s.entityAliasId) : kort(s?.type)).slice(0, 3), keys: (x?.config?.datasources || []).flatMap((s) => (s?.dataKeys || []).map((k) => kort(k?.type, 12) + ":" + kort(k?.name, 90) + (k?.label && k.label !== k.name ? " (" + kort(k.label, 40) + ")" : ""))).slice(0, 20) })).filter((x) => x.keys.length || x.titel);
+          return { titel: kort(r.d?.title || d?.title || d?.name), s: r.s, widgets: w, staten: Object.keys(c.states || {}).slice(0, 12), naar: Object.values(c.widgets || {}).flatMap((x) => Object.values(x?.config?.actions || {}).flat()).map((x) => String(x?.targetDashboardId || "")).filter((x) => UUID.test(x)) }; };
+        // 10.117: ook de dashboards waar Dashboard home naartoe springt (RVM performance, RVM graphs …), max 10
+        const dash = [], gehad = new Set(); let rij = dl.slice();
+        while (rij.length && dash.length < 10) { const d = rij.shift(), id = d.id.id; if (gehad.has(id)) continue; gehad.add(id); const x = await lees(d); dash.push(x); for (const n of x.naar) if (!gehad.has(n)) rij.push({ id: { id: n }, title: "" }); delete x.naar; }
+
+        return js({ ok: true, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: [...ids.values()].map((t) => String(t)).slice(0, 20), dashS: db.s, dashPlek: { lijst: db.s, start: hi.s, gebruiker: ud.s }, dash });
       }
       // 10.106: alles voor het scherm in één verzoek (vragen aan Popitin tegelijk); alleen=pl voor het live bijwerken
       if (doe === "scherm") {
