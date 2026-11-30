@@ -270,29 +270,34 @@ document.addEventListener('change',e=>{const d=e.target.dataset||{};
 
 
 /* 10.96: statiegeld-automaat (Popitin/ThingsBoard) via Edge Function rvm: alleen lezen, sleutel TB_SLEUTEL op de server */
-let RV={lijst:null,id:null,laatste:null,fout:'',graf:null,per:'7',som:'SUM',reeks:null,bezig:0};
+let RV={vk:null,lijst:null,id:null,laatste:null,fout:'',graf:null,per:'7',som:'SUM',reeks:null,bezig:0};
 async function rvHaal(o){let tk='';try{tk=(await db?.sessie?.())?.access_token||''}catch(e){}if(!tk||!WINKEL||OEFEN)throw new Error('Werkt alleen op een gekoppeld toestel');
   const r=await fetch(SUPA_URL+'/functions/v1/rvm?'+new URLSearchParams({winkel:WINKEL.id,...o}),{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+tk}});const d=await r.json().catch(()=>({fout:'Geen antwoord ('+r.status+')'}));
   if(r.status===503)throw new Error('Nog niet ingesteld: zet TB_SLEUTEL in Supabase');if(!d.ok)throw new Error(d.fout||r.status);return d}
 async function rvLaad(st){RV.bezig=1;RV.fout='';render();try{
   if(st==='lijst'){RV.lijst=(await rvHaal({doe:'apparaten'})).apparaten||[];if(!RV.lijst.some(d=>d.id===RV.id))RV.id=RV.lijst[0]?.id||null}
-  if(RV.id&&st!=='graf')RV.laatste=(await rvHaal({doe:'laatste',id:RV.id})).waarden||{};
+  if(st==='verken'){RV.vk=await rvHaal({doe:'verken'});RV.bezig=0;return render()}
+  if(RV.id&&st!=='graf'){const x=await rvHaal({doe:'laatste',id:RV.id});RV.laatste=x.waarden||{};RV.attr=!!x.attr}
   if(st==='graf'&&RV.graf){const d0=new Date();d0.setHours(0,0,0,0);const iv=RV.per==='1'?36e5:864e5,van=d0.getTime()-(RV.per==='1'?0:(+RV.per-1)*864e5),h=g=>rvHaal({doe:'historie',id:RV.id,keys:RV.graf,van,tot:Date.now(),agg:g,interval:iv,limit:1000}).then(x=>(x.reeks||{})[RV.graf]||[]);
     if(RV.som==='SUM')RV.reeks=await h('SUM');else{const[a,b]=await Promise.all([h('MIN'),h('MAX')]);RV.reeks=b.map(x=>{const m=a.find(y=>y.ts===x.ts);return{ts:x.ts,value:(+x.value)-(m?+m.value:+x.value)}})}
     RV.reeks=RV.reeks.map(x=>({ts:+x.ts,value:+x.value||0})).sort((a,b)=>a.ts-b.ts);RV.iv=iv}
 }catch(e){RV.fout=e.message||String(e)}RV.bezig=0;render()}
 function rvKlik(v){const i=v.indexOf(':'),c=i<0?v:v.slice(0,i),k=i<0?'':v.slice(i+1);
-  if(c==='kies'){RV.id=k;RV.laatste=null;RV.graf=null;return rvLaad('laatste')}if(c==='ververs')return rvLaad('lijst');
+  if(c==='kies'){RV.id=k;RV.laatste=null;RV.graf=null;return rvLaad('laatste')}if(c==='ververs')return rvLaad('lijst');if(c==='verken')return RV.vk?(RV.vk=null,render()):rvLaad('verken');
   if(c==='graf'){RV.graf=RV.graf===k?null:k;RV.reeks=null;if(!RV.graf)return render()}if(c==='per')RV.per=k;if(c==='som')RV.som=k;rvLaad('graf')}
 function rvmHtml(){if(RV.lijst===null&&!RV.bezig&&!RV.fout)setTimeout(()=>rvLaad('lijst'));
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'net nu':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':Math.round(m/1440)+' dagen geleden'},nf=x=>(Math.round(x*100)/100).toLocaleString('nl-NL'),kn=(c,l,a)=>`<div class="chips" style="margin:6px 0">${l.map(([k,n])=>`<button class="chip ${a===k?'aan':''}" data-a="rvm" data-v="${c}:${esc(k)}">${n}</button>`).join('')}</div>`;
   let h=`<div class="kop"><div class="koprij"><h1>♻️ Statiegeld-automaat</h1>${info('rvm')}</div><p>Gegevens van de automaat bij Popitin. Alleen lezen.</p></div>`;
   if(RV.fout)h+=`<div class="kaartje" style="border:2px solid var(--rood,#c0392b)">⚠️ ${esc(RV.fout)}</div>`;if(RV.bezig)h+='<p class="sub">Ophalen…</p>';
   if(RV.lijst&&!RV.lijst.length)h+='<p>Geen automaten gevonden bij deze sleutel.</p>';
-  if(RV.lijst?.length>1)h+=`${kn('kies',RV.lijst.map(d=>[d.id,esc(d.label||d.naam)]),RV.id)}`;
+  if(RV.lijst?.length>1)h+=`${kn('kies',RV.lijst.map(d=>[d.id,({DEVICE:'♻️ ',ENTITY_VIEW:'👁 ',ASSET:'🏪 '}[d.t]||'')+esc(d.label||d.naam)]),RV.id)}`;
   if(RV.graf){const r=RV.reeks||[],mx=Math.max(1e-9,...r.map(x=>x.value)),tot=r.reduce((t,x)=>t+x.value,0),lab=x=>{const d=new Date(x.ts-(RV.iv||0)/2+1);return RV.iv===36e5?String(d.getHours()):d.getDate()+'/'+(d.getMonth()+1)};
     h+=`<div class="sectie"><div class="karkop"><b>📊 ${esc(RV.graf)}</b></div>${kn('per',[['1','Vandaag'],['7','7 dagen'],['30','30 dagen']],RV.per)}${kn('som',[['SUM','Optellen'],['DELTA','Teller (hoogste − laagste)']],RV.som)}
     ${r.length?`<div class="rvgraf">${r.map((x,i)=>`<div class="rvb"><b>${r.length<=12&&x.value?nf(x.value):''}</b><span style="height:${Math.max(0,x.value/mx*100)}%"></span><i>${r.length<=12||i%Math.ceil(r.length/10)===0?lab(x):''}</i></div>`).join('')}</div><p class="sub">Totaal: <b>${nf(tot)}</b> · hoogste ${nf(mx)}</p>`:RV.bezig?'':'<p class="sub">Geen gegevens in deze periode.</p>'}</div>`}
   if(RV.id&&(RV.laatste||RV.lijst)){const d=RV.lijst?.find(x=>x.id===RV.id),L0=RV.laatste||{},ks=Object.keys(L0).sort();
-    h+=`<div class="sectie menu"><div class="karkop"><b>${esc(d?.label||d?.naam||'Automaat')}</b>${d?.type?` <span class="sub">· ${esc(d.type)}</span>`:''}</div>${ks.length?ks.map(k=>{const x=(L0[k]||[])[0]||{};return`<div class="rij"><div class="rijflex"><div class="groei" style="padding:8px 4px"><div class="naam">${esc(k)}: <b>${esc(String(x.value??'–').slice(0,80))}</b></div><div class="sub">${x.ts?ago(+x.ts):''}</div></div><button class="pot ${RV.graf===k?'aan':''}" data-a="rvm" data-v="graf:${esc(k)}" aria-label="Grafiek">📊</button></div></div>`}).join(''):`<p class="sub" style="padding:8px">${RV.laatste?'Nog geen meetwaarden binnen.':'Meetwaarden nog niet te lezen.'}</p>`}</div>`}
-  return h+`<div class="knoppen" style="margin-top:10px"><button class="knop rand" data-a="rvm" data-v="ververs">↻ Vernieuwen</button></div>`}
+    h+=`<div class="sectie menu"><div class="karkop"><b>${esc(d?.label||d?.naam||'Automaat')}</b>${d?.type?` <span class="sub">· ${esc(d.type)}</span>`:''}${RV.attr?' <span class="sub">· attributen</span>':''}</div>${ks.length?ks.map(k=>{const x=(L0[k]||[])[0]||{};return`<div class="rij"><div class="rijflex"><div class="groei" style="padding:8px 4px"><div class="naam">${esc(k)}: <b>${esc(String(x.value??'–').slice(0,80))}</b></div><div class="sub">${x.ts?ago(+x.ts):''}</div></div><button class="pot ${RV.graf===k?'aan':''}" data-a="rvm" data-v="graf:${esc(k)}" aria-label="Grafiek">📊</button></div></div>`}).join(''):`<p class="sub" style="padding:8px">${RV.laatste?'Nog geen meetwaarden binnen.':'Meetwaarden nog niet te lezen.'}</p>`}</div>`}
+  if(RV.vk){const v=RV.vk,S2=s=>s===200?'✓':s===403?'🔒 403':s?'✗ '+s:'✗',nm={DEVICE:'Apparaten',ENTITY_VIEW:'Entity views',ASSET:'Assets'};
+    h+=`<div class="sectie"><div class="karkop"><b>🔍 Wat mag jouw account lezen?</b></div><div style="padding:8px 4px;line-height:1.5"><div class="sub">Rol: ${esc(v.rol)}</div>${v.lijsten.map(x=>`<div>${nm[x.t]}: ${x.n?'✓ '+x.n:x.fout?'✗ '+esc(x.fout):'geen'}</div>`).join('')}
+    ${v.items.map(i=>`<div style="margin-top:8px"><b>${({DEVICE:'♻️',ENTITY_VIEW:'👁',ASSET:'🏪'}[i.t]||'')} ${esc(i.naam)}</b>${i.type?` <span class="sub">${esc(i.type)}</span>`:''}<div class="sub">Meetwaarden: ${S2(i.ts.s)}${i.ts.keys.length?' – '+esc(i.ts.keys.join(', ')):''}</div><div class="sub">Attributen: ${S2(i.at.s)}${i.at.keys.length?' – '+esc(i.at.keys.join(', ')):''}</div></div>`).join('')}
+    <div style="margin-top:8px">Dashboards: ${v.dashboards.length?esc(v.dashboards.join(', ')):S2(v.dashS)}</div></div></div>`}
+  return h+`<div class="knoppen" style="margin-top:10px;flex-wrap:wrap"><button class="knop rand" data-a="rvm" data-v="ververs">↻ Vernieuwen</button><button class="knop rand" data-a="rvm" data-v="verken">🔍 Verkennen</button></div>`}

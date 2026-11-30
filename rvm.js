@@ -21,15 +21,28 @@ export function start(createClient) {
       let stap = "";
       const tb = async (p, s) => { stap = s; let r; try { r = await fetch(TB + p, { method: "GET", headers: { "X-Authorization": "ApiKey " + key.trim() }, redirect: "manual" }); } catch (_) { throw new Error("Popitin niet bereikbaar bij " + s); } if (r.status >= 300 && r.status < 400) throw new Error("Popitin stuurt door (" + r.status + ") bij " + s); if (!r.ok) throw new Error("Popitin antwoordt " + r.status + " bij " + s); return await r.json().catch(() => { throw new Error("Geen geldig antwoord bij " + s); }); };
       const doe = String(q.get("doe") || "");
-      let ruw;
-      try { ruw = await tb("/api/user/devices?pageSize=100&page=0", "apparaten"); } catch (e) { const me = await tb("/api/auth/user", "account").catch(() => { throw e; }); const c = String(me?.customerId?.id || ""); if (!UUID.test(c) || c === "13814000-1dd2-11b2-8080-808080808080") throw e; ruw = await tb("/api/customer/" + c + "/devices?pageSize=100&page=0", "apparaten (klant)"); }
-      const devs = ((ruw || {}).data || []).map((d) => ({ id: String(d?.id?.id || ""), naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") })).filter((d) => UUID.test(d.id));
-      if (doe === "apparaten") return js({ ok: true, apparaten: devs });
-      const id = String(q.get("id") || "");
-      if (!UUID.test(id) || !devs.some((d) => d.id === id)) return js({ ok: false, fout: "Onbekende automaat" }, 400);
-      const P = "/api/plugins/telemetry/DEVICE/" + id;
+      // 10.99: apparaten + entity views + assets (wat jouw account mag zien); alles alleen GET
+      const me = await tb("/api/auth/user", "account").catch(() => null), c0 = String(me?.customerId?.id || ""), cid = UUID.test(c0) && c0 !== "13814000-1dd2-11b2-8080-808080808080" ? c0 : "";
+      const pak = async (paden, t) => { let fout = null; for (const p of paden) { try { return { l: ((await tb(p, "lijst")) || {}).data || [], t }; } catch (e) { fout = e; } } return { l: [], t, fout }; };
+      const pg = "?pageSize=100&page=0", L = await Promise.all([
+        pak(["/api/user/devices" + pg, ...(cid ? ["/api/customer/" + cid + "/devices" + pg] : ["/api/tenant/devices" + pg])], "DEVICE"),
+        pak(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg], "ENTITY_VIEW"),
+        pak(cid ? ["/api/customer/" + cid + "/assets" + pg] : ["/api/tenant/assets" + pg], "ASSET")]);
+      const ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
+      if (!ents.length && L[0].fout) throw L[0].fout;
+      if (doe === "apparaten") return js({ ok: true, apparaten: ents });
+      const st = async (p) => { try { return { s: 200, d: await tb(p, "verken") }; } catch (e) { const m = String(e?.message || "").match(/ (\d{3}) /); return { s: m ? +m[1] : 0 }; } };
+      if (doe === "verken") {
+        const it = await Promise.all(ents.slice(0, 10).map(async (e) => { const B = "/api/plugins/telemetry/" + e.t + "/" + e.id, k = await st(B + "/keys/timeseries"), a = await st(B + "/values/attributes");
+          return { naam: e.label || e.naam, t: e.t, type: e.type, ts: { s: k.s, keys: Array.isArray(k.d) ? k.d.filter((x) => typeof x === "string").slice(0, 20) : [] }, at: { s: a.s, keys: Array.isArray(a.d) ? a.d.map((x) => String(x?.key || "")).slice(0, 20) : [] } }; }));
+        const db = await st(cid ? "/api/customer/" + cid + "/dashboards?pageSize=50&page=0" : "/api/tenant/dashboards?pageSize=50&page=0");
+        return js({ ok: true, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: Array.isArray(db.d?.data) ? db.d.data.map((d) => String(d?.title || d?.name || "")).slice(0, 20) : [], dashS: db.s });
+      }
+      const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
+      if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);
+      const P = "/api/plugins/telemetry/" + E.t + "/" + id;
       if (doe === "sleutels") return js({ ok: true, sleutels: ((await tb(P + "/keys/timeseries", "meetwaarden")) || []).filter((k) => typeof k === "string") });
-      if (doe === "laatste") return js({ ok: true, waarden: (await tb(P + "/values/timeseries", "laatste waarden")) || {} });
+      if (doe === "laatste") { try { return js({ ok: true, waarden: (await tb(P + "/values/timeseries", "laatste waarden")) || {} }); } catch (e) { const at = await tb(P + "/values/attributes", "attributen").catch(() => { throw e; }); const w = {}; for (const x of Array.isArray(at) ? at : []) if (x?.key) w[String(x.key)] = [{ ts: Number(x.lastUpdateTs) || 0, value: typeof x.value === "object" ? JSON.stringify(x.value) : x.value }]; return js({ ok: true, waarden: w, attr: true }); } }
       if (doe === "historie") {
         const keys = String(q.get("keys") || ""), nu = Date.now(), van = Number(q.get("van")), tot = Number(q.get("tot")), agg = String(q.get("agg") || "NONE"), iv = Number(q.get("interval") || 0), lim = Math.min(Math.max(Number(q.get("limit")) || 1000, 1), 5000);
         if (!/^[A-Za-z0-9_.-]{1,100}(,[A-Za-z0-9_.-]{1,100}){0,9}$/.test(keys) || !AGG.has(agg) || !(van > nu - 32 * 864e5) || !(tot > van && tot <= nu + 36e5) || (agg !== "NONE" && !(iv >= 6e4 && iv <= 32 * 864e5))) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
