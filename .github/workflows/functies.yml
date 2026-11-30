@@ -4,7 +4,7 @@ name: functies-live
 on:
   push:
     branches: [main]
-    paths: [bestellen/face.js, bestellen/stuur-push.js, bestellen/dagexport.js, bestellen/folder.js, bestellen/verkoop-export.js, stuur-push.js, factuur-in.js, bestelboek.js, brood-export.js, pin.js, verkoop.js, 'supabase/functions/**', .github/workflows/functies.yml]
+    paths: [bestellen/face.js, bestellen/stuur-push.js, bestellen/dagexport.js, bestellen/folder.js, bestellen/verkoop-export.js, stuur-push.js, factuur-in.js, bestelboek.js, brood-export.js, pin.js, verkoop.js, rvm.js, 'supabase/functions/**', .github/workflows/functies.yml]
   workflow_dispatch:
 jobs:
   live:
@@ -23,7 +23,7 @@ jobs:
           version: 3.4.0
       - name: Gedeelde code klaarzetten
         if: env.SUPABASE_ACCESS_TOKEN != ''
-        run: mkdir -p supabase/functions/_shared && cp stuur-push.js factuur-in.js bestelboek.js brood-export.js pin.js verkoop.js bestellen/face.js supabase/functions/_shared/ && for f in stuur-push dagexport folder verkoop-export; do cp bestellen/$f.js supabase/functions/_shared/ba-$f.js; done
+        run: mkdir -p supabase/functions/_shared && cp stuur-push.js factuur-in.js bestelboek.js brood-export.js pin.js verkoop.js rvm.js bestellen/face.js supabase/functions/_shared/ && for f in stuur-push dagexport folder verkoop-export; do cp bestellen/$f.js supabase/functions/_shared/ba-$f.js; done
       - name: Live zetten
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
@@ -34,6 +34,7 @@ jobs:
           d bestelboek --no-verify-jwt
           d pin --no-verify-jwt
           d verkoop --no-verify-jwt
+          d rvm --no-verify-jwt
           d ba-push --no-verify-jwt; d ba-dagexport --no-verify-jwt; d ba-folder; d ba-verkoop --no-verify-jwt
           if supabase secrets list --project-ref $P 2>&1 | grep -q BROOD_SLEUTEL; then d brood-export --no-verify-jwt; else echo "::warning title=brood-export::overgeslagen, geheim BROOD_SLEUTEL ontbreekt in Supabase"; fi
           exit $F
@@ -48,6 +49,7 @@ jobs:
           t pin -X POST -H 'Content-Type: application/json' -d '{"doe":"controle"}' $U/pin
           t brood-export $U/brood-export
           t verkoop $U/verkoop
+          t rvm $U/rvm
           t ba-push -X POST -H 'Content-Type: application/json' -d '{"soort":"controle"}' $U/ba-push
           t ba-dagexport $U/ba-dagexport
           t ba-verkoop $U/ba-verkoop

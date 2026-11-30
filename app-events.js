@@ -326,6 +326,7 @@ document.addEventListener('click',async e=>{
   case'ovenkies':{if(ovenKeuze[v]!=null)delete ovenKeuze[v];else{const f=vindGroep(v),rest=f?restPlaten(f.r,f.nr):1,vrij=Math.max(1,S.ovenMax-Object.values(ovenKeuze).reduce((x,y)=>x+y,0));ovenKeuze[v]=Math.max(1,Math.min(rest,vrij))}render();return}
   case'ovenaantal':{const f=vindGroep(v),rest=f?restPlaten(f.r,f.nr):1;ovenKeuze[v]=Math.max(1,Math.min(rest,(ovenKeuze[v]||1)+ +b.dataset.n));render();return}
   case'slot':toast(b.dataset.m||'Geen rechten – vraag de beheerder');return;
+  case'rvm':if(isAdmin())rvKlik(v);return;
   case'mind':if(isAdmin())menuIndKlik(v);return;
   case'babeheer':baNaar('beheer');return;
   case'uitleg':tab='meer';sub='uitleg';uitlegOpen=v;ovenModus=false;render();setTimeout(()=>document.getElementById('u-'+v)?.scrollIntoView({block:'start'}),30);return;
