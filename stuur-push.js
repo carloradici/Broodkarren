@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
     async function doeWinkel(winkel) {
       const metW = (q) => winkel.id ? q.eq("winkel", winkel.id) : q;
       const { data: rijen, error } = await metW(sb.from("app_data").select("sleutel,waarde"))
-        .in("sleutel", ["prive:push", "materiaal", "prive:pushlog", "pushteam", "instellingen", "beheer:gebruikers", "berichten", "prive:chat", "prive:betalen", "uren", "checklists", "profielen"]);
+        .in("sleutel", ["prive:push", "materiaal", "prive:pushlog", "pushteam", "instellingen", "beheer:gebruikers", "berichten", "prive:chat", "prive:betalen", "uren", "checklists", "profielen", "rvarchief"]);
       if (error) throw error;
       const haal = (k) => (rijen.find((r) => r.sleutel === k) || {}).waarde || {};
       const push = haal("prive:push"), mat = haal("materiaal"), plog = haal("prive:pushlog");
@@ -276,12 +276,12 @@ Deno.serve(async (req) => {
             const k = Object.keys(L).find((x) => !/^kpi_|master_change|_live_faults$/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, "")) && /^live_fill$|bib|vul/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, ""))), v = k ? parseFloat(L[k]?.[0]?.value) : NaN;
             if (!isNaN(v)) {
               if (v < 50 && (verstuurd.rvm80 || verstuurd.rvm95)) { delete verstuurd.rvm80; delete verstuurd.rvm95; nieuw.push("rvm-leeg"); }
-              const m = (t) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-bak", url: "./#rvm", aan: "beheer", soort: "rvm-bak" });
+              const m = (t) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-bak", url: "./#rvm", aan: "rvm", soort: "rvm-bak" });
               if (v >= 95 && !verstuurd.rvm95) { m(`Bak is ${Math.round(v)}% vol – bijna helemaal vol, nu legen`); nieuw.push("rvm95", "rvm80"); }
               else if (v >= 80 && !verstuurd.rvm80) { m(`Bak is ${Math.round(v)}% vol – plan het legen`); nieuw.push("rvm80"); }
             }
             // 10.125: storing (live_faults) en offline (geen heartbeat > 30 min): één keer melden, en melden als het weer goed is
-            const ms = (t, x) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-" + x, url: "./#rvm", aan: "beheer", soort: "rvm-storing" });
+            const ms = (t, x) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-" + x, url: "./#rvm", aan: "rvm", soort: "rvm-storing" });
             const fk = Object.keys(L).find((x) => /_live_faults$/.test(x)), code = fk ? String(L[fk]?.[0]?.value ?? "").trim().slice(0, 40) : null;
             if (code) { if (!verstuurd["rvmf:" + code]) { ms(`⚠️ Storing ${code} – kijk bij de automaat`, "storing"); nieuw.push("rvmf:" + code); } }
             else if (code !== null) { const oud = Object.keys(verstuurd).filter((x) => x.startsWith("rvmf:")); if (oud.length) { for (const x of oud) delete verstuurd[x]; ms(`✅ Storing ${oud.map((x) => x.slice(5)).join(", ")} opgelost`, "storing"); nieuw.push("rvm-ok"); } }
@@ -289,6 +289,7 @@ Deno.serve(async (req) => {
             if (hb) { const weg = Date.now() - hb > 30 * 6e4;
               if (weg && !verstuurd.rvmoff) { ms(`📴 Geen signaal sinds ${new Date(hb).toLocaleTimeString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" })} – staat de automaat aan en heeft hij bereik?`, "offline"); nieuw.push("rvmoff"); }
               else if (!weg && verstuurd.rvmoff) { delete verstuurd.rvmoff; ms("✅ Weer online", "offline"); nieuw.push("rvm-on"); } }
+            await rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel, archief: haal("rvarchief") });
           }
         } catch (e) { console.log("rvm controle mislukt", String(e?.message || e)); }
       }
@@ -304,6 +305,7 @@ Deno.serve(async (req) => {
         const doel = b.aan === "upd" ? [...(gebr.some((g) => g.rol === "admin" && wil(g.id)) ? toestellen : []), ...(team.subs || []).filter((t) => isBh(t.uid) && wil(t.uid))]
           : b.aan === "levering" ? [...toestellen, ...teamToestellen]
           : String(b.aan).startsWith("uid:") ? (team.subs || []).filter((t) => t.uid === String(b.aan).slice(4))
+          : b.aan === "rvm" ? [...toestellen, ...(team.subs || []).filter((t) => gebr.some((g) => g.id === t.uid && (g.rol === "admin" || (g.actief !== false && !!(g.rechten || {}).rvm))))] // 10.128: ook medewerkers met recht Statiegeld
           : toestellen;
         const gezien = new Set(), srt = b.soort || soortVan(b.tag);
         for (const t of doel) {
@@ -352,4 +354,39 @@ Deno.serve(async (req) => {
       try { await webpush.sendNotification({ endpoint: t.endpoint, keys: t.keys }, JSON.stringify(tekst), { TTL: 3600 }); n++; } catch (e) { console.log("ba push mislukt", e?.statusCode || e); } }
     return { ok: true, verstuurd: n };
   }
+}
+
+// 10.128: statiegeld – dagarchief (app_data rvarchief, per dag: klanten, stuks per soort/uur, bedragen, storingen), dagrapport 22:00, weekrapport maandag, open saldo en stil (op proef)
+const AMS = "Europe/Amsterdam", rvDag = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: AMS }), rvUur = (t) => Number(new Date(t).toLocaleString("en-GB", { timeZone: AMS, hour: "2-digit", hourCycle: "h23" }));
+const rvWd = (t) => new Date(t).toLocaleDateString("en-GB", { timeZone: AMS, weekday: "short" });
+function rvTel(ev, fl) { // ev: [{ts,value}] gebeurtenissen, fl: [{ts,value}] storingscodes (oud → nieuw) → { dag: totalen }
+  const D = {}, d = (t) => D[rvDag(t)] ||= { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0 };
+  for (const x of ev) { let o; try { o = JSON.parse(x.value); } catch (_) { continue; } const t = Number(x.ts), r = d(t), c = Number(o?.value_cents) || 0;
+    if (o?.kind === "credit") { const s = o.type === "can" ? "b" : o.type === "small" ? "s" : o.type === "large" ? "g" : null; if (s) r.n[s]++; r.eur += c; r.u[rvUur(t)]++; }
+    else if (/payment/.test(String(o?.kind))) { if (/success/.test(String(o.status))) { r.k++; r.uit += c; } else r.mis++; } }
+  let open = null; for (const x of fl) { const c = String(x.value || "").trim().toUpperCase(), t = Number(x.ts); if (open && c === open.c) continue;
+    if (open) { const m = Math.max(0, Math.round((t - open.t) / 6e4)), r = d(open.t); r.f.push([open.c, rvUur(open.t), m]); r.stmin += m; open = null; } if (c) open = { c, t }; }
+  return D; }
+async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel, archief }) {
+  const nu = Date.now(), vandaag = rvDag(nu), uur = rvUur(nu), eur = (c) => "€ " + (c / 100).toFixed(2).replace(".", ","), dag0 = (dg) => { const t = Date.parse(dg + "T12:00:00Z"); return t - 12 * 36e5 - (rvUur(t) - 12) * 36e5; };
+  const r = (t, tag, soort, url = "./#rvm") => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag, url, aan: "beheer", soort });
+  // open saldo: geld staat open zonder afrekening (> 15 min na de laatste inworp)
+  const ek = Object.keys(L).find((x) => /^popitin_placement_[0-9a-f]+$/i.test(x)), last = ek ? Number(L[ek]?.[0]?.ts) || 0 : 0, ck = Object.keys(L).find((x) => /_live_credit_cents$/.test(x)), open = ck ? Number(L[ck]?.[0]?.value) || 0 : 0, online = hb && nu - hb < 30 * 6e4;
+  if (open > 0 && last && nu - last > 15 * 6e4 && !verstuurd["rvq:" + last]) { r(`💶 ${eur(open)} staat al ${Math.round((nu - last) / 6e4)} min open zonder afrekening – is er een klant vastgelopen?`, "rvm-slim", "rvm-slim"); nieuw.push("rvq:" + last); }
+  if (online && uur >= 10 && uur < 19 && last && nu - last > 3 * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
+  // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
+  const A = { d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg]) mis.push(dg); }
+  const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [];
+    for (const p of pls.slice(0, 6)) { const B = "/api/plugins/telemetry/ENTITY_VIEW/" + p.id.id, ks = await tb(B + "/keys/timeseries").catch(() => []), e = (ks || []).find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), f = (ks || []).find((k) => /_live_faults$/.test(k));
+      const h = async (k) => k ? ((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(van), endTs: String(tot), limit: "50000", agg: "NONE", orderBy: "ASC" })).catch(() => ({})))[k] || []) : [];
+      ev.push(...await h(e)); fl.push(...await h(f)); }
+    return rvTel(ev, fl.sort((a, b) => a.ts - b.ts)); };
+  if (mis.length) { const van = dag0(mis[mis.length - 1]), tot = dag0(vandaag), T = await lijst(van, tot);
+    for (const dg of mis) A.d[dg] = T[dg] || { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0 };
+    const ks = Object.keys(A.d).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 400))) delete A.d[k];
+    const w = { ...A, _rev: (Number((archief || {})._rev) || 0) + 1 }; await sb.from("app_data").upsert(winkel.id ? { winkel: winkel.id, sleutel: "rvarchief", waarde: w } : { sleutel: "rvarchief", waarde: w }, { onConflict: winkel.id ? "winkel,sleutel" : "sleutel" }); }
+  const zin = (x) => `${x.k} ${x.k === 1 ? "klant" : "klanten"} · ${x.n.b + x.n.s + x.n.g} stuks · ${eur(x.uit)} uitbetaald · ${x.f.length ? x.f.length + " storing" + (x.f.length > 1 ? "en" : "") + " (" + x.stmin + " min)" : "geen storingen"}`;
+  if (uur >= 22 && !verstuurd["rvd:" + vandaag]) { const T = (await lijst(dag0(vandaag), nu))[vandaag]; if (T) { r("📊 Vandaag: " + zin(T), "rvm-rapport", "rvm-rapport"); } nieuw.push("rvd:" + vandaag); }
+  if (rvWd(nu) === "Mon" && uur >= 8 && !verstuurd["rvw:" + vandaag]) { const S = { k: 0, n: { b: 0, s: 0, g: 0 }, uit: 0, f: [], stmin: 0 }; for (let i = 1; i <= 7; i++) { const x = A.d[rvDag(nu - i * 864e5)]; if (!x) continue; S.k += x.k; S.uit += x.uit; S.stmin += x.stmin; S.f.push(...x.f); for (const k of "bsg") S.n[k] += x.n[k]; }
+    r("📅 Vorige week: " + zin(S) + " · tik voor het weekrapport", "rvm-rapport", "rvm-rapport", "./#rvarchief"); nieuw.push("rvw:" + vandaag); }
 }

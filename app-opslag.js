@@ -157,7 +157,7 @@ function pasToe(k,v){
   else if(k==='prive:retour')S.retour=v;
   else if(k==='checklists')S.checklists=v;
   else if(k==='dragers')S.dragers=v;
-  else if(k==='hometeam')S.homeTeam=v;else if(k==='meerind')S.meerInd=isObj(v)?v:{};else if(k==='rvlog')S.rvLog=isObj(v)?v:{};
+  else if(k==='hometeam')S.homeTeam=v;else if(k==='meerind')S.meerInd=isObj(v)?v:{};else if(k==='rvlog')S.rvLog=isObj(v)?v:{};else if(k==='rvarchief')S.rvArchief=isObj(v)?v:{};
   else if(k==='bestelboeken')S.bestelboeken=vulBestelboeken(v);
   else if(k==='pakbonfouten')S.pbFouten=v;
   else if(k==='pushteam')S.pushTeam=v;

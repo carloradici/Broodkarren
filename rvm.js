@@ -85,8 +85,10 @@ export function start(createClient) {
         const [aL, pK, pL] = await Promise.all([!alleenPl && asset ? T(asset, "/values/timeseries", "laatste waarden").catch(() => null) : null, pl ? T(pl, "/keys/timeseries", "meetwaarden").catch(() => []) : [], pl ? T(pl, "/values/timeseries", "live status").catch(() => ({})) : {}]);
         const ks = Array.isArray(pK) ? pK.filter((k) => typeof k === "string") : [], ev = ks.find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), fl = ks.find((k) => /_live_faults$/.test(k));
         const h = (k) => k && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(Math.round(van)), endTs: String(Math.round(tot)), limit: "1000", agg: "NONE", orderBy: "DESC" }), "historie").then((r) => (r || {})[k] || []).catch(() => []) : [];
-        const [evL, flL, ap] = await Promise.all([h(ev), h(fl), apQ()]);
-        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
+        // 10.128: vulling (BiB) per uur, 32 dagen, voor voorspelling en legen
+        const vk = ks.find((k) => /_live_fill$/.test(k)), vul = !alleenPl && vk && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: vk, startTs: String(nu - 32 * 864e5), endTs: String(nu), interval: "3600000", agg: "MAX", limit: "1000" }), "vulling").then((r) => ((r || {})[vk] || []).map((x) => [Number(x.ts) || 0, Number(x.value)])).catch(() => []) : [];
+        const [evL, flL, ap, vulL] = await Promise.all([h(ev), h(fl), apQ(), vul]);
+        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, vul: alleenPl ? undefined : vulL, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
       }
       const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
       if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);
