@@ -36,7 +36,13 @@ export function start(createClient) {
         const it = await Promise.all(ents.slice(0, 10).map(async (e) => { const B = "/api/plugins/telemetry/" + e.t + "/" + e.id, k = await st(B + "/keys/timeseries"), a = await st(B + "/values/attributes");
           return { naam: e.label || e.naam, t: e.t, type: e.type, ts: { s: k.s, keys: Array.isArray(k.d) ? k.d.filter((x) => typeof x === "string").slice(0, 20) : [] }, at: { s: a.s, keys: Array.isArray(a.d) ? a.d.map((x) => String(x?.key || "")).slice(0, 20) : [] } }; }));
         const db = await st(cid ? "/api/customer/" + cid + "/dashboards?pageSize=50&page=0" : "/api/tenant/dashboards?pageSize=50&page=0");
-        return js({ ok: true, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: Array.isArray(db.d?.data) ? db.d.data.map((d) => String(d?.title || d?.name || "")).slice(0, 20) : [], dashS: db.s });
+        // 10.102: opzet van de dashboards (alleen lezen): per widget de titel, de bron (alias) en de getoonde waarden
+        const kort = (x, n = 60) => String(x ?? "").slice(0, n), dl = Array.isArray(db.d?.data) ? db.d.data.filter((d) => UUID.test(String(d?.id?.id || ""))).slice(0, 3) : [];
+        const dash = await Promise.all(dl.map(async (d) => { const r = await st("/api/dashboard/" + d.id.id), c = r.d?.configuration || {}, al = c.entityAliases || {};
+          const bron = (id) => { const a = al[id] || {}, f = a.filter || {}; return kort(a.alias) + " (" + kort(f.type) + (f.entityType ? " " + kort(f.entityType) : "") + (f.singleEntity?.entityType ? " " + kort(f.singleEntity.entityType) : "") + (f.relationType ? " via " + kort(f.relationType) : "") + ")"; };
+          const w = Object.values(c.widgets || {}).slice(0, 40).map((x) => ({ titel: kort(x?.config?.title), bron: (x?.config?.datasources || []).map((s) => s?.entityAliasId ? bron(s.entityAliasId) : kort(s?.type)).slice(0, 3), keys: (x?.config?.datasources || []).flatMap((s) => (s?.dataKeys || []).map((k) => kort(k?.type, 12) + ":" + kort(k?.name, 40) + (k?.label && k.label !== k.name ? " (" + kort(k.label, 40) + ")" : ""))).slice(0, 20) })).filter((x) => x.keys.length || x.titel);
+          return { titel: kort(d?.title || d?.name), s: r.s, widgets: w }; }));
+        return js({ ok: true, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: Array.isArray(db.d?.data) ? db.d.data.map((d) => String(d?.title || d?.name || "")).slice(0, 20) : [], dashS: db.s, dash });
       }
       const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
       if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);
