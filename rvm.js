@@ -18,23 +18,26 @@ export function start(createClient) {
       if (!w || !mijn.some((x) => x.id === w) || (VAST && w !== VAST)) return js({ ok: false, fout: "Geen toegang" }, 403);
       const key = Deno.env.get("TB_SLEUTEL");
       if (!key) return js({ ok: false, fout: "Nog niet ingesteld" }, 503);
-      const tb = async (p) => { const r = await fetch(TB + p, { method: "GET", headers: { "X-Authorization": "ApiKey " + key }, redirect: "error" }); if (!r.ok) throw new Error(); return await r.json(); };
+      let stap = "";
+      const tb = async (p, s) => { stap = s; let r; try { r = await fetch(TB + p, { method: "GET", headers: { "X-Authorization": "ApiKey " + key.trim() }, redirect: "manual" }); } catch (_) { throw new Error("Popitin niet bereikbaar bij " + s); } if (r.status >= 300 && r.status < 400) throw new Error("Popitin stuurt door (" + r.status + ") bij " + s); if (!r.ok) throw new Error("Popitin antwoordt " + r.status + " bij " + s); return await r.json().catch(() => { throw new Error("Geen geldig antwoord bij " + s); }); };
       const doe = String(q.get("doe") || "");
-      const devs = ((await tb("/api/user/devices?pageSize=100&page=0")).data || []).map((d) => ({ id: String(d?.id?.id || ""), naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") })).filter((d) => UUID.test(d.id));
+      let ruw;
+      try { ruw = await tb("/api/user/devices?pageSize=100&page=0", "apparaten"); } catch (e) { const me = await tb("/api/auth/user", "account").catch(() => { throw e; }); const c = String(me?.customerId?.id || ""); if (!UUID.test(c) || c === "13814000-1dd2-11b2-8080-808080808080") throw e; ruw = await tb("/api/customer/" + c + "/devices?pageSize=100&page=0", "apparaten (klant)"); }
+      const devs = ((ruw || {}).data || []).map((d) => ({ id: String(d?.id?.id || ""), naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") })).filter((d) => UUID.test(d.id));
       if (doe === "apparaten") return js({ ok: true, apparaten: devs });
       const id = String(q.get("id") || "");
       if (!UUID.test(id) || !devs.some((d) => d.id === id)) return js({ ok: false, fout: "Onbekende automaat" }, 400);
       const P = "/api/plugins/telemetry/DEVICE/" + id;
-      if (doe === "sleutels") return js({ ok: true, sleutels: ((await tb(P + "/keys/timeseries")) || []).filter((k) => typeof k === "string") });
-      if (doe === "laatste") return js({ ok: true, waarden: (await tb(P + "/values/timeseries")) || {} });
+      if (doe === "sleutels") return js({ ok: true, sleutels: ((await tb(P + "/keys/timeseries", "meetwaarden")) || []).filter((k) => typeof k === "string") });
+      if (doe === "laatste") return js({ ok: true, waarden: (await tb(P + "/values/timeseries", "laatste waarden")) || {} });
       if (doe === "historie") {
         const keys = String(q.get("keys") || ""), nu = Date.now(), van = Number(q.get("van")), tot = Number(q.get("tot")), agg = String(q.get("agg") || "NONE"), iv = Number(q.get("interval") || 0), lim = Math.min(Math.max(Number(q.get("limit")) || 1000, 1), 5000);
         if (!/^[A-Za-z0-9_.-]{1,100}(,[A-Za-z0-9_.-]{1,100}){0,9}$/.test(keys) || !AGG.has(agg) || !(van > nu - 32 * 864e5) || !(tot > van && tot <= nu + 36e5) || (agg !== "NONE" && !(iv >= 6e4 && iv <= 32 * 864e5))) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
         const u = new URLSearchParams({ keys, startTs: String(Math.round(van)), endTs: String(Math.round(tot)), limit: String(lim), agg });
         if (agg !== "NONE") u.set("interval", String(Math.round(iv)));
-        return js({ ok: true, reeks: (await tb(P + "/values/timeseries?" + u)) || {} });
+        return js({ ok: true, reeks: (await tb(P + "/values/timeseries?" + u, "historie")) || {} });
       }
       return js({ ok: false, fout: "Ongeldige vraag" }, 400);
-    } catch (_) { return js({ ok: false, fout: "Ophalen lukte niet" }, 502); }
+    } catch (e) { const m = String(e?.message || ""); return js({ ok: false, fout: /^(Popitin|Geen geldig)/.test(m) ? m : "Ophalen lukte niet" }, 502); }
   });
 }
