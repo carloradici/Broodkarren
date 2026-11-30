@@ -277,14 +277,14 @@ async function rvHaal(o){let tk='';try{tk=(await db?.sessie?.())?.access_token||
 /* 10.106: één verzoek voor het scherm, laatst bekende cijfers meteen tonen, elke 30 s live bijwerken zolang het scherm open is */
 function rvPer(){const p=RV.pl?.per||'0',d0=new Date();d0.setHours(0,0,0,0);return{van:d0.getTime()-(p==='1'?864e5:p==='7'?6*864e5:0),tot:p==='1'?d0.getTime():Date.now()}}
 function rvPlZet(x){if(!x){RV.pl=null;return}const per=RV.pl?.per||'0';RV.pl={...x,per,evL:(x.evL||[]).sort((a,b)=>b.ts-a.ts),fltL:(x.fltL||[]).sort((a,b)=>b.ts-a.ts),extra:[]};RV.plT=Date.now()}
-function rvBewaar(){try{localStorage.setItem('broodkarren-rvm',JSON.stringify({lijst:RV.lijst,id:RV.id,laatste:RV.laatste,pl:RV.pl,ov:RV.ov,ovT:RV.ovT}))}catch(e){}}
+function rvBewaar(){try{localStorage.setItem('broodkarren-rvm',JSON.stringify({lijst:RV.lijst,id:RV.id,laatste:RV.laatste,pl:RV.pl,ap:RV.ap,ov:RV.ov,ovT:RV.ovT}))}catch(e){}}
 function rvUitCache(){try{const c=JSON.parse(localStorage.getItem('broodkarren-rvm')||'null');if(c&&!RV.lijst)Object.assign(RV,c,{oud:1})}catch(e){}}
 /* 10.108: echt live via websocket (functie rvm-live ↔ Popitin); lukt dat niet: elke 5 s verversen */
 let rvTik=null,rvWs=null,rvWsMis=0;const rvOpen=()=>sub==='rvm'||deel==='statiegeld'&&tab==='home'&&!sub;
 function rvLive(){if(rvTik||rvWs||!rvOpen())return;if(rvWsMis<2&&WINKEL&&!OEFEN)rvWsStart();else rvPoll()}
 function rvPlTeken(){const el=document.getElementById('rvPlBox');if(el&&!RV.graf)el.outerHTML=rvPlHtml()}
 function rvPoll(){if(rvTik)return;rvTik=setInterval(async()=>{if(!rvOpen()||!RV.pl){clearInterval(rvTik);rvTik=null;return}if(document.hidden||RV.bezig)return;
-  try{rvPlZet((await rvHaal({doe:'scherm',alleen:'pl',...rvPer()})).pl);rvBewaar();rvPlTeken()}catch(e){}},5e3)}
+  try{const x=await rvHaal({doe:'scherm',alleen:'pl',...rvPer()});RV.ap=x.ap;rvPlZet(x.pl);rvBewaar();rvPlTeken()}catch(e){}},5e3)}
 async function rvWsStart(){let tk='';try{tk=(await db?.sessie?.())?.access_token||''}catch(e){}if(!tk){rvWsMis=9;return rvPoll()}
   let ok=0,ws;try{ws=rvWs=new WebSocket(SUPA_URL.replace(/^http/,'ws')+'/functions/v1/rvm-live?apikey='+encodeURIComponent(SUPA_KEY))}catch(e){rvWs=null;rvWsMis=9;return rvPoll()}
   ws.onopen=()=>ws.send(JSON.stringify({tk,winkel:WINKEL.id}));
@@ -294,10 +294,10 @@ async function rvWsStart(){let tk='';try{tk=(await db?.sessie?.())?.access_token
     RV.plT=Date.now();rvBewaar();rvPlTeken()};
   ws.onclose=()=>{rvWs=null;RV.live=0;if(!ok)rvWsMis++;if(rvOpen())setTimeout(rvLive,ok?1e3:0);else rvPlTeken()}}
 async function rvLaad(st){RV.bezig=1;RV.fout='';render();try{
-  if(st==='lijst'){const x=await rvHaal({doe:'scherm',...rvPer()});RV.lijst=x.apparaten||[];if(!RV.lijst.some(d=>d.id===RV.id))RV.id=x.asset||RV.lijst[0]?.id||null;rvPlZet(x.pl);
+  if(st==='lijst'){const x=await rvHaal({doe:'scherm',...rvPer()});RV.ap=x.ap;RV.lijst=x.apparaten||[];if(!RV.lijst.some(d=>d.id===RV.id))RV.id=x.asset||RV.lijst[0]?.id||null;rvPlZet(x.pl);
     if(RV.id===x.asset&&x.assetLaatste){RV.laatste=x.assetLaatste;RV.attr=0;RV.bezig=0;rvBewaar();render();if(!RV.ov||Date.now()-(RV.ovT||0)>9e5){await rvOv().catch(()=>{});RV.ovT=Date.now();rvBewaar()}return render()}}
   if(st==='verken'){RV.vk=await rvHaal({doe:'verken'});RV.bezig=0;return render()}
-  if(st==='pl'){rvPlZet((await rvHaal({doe:'scherm',alleen:'pl',...rvPer()})).pl);RV.bezig=0;return render()}
+  if(st==='pl'){const x=await rvHaal({doe:'scherm',alleen:'pl',...rvPer()});RV.ap=x.ap;rvPlZet(x.pl);RV.bezig=0;return render()}
   if(RV.id&&st!=='graf'){const x=await rvHaal({doe:'laatste',id:RV.id});RV.laatste=x.waarden||{};RV.attr=!!x.attr;RV.ov=null;if(Object.keys(RV.laatste).some(k=>RV_N[k]))await rvOv()}
   if(st==='graf'&&RV.graf){const d0=new Date();d0.setHours(0,0,0,0);const iv=RV.per==='1'?36e5:864e5,van=d0.getTime()-(RV.per==='1'?0:(+RV.per-1)*864e5),h=g=>rvHaal({doe:'historie',id:RV.id,keys:RV.graf,van,tot:Date.now(),agg:g,interval:iv,limit:1000}).then(x=>(x.reeks||{})[RV.graf]||[]);
     if(RV.som==='SUM')RV.reeks=await h('SUM');else{const[a,b]=await Promise.all([h('MIN'),h('MAX')]);RV.reeks=b.map(x=>{const m=a.find(y=>y.ts===x.ts);return{ts:x.ts,value:(+x.value)-(m?+m.value:+x.value)}})}
@@ -364,6 +364,14 @@ function rvTekening(W){const fl=String(W.live_faults??'').trim().toUpperCase(),f
   </g>
   <g font-size="11" fill="currentColor"><text x="4" y="-4">Inname</text><text x="136" y="36">Luik</text><text x="160" y="62">Pers</text><text x="268" y="86">Mes</text><text x="316" y="150" text-anchor="end">Uitvoer</text><text x="175" y="148" text-anchor="middle">Bak ${isNaN(fill)?'':Math.round(fill)+'%'}</text></g></g></svg>
   <div class="sub" style="text-align:center;margin-bottom:6px">Zwart = in orde · 🟠 bezig · 🔴 storing${fl?' ('+esc(fl)+')':''}</div>`}
+/* 10.118: gegevens van het apparaat zelf (zoekvraag zoals het dashboard; RV.ap.s 403 = niet toegestaan) */
+function rvApHtml(){const A=RV.ap;if(!A||A.s!==200||!A.w)return'';const W=k=>A.w[k]?.value,T=k=>+W(k)||+A.w[k]?.ts||0,tijd=t=>{if(!t)return'–';const m=Math.round((Date.now()-t)/6e4);return m<1?'net nu':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':new Date(t).toLocaleDateString('nl-NL',{day:'numeric',month:'numeric'})};
+  const on=String(W('active'))==='true',msg=String(W('fout_last_message')||'').trim(),act=String(W('fout_codes')||'').replace(/[\[\]"]/g,'').trim(),n=x=>W(x)!=null&&W(x)!==''?W(x):null;
+  const t=[[on?'🟢 Online':'🔴 Offline',on?'verbonden '+tijd(T('lastConnectTime')):'verbroken '+tijd(T('lastDisconnectTime'))],['🚪 Luik','laatste actie '+tijd(T('metric_last_luikje_ts'))],['🗜 Pers','laatste actie '+tijd(T('metric_last_pers_ts'))],['📤 Uitworp','laatste actie '+tijd(T('metric_last_uitworp_ts'))]];
+  if(n('payment_phase'))t.push(['💳 Betaalfase',esc(W('payment_phase'))]);if(n('payment_count_total'))t.push(['🧾 Lopende sessie',`${W('payment_count_total')} st${n('payment_can_count')?' · '+W('payment_can_count')+' blik':''}${n('payment_small_count')?' · '+W('payment_small_count')+' klein':''}${n('payment_large_count')?' · '+W('payment_large_count')+' groot':''}${n('payment_total_eur')?' · € '+(+W('payment_total_eur')).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}):''}`]);
+  return`<div class="sub" style="margin:10px 0 4px"><b>📟 Van het apparaat</b></div>${act||msg?`<div class="kaartje" style="border:2px solid var(--rood);margin:4px 0 8px">⚠️ <b>${esc(act||W('fout_last_code')||'Storing')}</b>${msg?'<br>'+esc(msg):''}${n('fout_count')?`<div class="sub">${esc(W('fout_count'))} meldingen</div>`:''}</div>`:''}
+  <div class="rvtegels">${t.map(([a,b])=>`<div class="rvtegel"><div class="sub">${a}</div><b style="font-size:15px">${b}</b></div>`).join('')}</div>
+  ${!act&&msg?`<div class="sub" style="margin-top:6px">Laatste melding (${esc(W('fout_last_code')||'')}): ${esc(msg)}</div>`:''}`}
 function rvLiveHtml(P){const L=P.live||{},kaal=k=>k.replace(/^popitin_placement_[0-9a-f]+_?/i,''),W={};for(const k of Object.keys(L))W[kaal(k)]=L[k]?.[0]?.value;
   const ago=t=>{const s=Math.round((Date.now()-t)/1e3),m=Math.round(s/60);return s<60?s+' s geleden':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':Math.round(m/1440)+' dagen geleden'};
   const ts=+W.live_heartbeat||Math.max(0,...Object.values(L).map(a=>+(a?.[0]?.ts)||0)),kl=!ts?'⚪':Date.now()-ts<5*6e4?'🟢':Date.now()-ts<30*6e4?'🟠':'🔴';
@@ -372,7 +380,7 @@ function rvLiveHtml(P){const L=P.live||{},kaal=k=>k.replace(/^popitin_placement_
   return`<div class="sub" style="margin:4px 0"><b>Live status</b></div>${rvTekening(W)}<div style="margin-bottom:6px">${kl} Laatste signaal: <b>${ts?ago(ts):'onbekend'}</b></div>
   ${tg.length?`<div class="rvtegels">${tg.map(([t,w,al])=>`<div class="rvtegel" ${al?'style="border-color:var(--rood)"':''}><div class="sub">${t}</div><b>${esc(w)}</b>${al?'<div class="sub">⚠️ bijna vol</div>':''}</div>`).join('')}</div>`:''}
   <div style="margin-top:8px">${fl?`⚠️ Storing nu: <b>${esc(fl)}</b>`:'✓ Geen storingscodes'}</div>
-  ${RV_MOD.some(([k])=>W['live_'+k]!=null)?`<div class="rvtegels" style="margin-top:8px">${RV_MOD.filter(([k])=>W['live_'+k]!=null).map(([k,t,m])=>{const v=String(W['live_'+k]);return`<div class="rvtegel"><div class="sub">${t}</div><b>${esc(m[v]||v)}</b></div>`}).join('')}</div>`:''}`}
+  ${rvApHtml()}${RV_MOD.some(([k])=>W['live_'+k]!=null)?`<div class="rvtegels" style="margin-top:8px">${RV_MOD.filter(([k])=>W['live_'+k]!=null).map(([k,t,m])=>{const v=String(W['live_'+k]);return`<div class="rvtegel"><div class="sub">${t}</div><b>${esc(m[v]||v)}</b></div>`}).join('')}</div>`:''}`}
 function rvPlHtml(){const P=RV.pl;if(!P)return'';const t=x=>{const d=new Date(+x.ts);return(P.per==='7'?d.getDate()+'/'+(d.getMonth()+1)+' ':'')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},eu=b=>b==null?'':'€ '+b.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
   const ev=(P.evL||[]).map(x=>({ts:x.ts,...rvGeb(x.value)})),tot={};for(const g of ev){const q=tot[g.soort]=tot[g.soort]||{n:0,b:0};q.n++;q.b+=g.bedrag||0}
   return`<div class="sectie" id="rvPlBox"><div class="karkop"><b>📍 ${esc(P.naam)}</b> <span class="sub" style="font-weight:400">${RV.live?'· 🟢 live':RV.plT?'· ↻ '+new Date(RV.plT).toTimeString().slice(0,8):''}</span></div><div class="chips" style="margin:8px 0">${[['0','Vandaag'],['1','Gisteren'],['7','7 dagen']].map(([k,n])=>`<button class="chip ${P.per===k?'aan':''}" data-a="rvm" data-v="plp:${k}">${n}</button>`).join('')}</div>
@@ -411,7 +419,7 @@ function rvmHtml(){if(!RV.gestart){RV.gestart=1;rvUitCache();setTimeout(()=>rvLa
   if(RV.id&&(RV.laatste||RV.lijst)){const d=RV.lijst?.find(x=>x.id===RV.id),L0=RV.laatste||{},ks=Object.keys(L0).filter(k=>k!=='master_change').sort((a,b)=>rvLees(a,'')[0].localeCompare(rvLees(b,'')[0]));
     h+=`<div class="sectie menu"><div class="karkop"><b>${esc(d?.label||d?.naam||'Automaat')}</b>${RV.attr?' <span class="sub">· attributen</span>':''}</div>${ks.length?ks.map(k=>{const x=(L0[k]||[])[0]||{};return`<div class="rij"><div class="rijflex"><div class="groei" style="padding:8px 4px">${(([a,b])=>`<div class="naam">${esc(a)}: <b>${esc(b)}</b></div>`)(rvLees(k,x.value))}<div class="sub">${x.ts?ago(+x.ts):''}</div></div><button class="pot ${RV.graf===k?'aan':''}" data-a="rvm" data-v="graf:${esc(k)}" aria-label="Grafiek">📊</button></div></div>`}).join(''):`<p class="sub" style="padding:8px">${RV.laatste?'Nog geen meetwaarden binnen.':'Meetwaarden nog niet te lezen.'}</p>`}</div>`}
   if(RV.vk){const v=RV.vk,S2=s=>s===200?'✓':s===403?'🔒 403':s?'✗ '+s:'✗',nm={DEVICE:'Apparaten',ENTITY_VIEW:'Entity views',ASSET:'Assets'};
-    h+=`<div class="sectie"><div class="karkop"><b>🔍 Wat mag jouw account lezen?</b></div><div style="padding:8px 4px;line-height:1.5"><div class="sub">Rol: ${esc(v.rol)}</div>${v.lijsten.map(x=>`<div>${nm[x.t]}: ${x.n?'✓ '+x.n:x.fout?'✗ '+esc(x.fout):'geen'}</div>`).join('')}
+    h+=`<div class="sectie"><div class="karkop"><b>🔍 Wat mag jouw account lezen?</b></div><div style="padding:8px 4px;line-height:1.5"><div class="sub">Rol: ${esc(v.rol)}</div><div>Apparaat via zoekvraag (zoals het dashboard): ${v.ap?.s===200?'✓ '+Object.keys(v.ap.w||{}).length+' waarden':S2(v.ap?.s)}</div>${v.lijsten.map(x=>`<div>${nm[x.t]}: ${x.n?'✓ '+x.n:x.fout?'✗ '+esc(x.fout):'geen'}</div>`).join('')}
     ${v.items.map(i=>`<div style="margin-top:8px"><b>${({DEVICE:'♻️',ENTITY_VIEW:'👁',ASSET:'🏪'}[i.t]||'')} ${esc(i.naam)}</b>${i.type?` <span class="sub">${esc(i.type)}</span>`:''}<div class="sub">Meetwaarden: ${S2(i.ts.s)}${i.ts.keys.length?' – '+esc([...new Set(i.ts.keys.map(k=>rvLees(k,'')[0]))].join(', ')):''}</div><div class="sub">Attributen: ${S2(i.at.s)}${i.at.keys.length?' – '+esc(i.at.keys.join(', ')):''}</div></div>`).join('')}
     <div style="margin-top:8px">Dashboards: ${v.dashboards.length?esc(v.dashboards.join(', ')):'niet gevonden'}${v.dashPlek?` <span class="sub">(lijst ${S2(v.dashPlek.lijst)} · start ${S2(v.dashPlek.start)} · gebruiker ${S2(v.dashPlek.gebruiker)})</span>`:''}</div>
     ${(v.dash||[]).map(d=>`<div style="margin-top:10px"><b>📋 ${esc(d.titel)}</b> <span class="sub">${S2(d.s)}${d.staten?.length?' · schermen: '+esc(d.staten.join(', ')):''}</span>${d.widgets.map(w=>`<div class="sub" style="margin-top:4px">▸ <b>${esc(w.titel||'(zonder titel)')}</b>${w.bron.length?' · uit '+esc(w.bron.join(', ')):''}${w.keys.length?'<br>'+esc(w.keys.map(k=>k.replace(/popitin_placement_[0-9a-f]{8,}_?/gi,'')||'transacties').join(', ')):''}</div>`).join('')}</div>`).join('')}</div></div>`}

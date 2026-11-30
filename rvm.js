@@ -1,6 +1,6 @@
 // Coop Winkelapp – statiegeld-automaat (Popitin, ThingsBoard) alleen lezen via de server (Supabase Edge Function "rvm"). 10.96.
 // Alleen een gekoppeld toestel van de winkel (JWT + mijn_winkels, en BROOD_WINKEL als dat geheim staat). Sleutel = geheim TB_SLEUTEL, nooit op de toestellen.
-// Alleen GET naar 4 vaste leesadressen; device-id moet een UUID uit de eigen apparatenlijst zijn.
+// Alleen GET naar vaste leesadressen + 10.118 één vaste zoekvraag (POST entitiesQuery/find, alleen lezen); device-id moet een UUID uit de eigen apparatenlijst zijn.
 export function start(createClient) {
   const KAS = new Map(); // 10.106: lijst per sleutel 5 min onthouden (minder vragen aan Popitin)
   const TB = "https://dashboard.popitin.nl", UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, AGG = new Set(["NONE", "AVG", "MIN", "MAX", "SUM", "COUNT"]);
@@ -35,6 +35,15 @@ export function start(createClient) {
         if (!ents.length && L[0].fout) throw L[0].fout;
         KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
+      // 10.118: gegevens van het apparaat zoals het dashboard ze leest: één zoekvraag (POST /api/entitiesQuery/find, alleen lezen, vaste opbouw op de server). 403 = 10 min niet opnieuw proberen.
+      const AT = ["fout_codes", "fout_count", "fout_last_code", "fout_last_message", "inname_status", "luikje_status", "pers_status", "uitworp_status", "metric_last_luikje_ts", "metric_last_pers_ts", "metric_last_uitworp_ts", "payment_phase", "payment_count_total", "payment_can_count", "payment_small_count", "payment_large_count", "metric_fill_percent", "payment_total_eur"], AA = ["active", "lastActivityTime", "lastConnectTime", "lastDisconnectTime", "pi_active_plmt"];
+      const apQ = async () => { const d = ents.find((e) => e.t === "DEVICE"), kz = "q|" + kk, oud = KAS.get(kz); if (!d) return { s: 0 }; if (oud && Date.now() - oud.t < 6e5) return { s: oud.s };
+        const lv = [...AT.map((k) => ({ type: "TIME_SERIES", key: k })), ...AA.map((k) => ({ type: "ATTRIBUTE", key: k }))], fl = [{ type: "singleEntity", singleEntity: { entityType: "DEVICE", id: d.id } }, { type: "deviceType", deviceTypes: [d.type || "RVM NOMAD"], deviceNameFilter: d.naam }];
+        let s = 0; for (const f of fl) { let r; try { r = await fetch(TB + "/api/entitiesQuery/find", { method: "POST", headers: { "X-Authorization": "ApiKey " + key.trim(), "Content-Type": "application/json" }, redirect: "manual", body: JSON.stringify({ entityFilter: f, pageLink: { pageSize: 5, page: 0 }, entityFields: [{ type: "ENTITY_FIELD", key: "name" }], latestValues: lv }) }); } catch (_) { return { s: 0 }; }
+          s = r.status; if (!r.ok) continue; const j = await r.json().catch(() => null), x = (j?.data || []).find((e) => e?.entityId?.id === d.id) || j?.data?.[0]; if (!x) continue; const L = x.latest || {}, w = {};
+          for (const [k, v] of Object.entries({ ...(L.ATTRIBUTE || {}), ...(L.SERVER_ATTRIBUTE || {}), ...(L.TIME_SERIES || {}) })) if (AT.includes(k) || AA.includes(k)) w[k] = { ts: Number(v?.ts) || 0, value: String(v?.value ?? "").slice(0, 300) };
+          return { s: 200, w }; }
+        KAS.set(kz, { t: Date.now(), s }); return { s }; };
       const st = async (p) => { try { return { s: 200, d: await tb(p, "verken") }; } catch (e) { const m = String(e?.message || "").match(/ (\d{3}) /); return { s: m ? +m[1] : 0 }; } };
       if (doe === "verken") {
         const it = await Promise.all(ents.slice(0, 10).map(async (e) => { const B = "/api/plugins/telemetry/" + e.t + "/" + e.id, k = await st(B + "/keys/timeseries"), a = await st(B + "/values/attributes");
@@ -56,7 +65,8 @@ export function start(createClient) {
         const dash = [], gehad = new Set(); let rij = dl.slice();
         while (rij.length && dash.length < 10) { const d = rij.shift(), id = d.id.id; if (gehad.has(id)) continue; gehad.add(id); const x = await lees(d); dash.push(x); for (const n of x.naar) if (!gehad.has(n)) rij.push({ id: { id: n }, title: "" }); delete x.naar; }
 
-        return js({ ok: true, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: [...ids.values()].map((t) => String(t)).slice(0, 20), dashS: db.s, dashPlek: { lijst: db.s, start: hi.s, gebruiker: ud.s }, dash });
+        KAS.delete("q|" + kk); const ap = await apQ();
+        return js({ ok: true, ap, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: [...ids.values()].map((t) => String(t)).slice(0, 20), dashS: db.s, dashPlek: { lijst: db.s, start: hi.s, gebruiker: ud.s }, dash });
       }
       // 10.106: alles voor het scherm in één verzoek (vragen aan Popitin tegelijk); alleen=pl voor het live bijwerken
       if (doe === "scherm") {
@@ -66,8 +76,8 @@ export function start(createClient) {
         const [aL, pK, pL] = await Promise.all([!alleenPl && asset ? T(asset, "/values/timeseries", "laatste waarden").catch(() => null) : null, pl ? T(pl, "/keys/timeseries", "meetwaarden").catch(() => []) : [], pl ? T(pl, "/values/timeseries", "live status").catch(() => ({})) : {}]);
         const ks = Array.isArray(pK) ? pK.filter((k) => typeof k === "string") : [], ev = ks.find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), fl = ks.find((k) => /_live_faults$/.test(k));
         const h = (k) => k && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(Math.round(van)), endTs: String(Math.round(tot)), limit: "1000", agg: "NONE", orderBy: "DESC" }), "historie").then((r) => (r || {})[k] || []).catch(() => []) : [];
-        const [evL, flL] = await Promise.all([h(ev), h(fl)]);
-        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
+        const [evL, flL, ap] = await Promise.all([h(ev), h(fl), apQ()]);
+        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
       }
       const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
       if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);
