@@ -225,6 +225,7 @@ function meerHtml(){
   if(sub==='kassa'&&isAdmin()&&kanBeheren())return terug+kassaHtml();
   if(sub==='rvm'&&mag('rvm'))return terug+rvmHtml();
   if(sub==='rvcodes'&&mag('rvm'))return terug+rvCodesHtml();
+  if(sub==='rvstoringen'&&mag('rvm'))return terug+rvStHtml();
   if(sub==='prijzen'&&isAdmin()&&kanBeheren())return terug+prijzenHtml();
   if(sub==='backup'&&isAdmin()&&kanBeheren())return terug+backupHtml();
   const kt=sub==='kantoor'&&isAdmin();sub=kt?sub:null;const g=ik();

@@ -69,6 +69,15 @@ export function start(createClient) {
         return js({ ok: true, ap, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: [...ids.values()].map((t) => String(t)).slice(0, 20), dashS: db.s, dashPlek: { lijst: db.s, start: hi.s, gebruiker: ud.s }, dash });
       }
       // 10.106: alles voor het scherm in één verzoek (vragen aan Popitin tegelijk); alleen=pl voor het live bijwerken
+      // 10.126: storingsgeschiedenis van alle plaatsingen (max 32 dagen terug), oud → nieuw
+      if (doe === "storingen") {
+        const nu = Date.now(), van = Number(q.get("van")); if (!(van > nu - 32 * 864e5 && van < nu)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
+        const T = (e, p, s) => tb("/api/plugins/telemetry/" + e.t + "/" + e.id + p, s);
+        const r = await Promise.all(ents.filter((e) => e.t === "ENTITY_VIEW").slice(0, 6).map(async (pl) => { const ks = await T(pl, "/keys/timeseries", "meetwaarden").catch(() => []), fl = (Array.isArray(ks) ? ks : []).find((k) => typeof k === "string" && /_live_faults$/.test(k)); if (!fl) return null;
+          const h = await T(pl, "/values/timeseries?" + new URLSearchParams({ keys: fl, startTs: String(Math.round(van)), endTs: String(nu), limit: "5000", agg: "NONE", orderBy: "ASC" }), "storingen").catch(() => ({}));
+          return { naam: pl.label || pl.naam, l: ((h || {})[fl] || []).map((x) => ({ ts: Number(x?.ts) || 0, value: String(x?.value ?? "").slice(0, 40) })) }; }));
+        return js({ ok: true, pl: r.filter(Boolean) });
+      }
       if (doe === "scherm") {
         const nu = Date.now(), van = Number(q.get("van")), tot = Number(q.get("tot")), alleenPl = q.get("alleen") === "pl";
         if (!(van > nu - 8 * 864e5) || !(tot > van && tot <= nu + 36e5)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
