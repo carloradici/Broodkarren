@@ -2,6 +2,7 @@
 // Alleen een gekoppeld toestel van de winkel (JWT + mijn_winkels, en BROOD_WINKEL als dat geheim staat). Sleutel = geheim TB_SLEUTEL, nooit op de toestellen.
 // Alleen GET naar 4 vaste leesadressen; device-id moet een UUID uit de eigen apparatenlijst zijn.
 export function start(createClient) {
+  const KAS = new Map(); // 10.106: lijst per sleutel 5 min onthouden (minder vragen aan Popitin)
   const TB = "https://dashboard.popitin.nl", UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, AGG = new Set(["NONE", "AVG", "MIN", "MAX", "SUM", "COUNT"]);
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, OPTIONS" };
   const js = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -21,15 +22,18 @@ export function start(createClient) {
       let stap = "";
       const tb = async (p, s) => { stap = s; let r; try { r = await fetch(TB + p, { method: "GET", headers: { "X-Authorization": "ApiKey " + key.trim() }, redirect: "manual" }); } catch (_) { throw new Error("Popitin niet bereikbaar bij " + s); } if (r.status >= 300 && r.status < 400) throw new Error("Popitin stuurt door (" + r.status + ") bij " + s); if (!r.ok) throw new Error("Popitin antwoordt " + r.status + " bij " + s); return await r.json().catch(() => { throw new Error("Geen geldig antwoord bij " + s); }); };
       const doe = String(q.get("doe") || "");
+      let me, cid, L, ents; const kk = key.trim() + "|" + w, kc = KAS.get(kk);
+      if (kc && Date.now() - kc.t < 3e5 && doe !== "verken") ({ me, cid, L, ents } = kc); else {
       // 10.99: apparaten + entity views + assets (wat jouw account mag zien); alles alleen GET
-      const me = await tb("/api/auth/user", "account").catch(() => null), c0 = String(me?.customerId?.id || ""), cid = UUID.test(c0) && c0 !== "13814000-1dd2-11b2-8080-808080808080" ? c0 : "";
+        me = await tb("/api/auth/user", "account").catch(() => null); const c0 = String(me?.customerId?.id || ""); cid = UUID.test(c0) && c0 !== "13814000-1dd2-11b2-8080-808080808080" ? c0 : "";
       const pak = async (paden, t) => { let fout = null; for (const p of paden) { try { return { l: ((await tb(p, "lijst")) || {}).data || [], t }; } catch (e) { fout = e; } } return { l: [], t, fout }; };
-      const pg = "?pageSize=100&page=0", L = await Promise.all([
+        const pg = "?pageSize=100&page=0"; L = await Promise.all([
         pak(["/api/user/devices" + pg, ...(cid ? ["/api/customer/" + cid + "/devices" + pg] : ["/api/tenant/devices" + pg])], "DEVICE"),
         pak(["/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0", ...(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg])], "ENTITY_VIEW"), // 10.103: plaatsingen (Popitin, mail Mendel 30-11)
         pak(cid ? ["/api/customer/" + cid + "/assets" + pg] : ["/api/tenant/assets" + pg], "ASSET")]);
-      const ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
-      if (!ents.length && L[0].fout) throw L[0].fout;
+        ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
+        if (!ents.length && L[0].fout) throw L[0].fout;
+        KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
       const st = async (p) => { try { return { s: 200, d: await tb(p, "verken") }; } catch (e) { const m = String(e?.message || "").match(/ (\d{3}) /); return { s: m ? +m[1] : 0 }; } };
       if (doe === "verken") {
@@ -43,6 +47,17 @@ export function start(createClient) {
           const w = Object.values(c.widgets || {}).slice(0, 40).map((x) => ({ titel: kort(x?.config?.title), bron: (x?.config?.datasources || []).map((s) => s?.entityAliasId ? bron(s.entityAliasId) : kort(s?.type)).slice(0, 3), keys: (x?.config?.datasources || []).flatMap((s) => (s?.dataKeys || []).map((k) => kort(k?.type, 12) + ":" + kort(k?.name, 40) + (k?.label && k.label !== k.name ? " (" + kort(k.label, 40) + ")" : ""))).slice(0, 20) })).filter((x) => x.keys.length || x.titel);
           return { titel: kort(d?.title || d?.name), s: r.s, widgets: w }; }));
         return js({ ok: true, rol: String(me?.authority || "?"), lijsten: L.map((x) => ({ t: x.t, n: x.l.length, fout: x.fout ? String(x.fout.message || "") : "" })), items: it, dashboards: Array.isArray(db.d?.data) ? db.d.data.map((d) => String(d?.title || d?.name || "")).slice(0, 20) : [], dashS: db.s, dash });
+      }
+      // 10.106: alles voor het scherm in één verzoek (vragen aan Popitin tegelijk); alleen=pl voor het live bijwerken
+      if (doe === "scherm") {
+        const nu = Date.now(), van = Number(q.get("van")), tot = Number(q.get("tot")), alleenPl = q.get("alleen") === "pl";
+        if (!(van > nu - 8 * 864e5) || !(tot > van && tot <= nu + 36e5)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
+        const T = (e, p, s) => tb("/api/plugins/telemetry/" + e.t + "/" + e.id + p, s), asset = ents.find((e) => e.t === "ASSET"), pl = ents.filter((e) => e.t === "ENTITY_VIEW").sort((a, b) => (b.naam || "").localeCompare(a.naam || ""))[0];
+        const [aL, pK, pL] = await Promise.all([!alleenPl && asset ? T(asset, "/values/timeseries", "laatste waarden").catch(() => null) : null, pl ? T(pl, "/keys/timeseries", "meetwaarden").catch(() => []) : [], pl ? T(pl, "/values/timeseries", "live status").catch(() => ({})) : {}]);
+        const ks = Array.isArray(pK) ? pK.filter((k) => typeof k === "string") : [], ev = ks.find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), fl = ks.find((k) => /_live_faults$/.test(k));
+        const h = (k) => k && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(Math.round(van)), endTs: String(Math.round(tot)), limit: "1000", agg: "NONE", orderBy: "DESC" }), "historie").then((r) => (r || {})[k] || []).catch(() => []) : [];
+        const [evL, flL] = await Promise.all([h(ev), h(fl)]);
+        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
       }
       const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
       if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);
