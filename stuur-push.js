@@ -273,7 +273,7 @@ Deno.serve(async (req) => {
           const pl = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))).sort((a, b) => String(b.name || "").localeCompare(String(a.name || "")))[0];
           if (pl) {
             const L = (await tb("/api/plugins/telemetry/ENTITY_VIEW/" + pl.id.id + "/values/timeseries")) || {};
-            const k = Object.keys(L).find((x) => !/^kpi_|master_change|_live_faults$/i.test(x) && /bib|vul/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, ""))), v = k ? parseFloat(L[k]?.[0]?.value) : NaN;
+            const k = Object.keys(L).find((x) => !/^kpi_|master_change|_live_faults$/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, "")) && /^live_fill$|bib|vul/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, ""))), v = k ? parseFloat(L[k]?.[0]?.value) : NaN;
             if (!isNaN(v)) {
               if (v < 50 && (verstuurd.rvm80 || verstuurd.rvm95)) { delete verstuurd.rvm80; delete verstuurd.rvm95; nieuw.push("rvm-leeg"); }
               const m = (t) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-bak", url: "./#rvm", aan: "beheer", soort: "rvm-bak" });
