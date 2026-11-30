@@ -611,3 +611,5 @@ body.toetsenbord #nav{display:none}
 .rvgraf{display:flex;align-items:flex-end;gap:3px;height:170px;padding:18px 0 20px;margin-top:8px}.rvb{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}.rvb span{width:100%;background:var(--oranje);border-radius:3px 3px 0 0;min-height:1px}.rvb b{font-size:10px;margin-bottom:2px;white-space:nowrap}.rvb i{position:absolute;bottom:-18px;font-size:10px;font-style:normal;opacity:.7;white-space:nowrap}
 .rvtegels{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rvtegel{border:1px solid var(--lijn);border-radius:12px;padding:10px}.rvtegel b{font-size:20px}
 #nav:empty{display:none}
+/* 10.123: tekst niet selecteren in de app (wel in invulvelden) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}

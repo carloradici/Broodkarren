@@ -753,3 +753,6 @@ html.inapp .titelrij{justify-content:space-between}html.inapp .titelrij h1{flex:
 
 /* 10.87: in de Winkelapp niet verend; erachter oranje (bovenin) */
 html.inapp{background:#f17d04;overscroll-behavior-y:none}html.inapp body{background:var(--achter);overscroll-behavior-y:none}
+
+/* 10.123: subpagina zonder terugknop (bv. KW): titel en ? links, naam en bel rechts zonder overlap */
+body.inapp header.kop.sub .terug.hide~.titelrij{justify-content:flex-start;padding-right:min(240px,58%);min-height:52px}body.inapp header.kop.sub .terug.hide~.titelrij h1{flex:0 1 auto}
