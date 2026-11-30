@@ -26,7 +26,7 @@ export function start(createClient) {
       const pak = async (paden, t) => { let fout = null; for (const p of paden) { try { return { l: ((await tb(p, "lijst")) || {}).data || [], t }; } catch (e) { fout = e; } } return { l: [], t, fout }; };
       const pg = "?pageSize=100&page=0", L = await Promise.all([
         pak(["/api/user/devices" + pg, ...(cid ? ["/api/customer/" + cid + "/devices" + pg] : ["/api/tenant/devices" + pg])], "DEVICE"),
-        pak(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg], "ENTITY_VIEW"),
+        pak(["/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0", ...(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg])], "ENTITY_VIEW"), // 10.103: plaatsingen (Popitin, mail Mendel 30-11)
         pak(cid ? ["/api/customer/" + cid + "/assets" + pg] : ["/api/tenant/assets" + pg], "ASSET")]);
       const ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
       if (!ents.length && L[0].fout) throw L[0].fout;
@@ -54,6 +54,7 @@ export function start(createClient) {
         if (!/^[A-Za-z0-9_.-]{1,100}(,[A-Za-z0-9_.-]{1,100}){0,9}$/.test(keys) || !AGG.has(agg) || !(van > nu - 32 * 864e5) || !(tot > van && tot <= nu + 36e5) || (agg !== "NONE" && !(iv >= 6e4 && iv <= 32 * 864e5))) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
         const u = new URLSearchParams({ keys, startTs: String(Math.round(van)), endTs: String(Math.round(tot)), limit: String(lim), agg });
         if (agg !== "NONE") u.set("interval", String(Math.round(iv)));
+        const ob = String(q.get("orderBy") || ""); if (ob === "ASC" || ob === "DESC") u.set("orderBy", ob);
         return js({ ok: true, reeks: (await tb(P + "/values/timeseries?" + u, "historie")) || {} });
       }
       return js({ ok: false, fout: "Ongeldige vraag" }, 400);

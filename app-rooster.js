@@ -277,6 +277,8 @@ async function rvHaal(o){let tk='';try{tk=(await db?.sessie?.())?.access_token||
 async function rvLaad(st){RV.bezig=1;RV.fout='';render();try{
   if(st==='lijst'){RV.lijst=(await rvHaal({doe:'apparaten'})).apparaten||[];if(!RV.lijst.some(d=>d.id===RV.id))RV.id=(RV.lijst.find(d=>d.t==='ASSET')||RV.lijst[0])?.id||null}
   if(st==='verken'){RV.vk=await rvHaal({doe:'verken'});RV.bezig=0;return render()}
+  if(st==='pl'){await rvPl();RV.bezig=0;return render()}
+  if(st==='lijst')await rvPl();
   if(RV.id&&st!=='graf'){const x=await rvHaal({doe:'laatste',id:RV.id});RV.laatste=x.waarden||{};RV.attr=!!x.attr;RV.ov=null;if(Object.keys(RV.laatste).some(k=>RV_N[k]))await rvOv()}
   if(st==='graf'&&RV.graf){const d0=new Date();d0.setHours(0,0,0,0);const iv=RV.per==='1'?36e5:864e5,van=d0.getTime()-(RV.per==='1'?0:(+RV.per-1)*864e5),h=g=>rvHaal({doe:'historie',id:RV.id,keys:RV.graf,van,tot:Date.now(),agg:g,interval:iv,limit:1000}).then(x=>(x.reeks||{})[RV.graf]||[]);
     if(RV.som==='SUM')RV.reeks=await h('SUM');else{const[a,b]=await Promise.all([h('MIN'),h('MAX')]);RV.reeks=b.map(x=>{const m=a.find(y=>y.ts===x.ts);return{ts:x.ts,value:(+x.value)-(m?+m.value:+x.value)}})}
@@ -299,8 +301,28 @@ function rvOvHtml(){const o=RV.ov,p=RV.ovp||'1',n=+p,w=k=>o.dag[k].slice(31-n).r
   <div class="rvtegels">${o.ks.map(k=>`<div class="rvtegel"><div class="sub">${esc(RV_N[k][0])}</div><b>${f(k,w(k))}</b></div>`).join('')}</div>
   ${g?`<div class="sub" style="margin-top:10px">Ingeleverd per dag (30 dagen)</div><div class="rvgraf">${g.slice(1).map((v,i)=>`<div class="rvb"><b></b><span style="height:${v/mx*100}%"></span><i>${i%5===2?lab(i+1):''}</i></div>`).join('')}</div>`:''}
   <p class="sub">Herkend als oplopende teller: ${o.ks.filter(k=>o.tel[k]).map(k=>esc(RV_N[k][0])).join(', ')||'geen'}. De rest is opgeteld per dag.</p></div>`}
+/* 10.103: plaatsing (entity view popitin-placement-history): inworp- en betaalgebeurtenissen + storingscodes */
+async function rvPl(){const evs=(RV.lijst||[]).filter(d=>d.t==='ENTITY_VIEW').sort((a,b)=>(b.naam||'').localeCompare(a.naam||''));const e=evs[0];if(!e){RV.pl=null;return}
+  const P=RV.pl=RV.pl&&RV.pl.id===e.id?RV.pl:{id:e.id,naam:e.label||e.naam,per:RV.pl?.per||'0'};P.fout='';
+  try{if(!P.ev){const k=(await rvHaal({doe:'sleutels',id:e.id})).sleutels||[];P.ev=k.find(x=>/^popitin_placement_[0-9a-f]+$/i.test(x));P.flt=k.find(x=>/_live_faults$/.test(x));P.extra=k.filter(x=>x!==P.ev&&x!==P.flt)}
+    const d0=new Date();d0.setHours(0,0,0,0);const van=d0.getTime()-(P.per==='1'?864e5:P.per==='7'?6*864e5:0),tot=P.per==='1'?d0.getTime():Date.now(),h=k=>k?rvHaal({doe:'historie',id:e.id,keys:k,van,tot,agg:'NONE',limit:1000,orderBy:'DESC'}).then(x=>((x.reeks||{})[k]||[]).sort((a,b)=>b.ts-a.ts)):[];
+    [P.evL,P.fltL]=await Promise.all([h(P.ev),h(P.flt)])}catch(x){P.fout=x.message||String(x)}}
+function rvGeb(v){let o=v;try{o=typeof v==='string'?JSON.parse(v):v}catch(e){}if(!o||typeof o!=='object')return{soort:String(v??''),bedrag:null,ruw:''};
+  const ks=Object.keys(o),sk=ks.find(k=>/type|event|kind|soort|categ|name|action/i.test(k)&&typeof o[k]==='string')||ks.find(k=>typeof o[k]==='string'),bk=ks.find(k=>/cent|amount|bedrag|deposit|value|price/i.test(k)&&!isNaN(parseFloat(o[k])));
+  const ruw0=String(sk?o[sk]:''),nm=[[/small|klein/i,'Kleine PET'],[/large|groot/i,'Grote PET'],[/can|blik/i,'Blik'],[/pay|paid|uitbet/i,'Uitbetaald'],[/donat/i,'Gedoneerd'],[/credit/i,'Gecrediteerd'],[/reject|weiger/i,'Geweigerd']].find(([r])=>r.test(ruw0));
+  let b=bk!=null?parseFloat(o[bk]):null;if(b!=null&&(/cent/i.test(bk)||(Number.isInteger(b)&&b>=5)))b=b/100;
+  return{soort:nm?nm[1]:ruw0||'?',bedrag:b,ruw:JSON.stringify(o).slice(0,160)}}
+function rvPlHtml(){const P=RV.pl;if(!P)return'';const t=x=>{const d=new Date(+x.ts);return(P.per==='7'?d.getDate()+'/'+(d.getMonth()+1)+' ':'')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},eu=b=>b==null?'':'€ '+b.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const ev=(P.evL||[]).map(x=>({ts:x.ts,...rvGeb(x.value)})),tot={};for(const g of ev){const q=tot[g.soort]=tot[g.soort]||{n:0,b:0};q.n++;q.b+=g.bedrag||0}
+  return`<div class="sectie"><div class="karkop"><b>📍 ${esc(P.naam)}</b></div><div class="chips" style="margin:8px 0">${[['0','Vandaag'],['1','Gisteren'],['7','7 dagen']].map(([k,n])=>`<button class="chip ${P.per===k?'aan':''}" data-a="rvm" data-v="plp:${k}">${n}</button>`).join('')}</div>
+  ${P.fout?`<p class="sub">⚠️ ${esc(P.fout)}</p>`:''}
+  <div class="sub" style="margin:6px 0 4px"><b>Storingscodes</b></div>${!P.flt?'<p class="sub">Geen storingscodes-gegevens bij deze plaatsing.</p>':(P.fltL||[]).length?(P.fltL||[]).slice(0,10).map(x=>`<div class="sub">⚠️ ${t(x)} · ${esc(String(x.value).slice(0,140))}</div>`).join(''):'<p class="sub">✓ Geen storingscodes in deze periode.</p>'}
+  <div class="sub" style="margin:10px 0 4px"><b>Transacties</b> (${ev.length}${ev.length>=1000?', max':''})</div>
+  ${Object.keys(tot).length?`<div class="rvtegels">${Object.entries(tot).map(([k,q])=>`<div class="rvtegel"><div class="sub">${esc(k)}</div><b>${q.n}×</b>${q.b?`<div class="sub">${eu(q.b)}</div>`:''}</div>`).join('')}</div>`:''}
+  ${ev.length?`<div style="margin-top:8px">${ev.slice(0,60).map(g=>`<div class="rij"><div class="rijflex" style="padding:6px 4px"><div class="groei"><b>${esc(g.soort)}</b> <span class="sub">${t(g)}</span>${g.soort==='?'||!g.ruw?'':''}</div><b>${eu(g.bedrag)}</b></div>${g.soort==='?'||g.bedrag==null?`<div class="sub" style="padding:0 4px 6px;word-break:break-all">${esc(g.ruw||'')}</div>`:''}</div>`).join('')}${ev.length>60?`<p class="sub">+ ${ev.length-60} eerder</p>`:''}</div>`:'<p class="sub">Geen transacties in deze periode.</p>'}
+  ${P.extra?.length?`<p class="sub" style="margin-top:8px">Ook beschikbaar: ${esc(P.extra.slice(0,12).join(', '))}</p>`:''}</div>`}
 function rvKlik(v){const i=v.indexOf(':'),c=i<0?v:v.slice(0,i),k=i<0?'':v.slice(i+1);
-  if(c==='kies'){RV.id=k;RV.laatste=null;RV.graf=null;RV.ov=null;return rvLaad('laatste')}if(c==='ovp'){RV.ovp=k;return render()}if(c==='ververs')return rvLaad('lijst');if(c==='verken')return RV.vk?(RV.vk=null,render()):rvLaad('verken');
+  if(c==='kies'){RV.id=k;RV.laatste=null;RV.graf=null;RV.ov=null;return rvLaad('laatste')}if(c==='ovp'){RV.ovp=k;return render()}if(c==='plp'&&RV.pl){RV.pl.per=k;return rvLaad('pl')}if(c==='ververs')return rvLaad('lijst');if(c==='verken')return RV.vk?(RV.vk=null,render()):rvLaad('verken');
   if(c==='graf'){RV.graf=RV.graf===k?null:k;RV.reeks=null;if(!RV.graf)return render()}if(c==='per')RV.per=k;if(c==='som')RV.som=k;rvLaad('graf')}
 function rvmHtml(){if(RV.lijst===null&&!RV.bezig&&!RV.fout)setTimeout(()=>rvLaad('lijst'));
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'net nu':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':Math.round(m/1440)+' dagen geleden'},nf=x=>(Math.round(x*100)/100).toLocaleString('nl-NL'),kn=(c,l,a)=>`<div class="chips" style="margin:6px 0">${l.map(([k,n])=>`<button class="chip ${a===k?'aan':''}" data-a="rvm" data-v="${c}:${esc(k)}">${n}</button>`).join('')}</div>`;
@@ -308,6 +330,7 @@ function rvmHtml(){if(RV.lijst===null&&!RV.bezig&&!RV.fout)setTimeout(()=>rvLaad
   if(RV.fout)h+=`<div class="kaartje" style="border:2px solid var(--rood,#c0392b)">⚠️ ${esc(RV.fout)}</div>`;if(RV.bezig)h+='<p class="sub">Ophalen…</p>';
   if(RV.lijst&&!RV.lijst.length)h+='<p>Geen automaten gevonden bij deze sleutel.</p>';
   if(RV.lijst?.length>1)h+=`${kn('kies',RV.lijst.map(d=>[d.id,({DEVICE:'♻️ ',ENTITY_VIEW:'👁 ',ASSET:'🏪 '}[d.t]||'')+esc(d.label||d.naam)]),RV.id)}`;
+  if(RV.pl&&!RV.graf)h+=rvPlHtml();
   if(RV.ov&&!RV.graf)h+=rvOvHtml();
   if(RV.graf){const r=RV.reeks||[],mx=Math.max(1e-9,...r.map(x=>x.value)),tot=r.reduce((t,x)=>t+x.value,0),lab=x=>{const d=new Date(x.ts-(RV.iv||0)/2+1);return RV.iv===36e5?String(d.getHours()):d.getDate()+'/'+(d.getMonth()+1)};
     h+=`<div class="sectie"><div class="karkop"><b>📊 ${esc(RV_N[RV.graf]?.[0]||RV.graf)}</b></div>${kn('per',[['1','Vandaag'],['7','7 dagen'],['30','30 dagen']],RV.per)}${kn('som',[['SUM','Optellen'],['DELTA','Teller (hoogste − laagste)']],RV.som)}
