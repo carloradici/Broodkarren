@@ -33,7 +33,7 @@ function deelKies(){const g=ik();if(!g)return null;if(deelVan!==g.id){deelVan=g.
   if(deel==='')return null;if(deel&&d.includes(deel))return deel;if(d.length===1)return deel=d[0];
   const o=(L.deel||{})[g.id];return o&&d.includes(o)?deel=o:null}
 function deelTabs(){const t={brood:[['home','Home'],['lijst','Klaarzetten'],...(mag('derving')?[['derving','Derving']]:[]),['check','Checklists'],['meer','Meer']],
-  bestellen:[['home','Home'],['check','Checklists'],['meer','Meer']],kantoor:[['home','Kantoor'],...(urenMag()?[['uren','Uren']]:[]),['meer','Meer']],instellingen:[['home','Instellingen'],['meer','Meer']],statiegeld:[['home','Statiegeld'],['meer','Meer']]};return t[deel]||t.brood}
+  bestellen:[['home','Home'],['check','Checklists'],['meer','Meer']],kantoor:[['home','Kantoor'],...(urenMag()?[['uren','Uren']]:[]),['meer','Meer']],instellingen:[['home','Instellingen'],['meer','Meer']],statiegeld:[['home','Live'],['gegevens','Gegevens'],['meer','Meer']]};return t[deel]||t.brood}
 /* 10.70: acties die een (gesplitst) recht nodig hebben; bestelboek-acties behalve kijken/printen = bbaanpas */
 const RECHT_ACTIE={aanpas:'aantal',snij:'aantal',extra:'aantal',ovenmodus:'oven',afbak:'oven',bijnieuw:'oven',bijklaar:'oven',bijweg:'oven',karweg:'karren',karkleur:'karren',karerbij:'karren',momentweg:'karren',momenterbij:'karren',versdag:'soorten',versuitzweg:'soorten',versuitznieuw:'soorten',leverdag:'bestellen',tel:'voorraad'};
 const BB_KIJK=new Set(['bbpdf','bbdeel','bbfilter','bbgroep','bbsanopen','bbvb']);

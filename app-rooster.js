@@ -281,7 +281,7 @@ function rvPlZet(x){if(!x){RV.pl=null;return}const per=RV.pl?.per||'0';RV.pl={..
 function rvBewaar(){try{localStorage.setItem('broodkarren-rvm',JSON.stringify({lijst:RV.lijst,id:RV.id,laatste:RV.laatste,pl:RV.pl,ap:RV.ap,vul:RV.vul,ov:RV.ov,ovT:RV.ovT}))}catch(e){}}
 function rvUitCache(){try{const c=JSON.parse(localStorage.getItem('broodkarren-rvm')||'null');if(c&&!RV.lijst)Object.assign(RV,c,{oud:1})}catch(e){}}
 /* 10.108: echt live via websocket (functie rvm-live ↔ Popitin); lukt dat niet: elke 5 s verversen */
-let rvTik=null,rvWs=null,rvWsMis=0;const rvOpen=()=>sub==='rvm'||deel==='statiegeld'&&tab==='home'&&!sub;
+let rvTik=null,rvWs=null,rvWsMis=0;const rvOpen=()=>sub==='rvm'||deel==='statiegeld'&&(tab==='home'||tab==='gegevens')&&!sub,rvDeelT=()=>sub==='rvm'?'alles':tab==='gegevens'?'g':'l';
 function rvLive(){if(rvTik||rvWs||!rvOpen())return;if(rvWsMis<2&&WINKEL&&!OEFEN)rvWsStart();else rvPoll()}
 function rvPlTeken(){const el=document.getElementById('rvPlBox');if(el&&!RV.graf)el.outerHTML=rvPlHtml()}
 function rvPoll(){if(rvTik)return;rvTik=setInterval(async()=>{if(!rvOpen()||!RV.pl){clearInterval(rvTik);rvTik=null;return}if(document.hidden||RV.bezig)return;
@@ -405,9 +405,11 @@ function rvLiveHtml(P){if(RV.ap?.s===200)rvLeer(RV.ap);const L=P.live||{},kaal=k
 const rvKort=n=>String(n||'').replace(/^.*?(PL-[A-Za-z]+\d+)-\d{8,}.*$/i,'$1');
 function rvPlHtml(){const P=RV.pl;if(!P)return'';const t=x=>{const d=new Date(+x.ts);return(P.per==='7'?d.getDate()+'/'+(d.getMonth()+1)+' ':'')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},eu=b=>b==null?'':'€ '+b.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
   const ev=(P.evL||[]).map(x=>({ts:x.ts,...rvGeb(x.value)})),tot={};for(const g of ev){const q=tot[g.soort]=tot[g.soort]||{n:0,b:0};q.n++;q.b+=g.bedrag||0}
-  return`<div class="sectie" id="rvPlBox"><div class="karkop"><b>📍 ${esc(rvKort(P.naam))}</b> <span class="sub" style="font-weight:400">${RV.live?'· 🟢 live':RV.plT?'· ↻ '+new Date(RV.plT).toTimeString().slice(0,8):''}</span></div>${(()=>{const n=P.per==='7'?0:+P.per||0,d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);const ds=x=>x.toISOString().slice(0,10),mn=new Date();mn.setDate(mn.getDate()-30);
+  const T=rvDeelT(),kop=`<div class="karkop"><b>📍 ${esc(rvKort(P.naam))}</b> <span class="sub" style="font-weight:400">${RV.live?'· 🟢 live':RV.plT?'· ↻ '+new Date(RV.plT).toTimeString().slice(0,8):''}</span></div>`;
+  if(T==='l')return`<div class="sectie" id="rvPlBox">${kop}${P.fout?`<p class="sub">⚠️ ${esc(P.fout)}</p>`:''}${rvLiveHtml(P)}</div>`;
+  return`<div class="sectie" id="rvPlBox">${kop}${(()=>{const n=P.per==='7'?0:+P.per||0,d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);const ds=x=>x.toISOString().slice(0,10),mn=new Date();mn.setDate(mn.getDate()-30);
    return`<div class="rvdag"><button class="chip" data-a="rvm" data-v="pld:1" ${P.per!=='7'&&n>=30?'disabled':''} aria-label="Dag terug">‹</button><label class="chip ${P.per!=='7'?'aan':''} rvdatum">📅 ${P.per==='7'?'Kies dag':n===0?'Vandaag':n===1?'Gisteren':esc(d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'numeric'}))}<input type="date" id="rvDatum" value="${ds(d)}" min="${ds(mn)}" max="${ds(new Date())}"></label><button class="chip" data-a="rvm" data-v="pld:-1" ${P.per==='7'||n===0?'disabled':''} aria-label="Dag vooruit">›</button><button class="chip ${P.per==='7'?'aan':''}" data-a="rvm" data-v="plp:7">7 dagen</button></div>`})()}
-  ${P.fout?`<p class="sub">⚠️ ${esc(P.fout)}</p>`:''}${rvLiveHtml(P)}
+  ${P.fout?`<p class="sub">⚠️ ${esc(P.fout)}</p>`:''}${T==='alles'?rvLiveHtml(P):''}
   <div class="sub" style="margin:10px 0 4px"><b>Eerdere storingscodes</b></div>${!P.flt?'<p class="sub">Geen storingscodes-gegevens bij deze plaatsing.</p>':(P.fltL||[]).filter(rvVol).length?(P.fltL||[]).filter(rvVol).slice(0,10).map(x=>{const c=String(x.value).trim().toUpperCase(),u=rvCodes()[c]?.t;return`<div class="sub">⚠️ ${t(x)} · <b>${esc(String(x.value).slice(0,40))}</b>${u?' · '+esc(u):''}</div>`}).join(''):'<p class="sub">✓ Geen storingscodes in deze periode.</p>'}
   <div class="sub" style="margin:10px 0 4px"><b>Transacties</b> (${ev.length}${ev.length>=1000?', max':''})</div>
   ${Object.keys(tot).length?`<div class="rvtegels">${Object.entries(tot).map(([k,q])=>`<div class="rvtegel"><div class="sub">${esc(k)}</div><b>${q.n}×</b>${q.b?`<div class="sub">${eu(q.b)}</div>`:''}</div>`).join('')}</div>`:''}
@@ -529,10 +531,11 @@ function rvKlik(v){const i=v.indexOf(':'),c=i<0?v:v.slice(0,i),k=i<0?'':v.slice(
   if(c==='naar'){deel='statiegeld';tab='meer';sub=k;return render()}if(c==='graf'){if(!rvGrafSoort(k))return;RV.graf=RV.graf===k?null:k;RV.reeks=null;if(!RV.graf)return render()}if(c==='per')RV.per=k;if(c==='som')RV.som=k;rvLaad('graf')}
 function rvmHtml(){if(!RV.gestart){RV.gestart=1;rvUitCache();setTimeout(()=>rvLaad('lijst'))}rvLive();
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'net nu':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':Math.round(m/1440)+' dagen geleden'},nf=x=>(Math.round(x*100)/100).toLocaleString('nl-NL'),kn=(c,l,a)=>`<div class="chips" style="margin:6px 0">${l.map(([k,n])=>`<button class="chip ${a===k?'aan':''}" data-a="rvm" data-v="${c}:${esc(k)}">${n}</button>`).join('')}</div>`;
-  let h=`<div class="kop"><div class="koprij"><h1>♻️ Statiegeld-automaat</h1>${info('rvm')}</div><p>Gegevens van de automaat bij Popitin. Alleen lezen.</p></div>`;
+  let h=`<div class="kop"><div class="koprij"><h1>♻️ Statiegeld-automaat</h1>${info('rvm')}</div><p>${rvDeelT()==='g'?'Gegevens: cijfers, klanten en grafieken.':'Live van de automaat bij Popitin. Alleen lezen.'}</p></div>`;
   if(RV.fout)h+=`<div class="kaartje" style="border:2px solid var(--rood,#c0392b)">⚠️ ${esc(RV.fout)}</div>`;if(RV.bezig)h+=`<p class="sub">${RV.lijst?'↻ Bijwerken…':'Ophalen…'}</p>`;
   if(RV.lijst&&!RV.lijst.length)h+='<p>Geen automaten gevonden bij deze sleutel.</p>';
   /* 10.109: geen knopjes per automaat/plaatsing meer (verwarrend); scherm toont altijd winkel + nieuwste plaatsing */
+  const T=rvDeelT();if(T==='l'){if(RV.pl)h+=rvPlHtml();else if(!RV.bezig&&!RV.fout)h+='<p class="sub">Ophalen…</p>';return h}
   h+=rvKortHtml();if(RV.pl)h+=rvPlHtml();
   if(RV.ov&&!RV.graf)h+=rvOvHtml();
   if(RV.graf){const r=RV.reeks||[],mx=Math.max(1e-9,...r.map(x=>x.value)),tot=r.reduce((t,x)=>t+x.value,0),lab=x=>{const iv=RV.iv||864e5,d=new Date(RV.van!=null?RV.van+Math.floor((x.ts-RV.van)/iv)*iv:x.ts);return RV.iv===36e5?String(d.getHours()):d.getDate()+'/'+(d.getMonth()+1)};
