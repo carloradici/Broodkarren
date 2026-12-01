@@ -24,7 +24,7 @@ window.waBrood=()=>{const pl=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.ge
 addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f||e.origin!==location.origin||e.source!==f.contentWindow||!isObj(e.data))return;const{wa,v}=e.data;
   if(wa==='deelkies'){deel='';tab='home';sub=null;terugL=[];render()}
   else if(wa==='wissel'){const b=document.createElement('button');b.dataset.a='wissel';b.hidden=true;document.body.append(b);b.click();b.remove()} /* 10.83: persoon wisselen vanuit Bestellen */
-  else if(wa==='sub'&&(['dragers','vtretour','bestelboeken'].includes(v)||ALGEMEEN.has(v))){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
+  else if(wa==='sub'&&(['dragers','vtretour','vuretour','bestelboeken'].includes(v)||ALGEMEEN.has(v))){terugL=[{tab:'home',sub:null}];tab='meer';sub=v;render()}
   else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
 const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','programmas','plu','nieuw','export']);
@@ -39,7 +39,7 @@ const RECHT_ACTIE={aanpas:'aantal',snij:'aantal',extra:'aantal',ovenmodus:'oven'
 const BB_KIJK=new Set(['bbpdf','bbdeel','bbfilter','bbgroep','bbsanopen','bbvb']);
 /* 10.69: terugknop = vorige pagina (terugL), leeg na tikken in de balk */
 let terugL=[];
-function terugDoel(){const p=terugL[terugL.length-1];if(p&&!(p.tab===tab&&p.sub===sub))return p;return['dragers','vtretour'].includes(sub)?{tab:'home',sub:null}:KANTOOR.has(sub)&&isAdmin()?(deel==='kantoor'?{tab:'home',sub:null}:{tab:'meer',sub:'kantoor'}):{tab:'meer',sub:null}}
+function terugDoel(){const p=terugL[terugL.length-1];if(p&&!(p.tab===tab&&p.sub===sub))return p;return['dragers','vtretour','vuretour'].includes(sub)?{tab:'home',sub:null}:KANTOOR.has(sub)&&isAdmin()?(deel==='kantoor'?{tab:'home',sub:null}:{tab:'meer',sub:'kantoor'}):{tab:'meer',sub:null}}
 function terugKnop(){const p=terugDoel(),n=p.sub==='kantoor'?'Kantoor':p.sub?'Terug':p.tab==='home'?(deel==='kantoor'?'Kantoor':deel==='instellingen'?'Instellingen':deel==='statiegeld'?'Statiegeld':deel==='bestellen'?'Bestellen':'Home'):(deelTabs().find(x=>x[0]===p.tab)||[,'Terug'])[1];return`<button class="terug" data-a="terug">‹ ${n}</button>`}
 function kiesHtml(){const g=ik(),u=new Date().getHours(),groet=u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond',{n,k}=homeKlaar(),o=betalenMag()?tbOpen().length:0;
   const ondt={bestellen:'Besteladvies: advies, bestellen, tellen en acties',brood:n?(k===n?'✓ Alles klaargezet':`Nog ${n-k} klaar te zetten`):'Klaarzetten, derving en taken',kantoor:o?`${o} ${o===1?'factuur':'facturen'} te betalen`:'Facturen, uren, rooster en rapporten',statiegeld:rvTegelTekst(),instellingen:'Medewerkers, winkels, toestellen en beheer'};

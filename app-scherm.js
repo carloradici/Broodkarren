@@ -11,12 +11,13 @@ function maandag(d){const x=vanIso(d),w=(x.getDay()+6)%7;return plusDagen(d,-w)}
 rapWeek=maandag(iso());
 
 function render(){
+  if(sub==='vuretour'&&vuOpen()&&(vuUi.ed||document.activeElement?.closest?.('#vuView,.rbov')))return; // 11.00: Versunie-bon niet wissen tijdens invullen
   if(sub==='vtretour'&&rbOpen()&&(rbUi.rbEdit||document.activeElement?.closest?.('#rbView,.rbov')))return; // 10.72: retourbon niet wissen tijdens invullen
   const m=document.getElementById('scherm');pasThemaToe();_render();const merk=!!m.querySelector('.merkscherm');document.getElementById('app').classList.toggle('merkmodus',merk);
   if(tab==='lijst'&&zoekOpen)zoekFilter();
   if(typeof terugBewaak==='function')setTimeout(terugBewaak,0);
   try{toonUpdateBalk()}catch(e){}
-  if(rbOpen())renderRetour();
+  if(rbOpen())renderRetour();if(vuOpen())renderVu();
   baToon(!!L.sessie&&deel==='bestellen'&&tab==='home'&&!sub);
   const k=m.querySelector('.kop');if(k&&!merk){k.insertAdjacentHTML('afterbegin',`<img class="koplogo" src="${logoSrc()}" alt="${esc(winkelNaam())}">${isAdmin()||ongelezenM()?(()=>{const n=belItems().length;return`<button class="belknop" data-a="bel" aria-label="Meldingen">🔔${n?`<span class="belgetal">${n}</span>`:''}</button>`})():''}${ik()&&S.gebruikers.filter(g=>g.rol==='admin'||g.actief!==false).length>1?`<button class="wisselknop ${isAdmin()||ongelezenM()?'metbel':''}" data-a="wissel">${prof().emoji||'👤'} ${esc((ik().naam||'').split(' ')[0])} ⇄</button>`:''}`);const t=m.querySelector(':scope > .terug');if(t)k.prepend(t);else if(deel&&delen().length>1)k.insertAdjacentHTML('beforeend',`<button class="deelknop" data-a="deelkies">⇄ ${DELEN[deel][1]}</button>`)}
 }

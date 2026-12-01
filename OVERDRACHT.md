@@ -1,8 +1,10 @@
-# Overdracht – Coop Winkelapp (stand 1-12-2026, versie 10.142)
+# Overdracht – Coop Winkelapp (stand 1-12-2026, versie 11.00)
 
 Lees eerst `CLAUDE.md`; bij werk aan statiegeld ook `RVM.md`. Dit bestand gaat over **lopend werk**. Vraag Carlo bij de start of het nog klopt. Bouw pas na "bouwen" (voorstel in tekst, géén keuzeknoppen).
 
 ## Waar we staan
+- 11.00 (1-12): 🧾 Retourbonnen Versunie (app-vuretour.js) + nachtelijke taak vu-mail (facturen@ → afgeschermde opslag). Versienummers voortaan altijd twee cijfers na de punt.
+- Open voor 11.00: Carlo zet geheim FACTUREN_MAIL_WW in GitHub; daarna vu-mail één keer met de hand starten en controleren (bucket retour: lezen van vu/… door de app is nog niet live getest; lukt dat niet → Supabase-regel voor bucket retour nakijken). Carlo stuurt oude Versunie-mails per 20 door naar facturen@. Bonnen-scans van Carlo nog testen (herkenning bonnummer getest op 1 foto). Excel-bijlage Versinfo_….xls nog niet bekeken (misschien betere bron dan de pdf).
 - Laatste dagen vooral het deel ♻️ Statiegeld (Popitin-pilot PL-Prod0007), 10.112 t/m 10.142. Alles staat op GitHub, Edge Functions live, voor Supabase niets open.
 - 10.140: statiegeld-code in `app-rvm.js`, details per versie in `RVM.md`. Meer van Statiegeld = 📊 Rapporten (pilot · archief · analyse, alleen beheerder) en 📋 Storingen (lijst · codes). Tab Gegevens alleen beheerder. Live: ☀️ Dagstart, taken, ⚠️ Probleem melden, 🗑 Bak legen.
 - 10.141: pincode-bolletjes vol + knipperen tijdens controleren, schudden alleen bij fout.

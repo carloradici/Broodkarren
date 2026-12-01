@@ -593,16 +593,16 @@ body.toetsenbord #nav{display:none}
 .rbscanl.ja{color:#2e7d32;background:rgba(46,125,50,.12)}
 .rbprijs{border:1px solid var(--oranje);border-radius:12px;padding:8px 10px;margin:8px 0}
 .rbprijs .row{gap:8px}
-#rbView{padding:0 0 30px}#rbView .blk,.rbov .blk{margin:14px 16px 0;background:var(--kaart);border:1px solid var(--lijn);border-radius:12px;padding:12px 14px}
-#rbView h2,.rbov h2{font-size:19px;margin:0 0 8px}#rbView .rbknop{margin:10px 16px}#rbView>.btn{margin:10px 16px;width:calc(100% - 32px)!important}
-#rbView .btn,.rbov .btn{display:inline-block;background:var(--oranje);color:var(--op);border:2px solid var(--oranje);border-radius:10px;padding:11px 14px;font-weight:700;font-size:16px;text-align:center;margin:0}
-#rbView .btn.sec,.rbov .btn.sec{background:var(--kaart);color:var(--oranje)}#rbView .btn.sm{padding:6px 10px;font-size:14px}#rbView .btn.rood{color:var(--rood);border-color:var(--rood)}
-#rbView .small,.rbov .small,.rbov .hulptekst{font-size:14px;color:var(--grijs);margin:6px 0}#rbView .rood,.rbov .rood{color:var(--rood)}#rbView .hide{display:none}
-#rbView .row,.rbov .row{display:flex;gap:8px;margin-top:8px}#rbView .empty{padding:30px;text-align:center;color:var(--grijs)}
-#rbView label,.rbov label{margin:0;font-size:15px;color:var(--tekst);font-weight:600}#rbView .f,.rbov .f{margin:8px 0}#rbView .f>label{display:block}
-#rbView input:not([type=checkbox]):not([type=file]),.rbov input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1px solid var(--lijn);border-radius:10px;padding:10px 12px;font-size:17px;background:var(--achter);color:var(--tekst)}
-#rbView .lnk{background:none;border:0;color:var(--oranje);text-decoration:underline;font:inherit;padding:0}
-#rbView .segment{display:flex;gap:4px;background:var(--achter);border-radius:10px;padding:3px;margin-bottom:8px}#rbView .segment button{flex:1;border:0;background:none;border-radius:8px;padding:8px;font:inherit;font-weight:600;color:var(--tekst)}#rbView .segment button.aan{background:var(--kaart);color:var(--oranje)}
+:is(#rbView,#vuView){padding:0 0 30px}:is(#rbView,#vuView) .blk,.rbov .blk{margin:14px 16px 0;background:var(--kaart);border:1px solid var(--lijn);border-radius:12px;padding:12px 14px}
+:is(#rbView,#vuView) h2,.rbov h2{font-size:19px;margin:0 0 8px}:is(#rbView,#vuView) .rbknop{margin:10px 16px}:is(#rbView,#vuView)>.btn{margin:10px 16px;width:calc(100% - 32px)!important}
+:is(#rbView,#vuView) .btn,.rbov .btn{display:inline-block;background:var(--oranje);color:var(--op);border:2px solid var(--oranje);border-radius:10px;padding:11px 14px;font-weight:700;font-size:16px;text-align:center;margin:0}
+:is(#rbView,#vuView) .btn.sec,.rbov .btn.sec{background:var(--kaart);color:var(--oranje)}:is(#rbView,#vuView) .btn.sm{padding:6px 10px;font-size:14px}:is(#rbView,#vuView) .btn.rood{color:var(--rood);border-color:var(--rood)}
+:is(#rbView,#vuView) .small,.rbov .small,.rbov .hulptekst{font-size:14px;color:var(--grijs);margin:6px 0}:is(#rbView,#vuView) .rood,.rbov .rood{color:var(--rood)}:is(#rbView,#vuView) .hide{display:none}
+:is(#rbView,#vuView) .row,.rbov .row{display:flex;gap:8px;margin-top:8px}:is(#rbView,#vuView) .empty{padding:30px;text-align:center;color:var(--grijs)}
+:is(#rbView,#vuView) label,.rbov label{margin:0;font-size:15px;color:var(--tekst);font-weight:600}:is(#rbView,#vuView) .f,.rbov .f{margin:8px 0}:is(#rbView,#vuView) .f>label{display:block}
+:is(#rbView,#vuView) input:not([type=checkbox]):not([type=file]),.rbov input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1px solid var(--lijn);border-radius:10px;padding:10px 12px;font-size:17px;background:var(--achter);color:var(--tekst)}
+:is(#rbView,#vuView) .lnk{background:none;border:0;color:var(--oranje);text-decoration:underline;font:inherit;padding:0}
+:is(#rbView,#vuView) .segment{display:flex;gap:4px;background:var(--achter);border-radius:10px;padding:3px;margin-bottom:8px}:is(#rbView,#vuView) .segment button{flex:1;border:0;background:none;border-radius:8px;padding:8px;font:inherit;font-weight:600;color:var(--tekst)}:is(#rbView,#vuView) .segment button.aan{background:var(--kaart);color:var(--oranje)}
 .rbov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:flex-end}.rbovb{background:var(--kaart);color:var(--tekst);width:100%;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .rbov .belrij{display:flex;gap:10px;align-items:center;margin:10px 0}
 

@@ -1,0 +1,23 @@
+# 11.00: elke nacht de Versunie-facturen uit facturen@coopvogelenzang.nl ophalen (alleen lezen) en afgeschermd opslaan voor Retourbonnen Versunie.
+# Geheimen: FACTUREN_MAIL_WW (wachtwoord van de mailbox) en SUPABASE_ACCESS_TOKEN. Met de hand: Actions › vu-mail › Run workflow.
+name: vu-mail
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: vu-mail
+jobs:
+  ophalen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Ophalen
+        env:
+          T: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          WW: ${{ secrets.FACTUREN_MAIL_WW }}
+        run: |
+          [ -n "$WW" ] || { echo "::warning::Geheim FACTUREN_MAIL_WW ontbreekt nog"; exit 0; }
+          pip install -q pypdf==5.1.0
+          python3 supabase/tools/vu_mail.py

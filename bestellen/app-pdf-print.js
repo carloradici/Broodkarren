@@ -272,6 +272,7 @@ function meerItems() {
   if (INAPP) L.unshift(['snel', 'waDeel', '⇄', 'Ander deel kiezen', 'Brood of Kantoor in Coop Winkelapp', 'deel wisselen brood kantoor winkelapp', true, () => naarWA('deelkies')],
     ['snel', 'waKar', '🛒', 'Karren tellen', 'Karren en planken tellen (Winkelapp)', 'karren tellen planken rolcontainers saldo van tol', true, () => naarWA('sub', 'dragers')],
     ['snel', 'waRet', '🧾', 'Retourbonnen Van Tol', 'Scans, nakijken en claimen (Winkelapp)', 'retourbon retour karren kratten statiegeld van tol', isBeheer(), () => naarWA('sub', 'vtretour')],
+    ['snel', 'waVu', '🧾', 'Retourbonnen Versunie', 'Scans, nakijken met de weekfacturen en claimen (Winkelapp)', 'retourbon retour kratten cbl container emballage versunie', isBeheer(), () => naarWA('sub', 'vuretour')],
     ['snel', 'waBb', '📘', 'Bestelboeken', 'Eigen bestelboeken van de leverancier (Winkelapp)', 'bestelboek bestelboeken reto printen', !!waNu('waBb'), () => naarWA('sub', 'bestelboeken')],
     ['snel', 'waCl', '☑️', 'Checklists Bestellen', 'De checklists van dit deel (Winkelapp)', 'checklist taken lijst afvinken', true, () => naarWA('tab', 'check')],
     ...(waNu('waAlg') || []).map(([k, t, sb]) => ['alg', 'wa_' + k, '', esc(t), esc(sb), String(t).toLowerCase(), true, () => naarWA('sub', k)])); // 2.36: Algemeen = dezelfde lijst als in de Winkelapp
