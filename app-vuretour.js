@@ -6,6 +6,8 @@ const VU_A = [['9951', 'Container Versunie', 90], ['9952', 'Plank container', 25
 const VU_P = Object.fromEntries(VU_A.map(([k, , p]) => [k, p]));
 /* omschrijving op de factuur → soort van de bon (HEEN heeft andere codes; alle CBL-maten en AGF groen/zwart tellen samen) */
 const VU_R = [[/diepvries ?container/, '9889'], [/element/, '9887'], [/diepvriesbox/, '9866'], [/plank/, '9952'], [/container/, '9951'], [/bruin/, '9978'], [/weerribben.*krat|krat.*weerribben/, '9967'], [/pot glas/, '9949'], [/cbl/, '9881'], [/champignon/, '9969'], [/agf.*(klein|blauw)/, '9962'], [/agf|klapkrat/, '9977'], [/krat.*3,60|krat zwart leeg/, '9954'], [/europallet/, 'ep'], [/isolatiehoes/, '9897']];
+/* 11.01: emballage herkennen aan het nummer links (RETOUR = nummer van de bon, HEEN = eigen nummer); AGF groen/zwart heeft alleen art.nr 9990xx. Onbekend nummer → tekst (gemarkeerd), anders 'onbekend' */
+const VU_C = { 9901: '9951', 9902: '9952', 9922: '9978', 9904: '9954', 9875: '9881', 9876: '9881', 9877: '9881', 9879: '9881', 9880: '9881', 9890: '9889', 9888: '9887' }, VU_RT = new Set(VU_A.map(([a]) => a));
 const vuSoort = o => (VU_R.find(([r]) => r.test(String(o).toLowerCase())) || [])[1] || null;
 let VU = null, vuRij = [], vuBezig = null; const vuUi = {};
 const vuOpen = () => sub === 'vuretour' && !!rb$('#vuView'), vuDat = x => x ? x.split('-').reverse().join('-') : 'zonder datum', vuFout = s => s.st === 'verschil' || s.st === 'mist';
@@ -14,6 +16,8 @@ function vuLaad() { VU = isObj(S.vu) ? S.vu : (S.vu = {}); VU.bonnen = Array.isA
 /* RETOUR-regels per pakbon (aantallen positief) */
 function vuPakbon() { const P = {}; for (const [fnr, f] of Object.entries(VU.fact)) for (const [pb, d, a, n, rt] of (f && f.r) || []) if (rt) { const p = P[pb] = P[pb] || { pb, d, fnr, n: {} }; p.n[a] = (p.n[a] || 0) - n; } return P; }
 function vuSaldo() { const s = {}; let d0 = ''; for (const f of Object.values(VU.fact)) for (const [, d, a, n] of (f && f.r) || []) { s[a] = (s[a] || 0) + (+n || 0); if (d && (!d0 || d < d0)) d0 = d; } return { s, d0 }; }
+/* regels die niet aan het nummer herkend zijn: [pakbon, datum, tekst, aantal, soort of ''] */
+const vuLet = () => Object.values(VU.fact).flatMap(f => ((f && f.r) || []).filter(r => r[5]).map(r => [r[0], r[1], r[5], r[3], r[2]]).concat(((f && f.onb) || []).map(r => [...r, ''])));
 const vuW = n => VU_A.reduce((t, [a, , p]) => t + (+(n || {})[a] || 0) * p, 0);
 function vuSt(b, P) { const n = b.n || {}; if (!VU_A.some(([a]) => +n[a])) return { st: 'leeg', v: 0 }; const p = b.pb && P[b.pb];
   if (p) { const dif = VU_A.filter(([a]) => (+n[a] || 0) !== (p.n[a] || 0)).map(([a, t, pr]) => [t, +n[a] || 0, p.n[a] || 0, pr]); return { st: dif.length ? 'verschil' : 'ok', v: Math.round(dif.reduce((t, [, x, y, pr]) => t + (x - y) * pr, 0) * 100) / 100, dif, p }; }
@@ -35,17 +39,21 @@ async function vuLeesPdf(buf) { const pdf = await (await rbPdf()).getDocument({ 
       if (!f.nr && (m = t.match(/(?:Factuur|Credit ?nota)\s*(?:nummer|nr\.?)\s*:?\s*(\d{5,12})/i))) f.nr = m[1];
       if (!f.d && (m = t.match(/(?:Factuur|Credit ?nota)datum\s*:?\s*(\d\d)[/-](\d\d)[/-](\d{4})/i))) f.d = `${m[3]}-${m[2]}-${m[1]}`;
       if ((m = t.match(/Pakbon\s+(\d+)\s*-\s*(\d\d)\/(\d\d)\/(\d{4})/))) { pb = m[1]; pd = `${m[4]}-${m[3]}-${m[2]}`; }
-      else if ((m = t.match(/^(.*?)\s(HEEN|RETOUR)\s+(-?\d+)\s+ST\b/))) { const a = vuSoort(m[1]); if (a && pb) f.r.push([pb, pd, a, +m[3], m[2] === 'RETOUR' ? 1 : 0]); } }
+      /* emballage = regels met btw-code N: [bestelnr] art.nr omschrijving … aantal ST … bedrag N */
+      else if (pb && (m = t.match(/^(?:(\d{3,5})\s+)?(\d{6})\s+(.+?)\s+(-?\d+)\s+(?:ST|KT|KR)\b.*\sN$/)) && !/^fles\b/i.test(m[3])) { const [, bn, art, oms] = m, n = +m[4];
+        let a = VU_RT.has(bn) ? bn : VU_C[bn] || (/^9990\d\d$/.test(art) ? '9977' : null), rt = VU_RT.has(bn) ? 1 : 0, tk = '';
+        if (!a) { a = vuSoort(oms); rt = /\bRET/i.test(oms) ? 1 : 0; tk = (bn || art) + ' ' + oms.replace(/\s+(HEE\w*|RET\w*)$/i, ''); }
+        if (a) f.r.push(tk ? [pb, pd, a, n, rt, tk] : [pb, pd, a, n, rt]); else (f.onb = f.onb || []).push([pb, pd, (bn || art) + ' ' + oms, n]); } }
     pg.cleanup(); }
   return f; }
-const vuFactZet = (nr, f) => { VU.fact[nr] = { d: f.d || '', cr: f.cr ? 1 : 0, r: f.vu ? f.r : [] }; };
+const vuFactZet = (nr, f) => { VU.fact[nr] = { d: f.d || '', cr: f.cr ? 1 : 0, v: 2, r: f.vu ? f.r : [], ...(f.vu && f.onb ? { onb: f.onb } : {}) }; };
 async function vuFactIn(files) { let n = 0, al = 0, geen = 0; toast('Facturen lezen…');
   for (const fl of files) try { const f = await vuLeesPdf(await fl.arrayBuffer()); if (!f.vu || !f.nr) geen++; else if (VU.fact[f.nr]) al++; else { vuFactZet(f.nr, f); n++; } } catch (e) { geen++; }
   if (n) { vuKoppel(vuPakbon()); vuBewaar(); } toast(`${n ? `✓ ${n} ${n === 1 ? 'factuur' : 'facturen'} ingelezen` : 'Niets nieuws'}${al ? ` · ${al} al ingelezen` : ''}${geen ? ` · ${geen} geen factuur van Versunie` : ''}`, 5000); if (vuOpen()) renderVu(); }
 /* facturen die de nachtelijke taak uit facturen@ in de afgeschermde opslag zette */
 async function vuHaal(hand) { if (vuHaal.bezig || rbLokaal() || !navigator.onLine || !db?.retourUrl) return hand && toast('Ophalen kan alleen online'); vuHaal.bezig = 1; let n = 0;
-  try { const u = await db.retourUrl('vu/lijst.json'), j = u && await (await fetch(u)).json(), nrs = (j && Array.isArray(j.f) ? j.f : []).map(String).filter(x => /^\d{5,12}$/.test(x) && !VU.fact[x]).slice(0, 40);
-    for (const nr of nrs) { const x = await db.retourUrl(`vu/${nr}.pdf`); if (!x) continue; try { const b = await (await fetch(x)).arrayBuffer(); if (new TextDecoder().decode(b.slice(0, 4)) !== '%PDF') continue; vuFactZet(nr, await vuLeesPdf(b)); } catch (e) { VU.fact[nr] = { d: '', cr: 0, r: [] }; } n++; }
+  try { const u = await db.retourUrl('vu/lijst.json'), j = u && await (await fetch(u)).json(), nrs = (j && Array.isArray(j.f) ? j.f : []).map(String).filter(x => /^\d{5,12}$/.test(x) && (!VU.fact[x] || VU.fact[x].v !== 2)).slice(0, 40);
+    for (const nr of nrs) { const x = await db.retourUrl(`vu/${nr}.pdf`); if (!x) continue; try { const b = await (await fetch(x)).arrayBuffer(); if (new TextDecoder().decode(b.slice(0, 4)) !== '%PDF') continue; vuFactZet(nr, await vuLeesPdf(b)); } catch (e) { VU.fact[nr] = { d: '', cr: 0, v: 2, r: [] }; } n++; }
     if (n) { vuKoppel(vuPakbon()); vuBewaar(); } if (hand || n) toast(n ? `✓ ${n} ${n === 1 ? 'factuur' : 'facturen'} uit facturen@ ingelezen` : 'Geen nieuwe facturen'); }
   catch (e) { if (hand) toast('Ophalen lukte niet: ' + e.message); }
   vuHaal.bezig = 0; if (n && vuOpen() && !vuUi.ed) renderVu(); }
@@ -93,7 +101,8 @@ async function renderVu() {
     <p class="small">${nF ? `${nF} ${nF === 1 ? 'factuur' : 'facturen'} ingelezen (${vuDat(fd[0])} t/m ${vuDat(fd[fd.length - 1])})` : 'Nog geen facturen ingelezen'} · nieuwe facturen uit facturen@ komen elke nacht vanzelf binnen</p>
     ${gat.length ? `<p class="small rood">⚠ Geen weekfactuur voor de week van ${gat.map(x => rbC.fmtDag(x)).join(', ')}: lees die nog in</p>` : ''}
     <div class="rbknop"><label class="btn sec">📥 Facturen inlezen<input type="file" id="vuFi" multiple accept=".pdf,application/pdf" class="hide"></label><button class="btn sec" id="vuHaal">☁️ Nu ophalen</button></div></div>
-    ${VU_A.some(([a]) => sal[a]) ? `<div class="blk"><h2>Heen min retour</h2><p class="small">Volgens de facturen sinds ${vuDat(d0)}: hoeveel Versunie meer bracht dan ophaalde (min = meer opgehaald).</p><div class="rbtot">${VU_A.filter(([a]) => sal[a]).map(([a, t]) => `<div><b>${sal[a]}</b><small>${esc(t)}</small></div>`).join('')}</div></div>` : ''}
+    ${(lt => lt.length ? `<details class="blk rbmist"><summary><b>⚠ Emballage met onbekend nummer · ${lt.length}</b></summary><p class="small">Dit nummer kent de app nog niet. Met een soort erachter is hij aan de tekst herkend en telt hij mee; zonder soort telt hij niet mee. Geef het nummer door, dan komt het vast in de lijst.</p>${lt.map(([pb, d, t, n, a]) => `<div class="rbrij"><span class="rbtx"><b>${esc(t)} · ${n}</b><small>pakbon ${esc(pb)} · ${rbC.fmtDag(d)} · ${a ? 'geteld als ' + esc((VU_A.find(x => x[0] === a) || [])[1] || a) : 'niet meegeteld'}</small></span></div>`).join('')}</details>` : '')(vuLet())}
+    ${VU_A.some(([a]) => a in sal) ? `<div class="blk"><h2>Heen min retour</h2><p class="small">Volgens de facturen sinds ${vuDat(d0)}: hoeveel Versunie meer bracht dan ophaalde (min = meer opgehaald).</p><div class="rbtot">${VU_A.filter(([a]) => a in sal).map(([a, t]) => `<div><b>${sal[a]}</b><small>${esc(t)}</small></div>`).join('')}</div></div>` : ''}
     ${los.length ? `<details class="blk rbmist"><summary><b>Op de factuur, geen bon · ${los.length}</b></summary><p class="small">Versunie heeft dit retour gecrediteerd, maar er hoort nog geen bon bij. Voeg de bon toe, of tik ✕ als je hem niet meer hebt.</p>${los.map(p => `<div class="rbrij"><span class="rbtx"><b>Pakbon ${esc(p.pb)} · ${rbC.fmtDag(p.d)}</b><small>${vuInh(p.n)}</small></span><button class="btn sm" data-vupb="${esc(p.pb)}">+ Bon</button><button class="btn sm sec" data-vuneg="${esc(p.pb)}" aria-label="Negeren">✕</button></div>`).join('')}</details>` : ''}
     ${vuBezig ? `<div class="blk rbvg"><b>Scans inlezen…</b><p class="small" id="vuVg">Scan ${vuBezig.n} van ${vuBezig.tot} gelezen</p></div>` : vuRij.length ? `<button class="btn" id="vuVerder" style="width:100%;margin-bottom:10px">✏️ Bonnen invullen (${vuRij.length})</button>` : ''}
     <div class="rbknop"><label class="btn">📄 Scans uploaden<input type="file" id="vuUp" multiple accept=".pdf,image/*" class="hide"></label><button class="btn sec" id="vuNieuw">+ Zonder scan</button></div>
