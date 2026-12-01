@@ -227,6 +227,8 @@ function meerHtml(){
   if(sub==='rvcodes'&&mag('rvm'))return terug+rvCodesHtml();
   if(sub==='rvstoringen'&&mag('rvm'))return terug+rvStHtml();
   if(sub==='rvlegen'&&mag('rvm'))return terug+rvLegenHtml();
+  if(sub==='rvpilot'&&mag('rvm'))return terug+rvPilotHtml();
+  if(sub==='rvmeld'&&mag('rvm'))return terug+rvMeldHtml();
   if(sub==='rvarchief'&&mag('rvm'))return terug+rvArchiefHtml();
   if(sub==='rvanalyse'&&mag('rvm'))return terug+rvAnalyseHtml();
   if(sub==='prijzen'&&isAdmin()&&kanBeheren())return terug+prijzenHtml();
