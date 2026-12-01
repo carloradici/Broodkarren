@@ -614,3 +614,4 @@ body.toetsenbord #nav{display:none}
 /* 10.123: tekst niet selecteren in de app (wel in invulvelden) */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .rvdag{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}.rvdag .chip:disabled{opacity:.35}.rvdatum{position:relative;overflow:hidden}.rvdatum input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+.rvtegels.k3{grid-template-columns:repeat(3,1fr);gap:6px}.rvtegels.k3 .rvtegel{padding:8px;min-width:0}button.rvtegel{display:flex;flex-direction:column;justify-content:flex-start;overflow-wrap:break-word;hyphens:auto}.rvtegel.aan{border-color:var(--oranje);border-width:2px}
