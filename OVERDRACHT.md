@@ -1,41 +1,41 @@
-# Overdracht – Coop Winkelapp (stand 29-11-2026, versie 10.81 / Bestellen 2.40)
+# Overdracht – Coop Winkelapp (stand 1-12-2026, versie 10.142)
 
-Lees eerst `CLAUDE.md`. Dit bestand gaat over **lopend werk**. Vraag Carlo bij de start van een nieuwe chat of dit nog klopt, vóór je iets bouwt. Bouw pas na "bouwen".
+Lees eerst `CLAUDE.md`; bij werk aan statiegeld ook `RVM.md`. Dit bestand gaat over **lopend werk**. Vraag Carlo bij de start of het nog klopt. Bouw pas na "bouwen" (voorstel in tekst, géén keuzeknoppen).
 
 ## Waar we staan
-- Fase 1 "één inlog" is gebouwd in 10.77 / 2.37 (zie CLAUDE.md: pin.js Face ID + doe:'ba', bestellen/face.js soort 'wa', waLogin). Nog na te gaan bij Carlo: opent Bestellen zonder pincode, en werkt Face ID nadat hij het opnieuw heeft aangezet?
-- Losse Besteladvies-icoon is van de telefoon (29-11). Testmelding in Bestellen kwam binnen.
-- Repo **Coop-Besteladvies** verwijdert Carlo pas als alles helemaal klaar is.
-- Controlelijst (secties 10.67 t/m 10.75) nog niet helemaal nagelopen: https://claude.ai/artifact/RBJA8mzoCK7VgUzaHUY9ja
+- Laatste dagen vooral het deel ♻️ Statiegeld (Popitin-pilot PL-Prod0007), 10.112 t/m 10.142. Alles staat op GitHub, Edge Functions live, voor Supabase niets open.
+- 10.140: statiegeld-code in `app-rvm.js`, details per versie in `RVM.md`. Meer van Statiegeld = 📊 Rapporten (pilot · archief · analyse, alleen beheerder) en 📋 Storingen (lijst · codes). Tab Gegevens alleen beheerder. Live: ☀️ Dagstart, taken, ⚠️ Probleem melden, 🗑 Bak legen.
+- 10.141: pincode-bolletjes vol + knipperen tijdens controleren, schudden alleen bij fout.
+- 10.142: misgelopen klanten (schatting), 🔬 maatregelen voor/na, bak-legen-advies, dagstart-checklist.
 
-## Besluit 29-11: één database eerst (fase 4 vóór fase 2)
-Carlo wil alles in één; de Bestellen-database verdwijnt. Daarom geen losse fase 2: stappen 1) structuur uitlezen (db-uitlezen.yml, 10.78) 2) tabellen in Winkelapp-database 3) medewerkers/rechten in de Winkelapp-lijst (Carlo zet Bestellen-rechten zelf), eigen pincodes/Face ID/startcodes Bestellen weg 4) Bestellen + serverfuncties omzetten 5) gegevens overzetten, omschakelen, oud project weg. Antwoorden Carlo: inkoop alleen hij; pc-export: hij doet het met stappen van Claude (nieuwe zip via Automatisch uploaden, 1-testen.cmd, 2-installeren.cmd; oud adres blijft werken tot hij klaar is). Stap 2 en 3 gedaan (zie CLAUDE.md, Eén database). Carlo zet zelf de Bestellen-vinkjes van zijn medewerkers. Bekend: één inlog van 2.37 werkt alleen voor beheerders (face_sessie eist rol beheerder); lost zich op in stap 3/4. 10.78: blok Algemeen van keuzepagina weg, bestellen/app-retour.js weg.
+## Afspraken statiegeld (belangrijk)
+- Het geld loopt **niet** via Carlo: bedragen tonen mag, nooit als ontvangst rekenen, niets "via de kassa" voorstellen.
+- TB_SLEUTEL alleen lezen, nooit in repo/chat/toestel. Wachtwoorden nooit in de chat.
+- Raspberry Pi: Carlo heeft mondeling toestemming + wachtwoord. Advies: eerst schriftelijk laten bevestigen (alleen kijken), Claude kan er zelf niet bij (winkelnetwerk). Niet bouwen op de Pi zonder schriftelijk akkoord van Popitin.
+- Openingstijden: ma–vr 8–19, za 8–18, zo 12–17 (RV_OPEN).
+- Geweigerd komt door wegen terwijl de klant nog vasthoudt; automaat scant niet opnieuw na loslaten (vast pilotpunt code:weging).
 
-## Stand na stap 4/5 (29-11)
-- Bestellen op de Winkelapp-database, gegevens gekopieerd. Open: Carlo zet de pc om (nieuwe zip via Bestellen › Automatisch uploaden, uitpakken in C:\Besteladvies, 1-testen.cmd, 2-installeren.cmd); daarna db-kopie met tabellen `kassa dagverkoop upload_log`. Carlo zet Bestellen-vinkjes van medewerkers. Opruimen: oude login-code in bestellen/app-login.js en app-home (medewerkers/koppelcode-schermen), functies face/bo; oude project pas weg als alles een week goed loopt.
-- 2.38 had een fout (Meer opende niet, return-regel weggevallen door filteren op een woord); hersteld in 2.39. Les: alleen exact aangewezen regels verwijderen en elk geraakt scherm openen.
+## Wacht op Popitin (Mendel Mobach)
+- Mail 1-12 verstuurd/klaar: toestemming Pi vastleggen, meekijk-toegang (TeamViewer o.i.d., alleen kijken), extra keys scherm + storingstekst. 10.139 vangt die keys al op (gangbare namen; anders onder ➕ Overig → naam aanpassen).
+- Carlo had Mendel al eerder gemaild over codes en resetknop. Herinnering eind week als er geen antwoord is (Carlo zegt het zelf), met: resetcode personeel + logboek, welke codes niet resetten, storingstekst meesturen.
+- Voorstellen voor een volgende mail: reden van weigeren meesturen, uitleg op het klantscherm bij weigeren, QR bij mislukte betaling om geld bij Popitin zelf op te halen (níet via de kassa), pilotrapport als standaard voor andere winkels.
+- Komt de codelijst binnen: alle uitleg + "wat te doen" in één keer in S.rvLog.c zetten.
 
-## Oud plan "100% integreren" (fase 1 klaar; fase 2 en 3 nog; fase 4 later)
-**Fase 2 – dubbele onderdelen samenvoegen** (eerst kort voorstel per punt). Advies: eerst medewerkers/rechten (lost ook naam-koppeling van één inlog op) en meldingen.
-- Taken (Bestellen) + Checklists (Winkelapp) → één.
-- Medewerkers en rechten → één lijst (Bestellen: eigen medewerkers/pincodes/rechten, trigger `mw_rechten`).
-- Meldingen → één scherm.
-- Bestelboeken: Winkelapp (Reto, eigen boeken) naast Bestellen.
-- `bestellen/app-retour.js` weghalen.
-
-**Fase 3 – Bestellen ombouwen naar Winkelapp-opbouw** (zwaar, ±700 KB; eerst afwegen of het de moeite waard is na fase 2).
-
-**Fase 4 – één database** (later; ook adres pc-export om).
+## Nog te doen / ideeën
+- 15-12-2026: herinnering (geplande taak) om het dagrapport 22:00 uit te zetten, alleen weekrapport houden. Eerst voorstellen, dan bouwen.
+- Klantenloket met QR-sticker (openbaar meldformulier, zonder persoonsgegevens, spam weren) – bewust nog niet gebouwd.
+- Bedragen info-only (oude 10.130-idee) staat in de wacht.
+- Opruimen later: oude Bestellen-code (onbereikbare pincode/Face ID/koppelcode), oud Supabase-project qgrexmttlceegavnkmkx, repo Coop-Besteladvies (pas als alles stabiel is; Carlo beslist).
+- Nog niet bevestigd door Carlo: archief na de nachtelijke herberekening (v3) gevuld, 22:00-dagrapport ontvangen, één dag vergeleken met het Popitin-dashboard, Testmelding, recht Statiegeld voor een medewerker.
 
 ## Valkuilen (niet herhalen)
-- Commentaar nooit midden in een regel code; na elke wijziging `node --check` én de app openen.
-- SQL altijd eerst testen in de nagebootste database.
-- Lokale variabelen niet dezelfde naam geven als globale (`sub`).
-- Test die achter het Bestellen-frame klikt faalt: schermen openen via `sub=…;render()`.
-- GitHub: geen GraphQL; workflow starten met `gh api -X POST repos/carloradici/Broodkarren/actions/workflows/<bestand>/dispatches -f ref=main`.
-- Schrijfrechten op de repo moet Carlo per chat goedkeuren (add_repo met push).
+- Commentaar nooit midden in een regel code; na elke wijziging `node --check` op alle app-*.js samen.
+- Lokale variabelen niet dezelfde naam als globale (`sub`, `tab`).
+- In Meer van Statiegeld wordt de lijst na het filter vervangen: zelf `.filter(x=>x[3]())` doen.
+- Archief-wijziging op de server = versie (A.v) ophogen, dan herberekent stuur-push de 31 dagen.
+- GitHub: geen GraphQL; workflow starten met `gh api -X POST repos/carloradici/Broodkarren/actions/workflows/<bestand>/dispatches -f ref=main`. Schrijfrechten op de repo per chat laten goedkeuren (add_repo met push).
 
-## Testen (lokaal, opnieuw opzetten in een nieuwe chat)
-- Serverfuncties zonder Supabase: nagebootste createClient/Deno.serve in node, WebAuthn-handtekening met crypto.subtle (ECDSA P-256 → DER).
-- Browser: Playwright + CDP `WebAuthn.addVirtualAuthenticator` (internal, UV); in een kopie van pin.js rp/origin op localhost zetten. Lokaal: "Andere manier" › "Zonder koppeling gebruiken", daarna WINKEL/S.pinServer/L.modus/L.gekoppeld/L.beheerder zetten en `**/functions/v1/pin` omleiden.
-- Bestellen-builder (bouw132.js) staat niet in de repo; Bestellen laden kan direct via `/bestellen/`.
+## Testen (opnieuw opzetten in een nieuwe chat)
+- Lokaal `python3 -m http.server 8011` in de repo (start met `setsid nohup`, de shell-map springt soms terug).
+- Playwright: "Andere manier" › "Zonder koppeling gebruiken", account Carlo/2580; rvm-functie nadoen met `page.route('**/functions/v1/rvm')` (doe=scherm/historie/storingen) en archief in `S.rvArchief.d` zetten.
+- Medewerker-weergave testen door tijdelijk `ik().rol='medewerker'` en functies (deelTabs, meerHtml) direct aan te roepen.
