@@ -73,9 +73,12 @@ export function start(createClient) {
       if (doe === "storingen") {
         const nu = Date.now(), van = Number(q.get("van")); if (!(van > nu - 32 * 864e5 && van < nu)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
         const T = (e, p, s) => tb("/api/plugins/telemetry/" + e.t + "/" + e.id + p, s);
-        const r = await Promise.all(ents.filter((e) => e.t === "ENTITY_VIEW").slice(0, 6).map(async (pl) => { const ks = await T(pl, "/keys/timeseries", "meetwaarden").catch(() => []), fl = (Array.isArray(ks) ? ks : []).find((k) => typeof k === "string" && /_live_faults$/.test(k)); if (!fl) return null;
-          const h = await T(pl, "/values/timeseries?" + new URLSearchParams({ keys: fl, startTs: String(Math.round(van)), endTs: String(nu), limit: "5000", agg: "NONE", orderBy: "ASC" }), "storingen").catch(() => ({}));
-          return { naam: pl.label || pl.naam, l: ((h || {})[fl] || []).map((x) => ({ ts: Number(x?.ts) || 0, value: String(x?.value ?? "").slice(0, 40) })) }; }));
+        const r = await Promise.all(ents.filter((e) => e.t === "ENTITY_VIEW").slice(0, 6).map(async (pl) => { const ks = await T(pl, "/keys/timeseries", "meetwaarden").catch(() => []), K = (Array.isArray(ks) ? ks : []).filter((k) => typeof k === "string"), fl = K.find((k) => /_live_faults$/.test(k)); if (!fl) return null;
+          // 10.139: ook scherm en storingstekst (als Popitin die meestuurt) om aan de storing te koppelen
+          const sk = K.find((k) => /_live_(screen|scherm|display|ui|ui_state|view|page)$/i.test(k)), tk = K.find((k) => /_live_faults?_(text|message|msg|desc|description|reason|tekst)$/i.test(k));
+          const h = await T(pl, "/values/timeseries?" + new URLSearchParams({ keys: [fl, sk, tk].filter(Boolean).join(","), startTs: String(Math.round(van)), endTs: String(nu), limit: "5000", agg: "NONE", orderBy: "ASC" }), "storingen").catch(() => ({}));
+          const m = (k, n) => k ? ((h || {})[k] || []).map((x) => ({ ts: Number(x?.ts) || 0, value: String(x?.value ?? "").slice(0, n) })) : [];
+          return { naam: pl.label || pl.naam, l: m(fl, 40), s: m(sk, 80), t: m(tk, 200) }; }));
         return js({ ok: true, pl: r.filter(Boolean) });
       }
       if (doe === "scherm") {
