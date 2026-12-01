@@ -367,7 +367,7 @@ function rvTel(ev, fl, hart = [], bin = [], rej = []) { // ev: [{ts,value}] gebe
   const D = {}, d = (t) => D[typeof t === "string" ? t : rvDag(t)] ||= { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0, o: [], omin: 0, bin: 0, rej: 0 };
   for (const x of ev) { let o; try { o = JSON.parse(x.value); } catch (_) { continue; } const t = Number(x.ts), r = d(t), c = Number(o?.value_cents) || 0;
     if (o?.kind === "credit") { const s = o.type === "can" ? "b" : o.type === "small" ? "s" : o.type === "large" ? "g" : null; if (s) r.n[s]++; r.eur += c; r.u[rvUur(t)]++; }
-    else if (/payment/.test(String(o?.kind))) { if (/success/.test(String(o.status))) { r.k++; r.uit += c; } else r.mis++; } }
+    else if (/payment/.test(String(o?.kind))) { if (/success/.test(String(o.status))) { r.k++; r.uit += c; } else { r.mis++; (r.m ||= []).push([rvMin(t), c, String(o.status || o.reason || o.error || "").slice(0, 40)]); } } }
   let open = null; for (const x of fl) { const c = String(x.value || "").trim().toUpperCase(), t = Number(x.ts); if (open && c === open.c) continue;
     if (open) { const m = Math.max(0, Math.round((t - open.t) / 6e4)), r = d(open.t); r.f.push([open.c, rvUur(open.t), m, rvMin(open.t)]); r.stmin += m; open = null; } if (c) open = { c, t }; }
   const H = hart.map((x) => Number(x.ts)).sort((a, b) => a - b); for (let i = 1; i < H.length; i++) { const gat = H[i] - H[i - 1] - 3e5; if (gat > 30 * 6e4) { const r = d(H[i - 1] + 3e5), m = Math.round(gat / 6e4); r.o.push([rvMin(H[i - 1] + 3e5), m]); r.omin += m; } }
@@ -381,7 +381,7 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
   if (open > 0 && last && nu - last > 15 * 6e4 && !verstuurd["rvq:" + last]) { r(`💶 ${eur(open)} staat al ${Math.round((nu - last) / 6e4)} min open zonder afrekening – is er een klant vastgelopen?`, "rvm-slim", "rvm-slim"); nieuw.push("rvq:" + last); }
   if (online && uur >= 10 && uur < 19 && last && nu - last > 3 * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
   // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
-  const nieuwV = ((archief || {}).v || 0) < 2, A = { v: 2, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
+  const nieuwV = ((archief || {}).v || 0) < 3, A = { v: 3, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
   const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
     for (const p of pls.slice(0, 6)) { const B = "/api/plugins/telemetry/ENTITY_VIEW/" + p.id.id, ks = await tb(B + "/keys/timeseries").catch(() => []), e = (ks || []).find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), f = (ks || []).find((k) => /_live_faults$/.test(k));
       const h = async (k) => k ? ((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(van), endTs: String(tot), limit: "50000", agg: "NONE", orderBy: "ASC" })).catch(() => ({})))[k] || []) : [];
