@@ -404,11 +404,13 @@ function pinVan(g){const p=S.pins[g.id];return g.rol!=='admin'&&p&&p.t>(g.pinT||
 function pinTijdelijk(g){if(!g||g.rol==='admin'||!g.pinTijdelijk)return false;const p=S.pins[g.id];return!(p&&p.t>(g.pinT||0))}
 function pinTeMakkelijk(p){return/^(\d)\1{3}$/.test(p)||'01234567890'.includes(p)||'09876543210'.includes(p)}
 const pinReden=p=>(/^(\d)\1{3}$/.test(p)?'4 dezelfde cijfers':'Cijfers op een rij')+' is te makkelijk. Kies een andere pincode.';
+/* 10.141: bezig (Controleren…/Opslaan…) = bolletjes vol en rustig knipperen; schudden alleen bij een echte fout */
+const pinBezig=m=>/…$/.test(m||''),pinKl=m=>m?(pinBezig(m)?'bezig':'fout'):'';
 let pinKies={stap:1,eerste:'',invoer:'',melding:''};
 function pinKiesHtml(){const g=ik();
   return`<div class="merkscherm compact"><div class="merkkop klein"><img src="${logoSrc()}" alt="${esc(winkelNaam())}" class="merklogo"><div class="merkregel"><span class="merktitel">Welkom, ${esc(g.naam)}</span></div></div>
    <p class="merktekst" style="text-align:center">${pinKies.stap===1?'Je bent ingelogd met een tijdelijke pincode.<br><b>Kies nu je eigen pincode</b> van 4 cijfers.':'Vul je nieuwe pincode <b>nog een keer</b> in.'}</p>
-   <div class="pinbolletjes ${pinKies.melding?'fout':''}">${[0,1,2,3].map(i=>`<i class="${i<pinKies.invoer.length?'vol':''}"></i>`).join('')}</div>
+   <div class="pinbolletjes ${pinKl(pinKies.melding)}">${[0,1,2,3].map(i=>`<i class="${i<pinKies.invoer.length||pinBezig(pinKies.melding)?'vol':''}"></i>`).join('')}</div>
    <div class="fout" id="fout">${esc(pinKies.melding)}</div>${cijferblokHtml('pk')}
    <p class="merkhint">Kies geen makkelijke code zoals 0000 of 1234.</p></div>`}
 function cijferblokHtml(pre){return`<div class="cijferblok">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="${pre}" data-v="${n}">${n}</button>`).join('')}<span></span><button data-a="${pre}" data-v="0">0</button><button class="wis" data-a="${pre}" data-v="wis" aria-label="Wissen">⌫</button></div>`}
@@ -424,7 +426,7 @@ let pinWijzig=null;
 function openPinWijzig(){pinWijzig={stap:0,huidig:'',nieuw:'',invoer:'',melding:''};toonPinWijzig()}
 function toonPinWijzig(){const t=['Vul je huidige pincode in','Kies je nieuwe pincode','Vul je nieuwe pincode nog een keer in'][pinWijzig.stap];
   toonSheet(`<div class="pkop"><button data-a="sluit">Annuleren</button><b>Pincode wijzigen</b><span style="width:70px"></span></div><div class="pinhoud pinwijzig">
-   <p class="hulp" style="text-align:center;font-size:16px;color:var(--tekst)">${t}</p><div class="pinbolletjes donker ${pinWijzig.melding?'fout':''}">${[0,1,2,3].map(i=>`<i class="${i<pinWijzig.invoer.length?'vol':''}"></i>`).join('')}</div>
+   <p class="hulp" style="text-align:center;font-size:16px;color:var(--tekst)">${t}</p><div class="pinbolletjes donker ${pinKl(pinWijzig.melding)}">${[0,1,2,3].map(i=>`<i class="${i<pinWijzig.invoer.length||pinBezig(pinWijzig.melding)?'vol':''}"></i>`).join('')}</div>
    <div class="fout" style="text-align:center">${esc(pinWijzig.melding)}</div><div class="cijferblok licht">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="pw" data-v="${n}">${n}</button>`).join('')}<span></span><button data-a="pw" data-v="0">0</button><button class="wis" data-a="pw" data-v="wis" aria-label="Wissen">⌫</button></div></div>`)}
 function pinWijzigToets(v){const g=ik(),w=pinWijzig;if(!g||!w)return;if(v==='wis'){w.invoer=w.invoer.slice(0,-1);w.melding='';toonPinWijzig();return}
   if(w.invoer.length>=4)return;w.invoer+=v;w.melding='';toonPinWijzig();if(w.invoer.length<4)return;
@@ -443,7 +445,7 @@ function loginHtml(){
   return`<div class="merkscherm compact"><div class="merkkop klein"><img src="${logoSrc()}" alt="${esc(winkelNaam())}" class="merklogo"><div class="merkregel"><svg class="merkcroissant" viewBox="0 0 300 200" aria-hidden="true">${KAR('#fff')}</svg><span class="merktitel">Coop Winkelapp</span></div></div>
    <label>Naam</label>
    <div class="naamkeuze">${P?.emoji?`<span class="naamemoji">${P.emoji}</span>`:''}<select id="loginNaam" aria-label="Kies je naam"><option value="" ${g?'':'selected'} disabled>Kies je naam</option>${lijst.map(x=>`<option value="${x.id}" ${x.id===loginKeuze?'selected':''}>${esc(x.naam)}</option>`).join('')}</select>${g?.rol==='admin'?'<span class="rol">Beheerder</span>':''}<span class="pijlneer">▾</span></div>
-${g?`<label>Pincode</label><div class="pinbolletjes ${pinMelding?'fout':''}">${[0,1,2,3].map(i=>`<i class="${i<pinInvoer.length?'vol':''}"></i>`).join('')}</div>
+${g?`<label>Pincode</label><div class="pinbolletjes ${pinKl(pinMelding)}">${[0,1,2,3].map(i=>`<i class="${i<pinInvoer.length||pinBezig(pinMelding)?'vol':''}"></i>`).join('')}</div>
    <div class="fout" id="fout">${esc(pinMelding)}</div>
    <div class="cijferblok">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="pin" data-v="${n}">${n}</button>`).join('')}${faceVoor(g)?`<button class="wis faceknop" data-a="facelogin" aria-label="Inloggen met Face ID"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8.5 9v1.5M15.5 9v1.5M12 9v4h-1M9 16.2c1.8 1.3 4.2 1.3 6 0"/></svg></button>`:'<span></span>'}<button data-a="pin" data-v="0">0</button><button class="wis" data-a="pinwis" aria-label="Wissen">⌫</button></div>
    <p class="merkhint">${faceVoor(g)?'Tik linksonder voor Face ID, of vul je pincode in':'Na het 4e cijfer log je automatisch in'}</p>`:'<p class="merkhint" style="margin-top:18px">Kies eerst je naam.</p>'}</div>`}

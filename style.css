@@ -368,7 +368,7 @@ nav button{position:relative}
 .pinbolletjes{display:flex;justify-content:center;gap:20px;margin:6px 0 4px}
 .pinbolletjes i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.85)}
 .pinbolletjes i.vol{background:#fff;border-color:#fff}
-.pinbolletjes.fout{animation:schud .35s}
+.pinbolletjes.fout{animation:schud .35s}.pinbolletjes.bezig i{animation:pinpuls .8s ease-in-out infinite alternate}@keyframes pinpuls{to{opacity:.35}}
 @keyframes schud{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
 .cijferblok{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
 .cijferblok button{height:58px;border-radius:16px;border:0;background:rgba(255,255,255,.95);color:#222;font-size:26px;font-weight:500}
