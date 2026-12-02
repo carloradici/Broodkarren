@@ -1,7 +1,7 @@
 # 11.00: Versunie-facturen uit facturen@coopvogelenzang.nl in de afgeschermde opslag 'retour' zetten (vu/<factuurnr>.pdf + vu/lijst.json).
 # Mailbox alleen in leesmodus (EXAMINE + BODY.PEEK): er wordt niets verplaatst, gewist of als gelezen gemarkeerd. Ook doorgestuurde mails als bijlage.
 # Het logboek is openbaar: alleen aantallen, nooit namen, nummers of inhoud.
-import email, imaplib, io, json, os, re, sys, urllib.request
+import email, email.utils, hashlib, imaplib, io, json, os, re, sys, urllib.request
 from pypdf import PdfReader
 REF = 'dmvutkvpnoeenybznskz'; SB = f'https://{REF}.supabase.co'; MAP = 'vu/'
 
@@ -34,6 +34,7 @@ if mt and not {'application/pdf', 'application/json'} <= set(mt):
     c, _ = http(f'{SB}/storage/v1/bucket/retour', json.dumps({'public': False, 'file_size_limit': B.get('file_size_limit'), 'allowed_mime_types': sorted(set(mt) | {'application/pdf', 'application/json'})}).encode(), {**H, 'Content-Type': 'application/json'}, 'PUT')
     if c >= 300: sys.exit(f'::error::opslag aanpassen mislukt ({c})')
 L = json.loads(haal(MAP + 'lijst.json') or b'{}'); L.setdefault('f', [])
+if 'o' not in L: L['o'] = []; L['u'] = 0   # 11.03: één keer alles opnieuw langs voor niet-gelezen pdf's (facturen worden niet dubbel opgeslagen)
 M = imaplib.IMAP4_SSL('imap.strato.de', 993); M.login('facturen@coopvogelenzang.nl', os.environ['WW'])
 M.select('INBOX', readonly=True)
 uv = M.response('UIDVALIDITY')[1][0].decode()
@@ -46,16 +47,21 @@ for u in uids:
     raw = next((p[1] for p in x if isinstance(p, tuple)), None)
     if not raw: continue
     mails += 1
-    for part in email.message_from_bytes(raw).walk():
+    msg = email.message_from_bytes(raw)
+    for part in msg.walk():
         n = (part.get_filename() or '').lower()
         if part.get_content_type() != 'application/pdf' and not n.endswith('.pdf'): continue
         pdf = part.get_payload(decode=True)
         if not pdf or not pdf.startswith(b'%PDF'): continue
         try: t = ''.join((pg.extract_text() or '') for pg in PdfReader(io.BytesIO(pdf)).pages[:2])
-        except Exception: leeg += 1; continue
+        except Exception: t = ''
         m = re.search(r'(?:Factuur|Credit ?nota)\s*(?:nummer|nr\.?)\s*:?\s*(\d{5,12})', t, re.I)
-        if not m or 'versunie' not in t.lower():
-            leeg += 1; continue
+        if not m or 'versunie' not in t.lower():   # 11.03: niet leesbaar (bv. een scan): afgeschermd bewaren, de app laat hem zien
+            leeg += 1; h = hashlib.sha1(pdf).hexdigest()[:12]
+            if len(pdf) < 15e6 and not any(x['h'] == h for x in L['o']):
+                zet(f'{MAP}onb/{h}.pdf', pdf, 'application/pdf'); d = email.utils.parsedate_to_datetime(msg['Date']) if msg['Date'] else None
+                L['o'].append({'h': h, 'd': d.strftime('%Y-%m-%d') if d else ''})
+            continue
         if m.group(1) in L['f']: continue
         zet(f'{MAP}{m.group(1)}.pdf', pdf, 'application/pdf'); L['f'].append(m.group(1)); nieuw += 1
     L['u'] = u

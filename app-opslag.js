@@ -119,7 +119,7 @@ function splitsen(){
   if(betalenMag()&&(Object.keys(S.betalen.f).length||S.betalen.eig))o['prive:betalen']=S.betalen;
   if(betalenMag())for(const[id,f]of Object.entries(S.tbBijl))o['prive:tbbijl:'+id]={data:f||null};
   if(betalenMag())for(const[id,f]of Object.entries(S.tbIn))o['prive:tbin:'+id]={data:f||null};
-  if(betalenMag()){for(const[m,f]of Object.entries(S.bank))o['prive:bank:'+m]={data:f||null};if(Object.keys(S.vaste).length)o['prive:vaste']=S.vaste;if(isObj(S.retour))o['prive:retour']=S.retour;if(isObj(S.vu))o['prive:vu']=S.vu}
+  if(betalenMag()){for(const[m,f]of Object.entries(S.bank))o['prive:bank:'+m]={data:f||null};if(Object.keys(S.vaste).length)o['prive:vaste']=S.vaste;if(isObj(S.retour))o['prive:retour']=S.retour;if(isObj(S.vu))o['prive:vu']=S.vu;if(isObj(S.vulr))o['prive:vulr']=S.vulr}
   if(Object.keys(S.checklists).length)o.checklists=S.checklists;
   if(isObj(S.dragers)&&S.dragers.tel?.length)o.dragers=S.dragers;
   if(Object.keys(S.homeTeam).length)o.hometeam=S.homeTeam;if(isObj(S.meerInd)&&Object.keys(S.meerInd).length)o.meerind=S.meerInd;if(isObj(S.rvLog)&&Object.keys(S.rvLog).length)o.rvlog=S.rvLog;
@@ -156,6 +156,7 @@ function pasToe(k,v){
   else if(k==='prive:vaste')S.vaste=v;
   else if(k==='prive:retour')S.retour=v;
   else if(k==='prive:vu')S.vu=v;
+  else if(k==='prive:vulr')S.vulr=v;
   else if(k==='checklists')S.checklists=v;
   else if(k==='dragers')S.dragers=v;
   else if(k==='hometeam')S.homeTeam=v;else if(k==='meerind')S.meerInd=isObj(v)?v:{};else if(k==='rvlog')S.rvLog=isObj(v)?v:{};else if(k==='rvarchief')S.rvArchief=isObj(v)?v:{};
