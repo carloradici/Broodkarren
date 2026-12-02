@@ -291,7 +291,7 @@ function renderMeer() {
       const sc = items.map(x => [Math.max((zoekScore(q, x.t) || -5) + 5, zoekScore(q, x.s), zoekScore(q, x.syn), zoekScore(q, (MEER_GROEPEN.find(g => g[0] === x.g) || [])[2])), x]).filter(z => z[0] > 0).sort((a, b) => b[0] - a[0]);
       return sc.length ? `<div class="blk lijstblok">${sc.slice(0, 12).map(([, x]) => knop(Object.assign({}, x, { s: `${(MEER_GROEPEN.find(g => g[0] === x.g) || [])[2] || ''}${x.s ? ' · ' + x.s : ''}` }))).join('')}</div>` : '<div class="empty">Niets gevonden. Probeer een ander woord.</div>';
     }
-    const voet = `<p class="small" style="text-align:center">Coop ${INAPP ? 'Winkelapp' : 'Besteladvies'} · versie ${VERSIE}</p>`;
+    const wt = INAPP && waNu('waToestel'), voet = wt ? `<div class="blk"><h2>Dit toestel</h2><p class="small" style="color:${wt.ok ? '#3a9d5d' : '#e08a1e'}">${esc(wt.st)}</p><p class="small"><b>Versie ${esc(wt.v)}</b>${wt.nb ? ` · versie ${esc(wt.nb)} staat klaar` : ''}<br>${esc(wt.kop)}</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sec" data-wact="updatecheck">Controleren op update</button>${wt.adm ? '<button class="btn sec" data-wact="ontkoppel">Toestel ontkoppelen</button>' : ''}</div></div><div style="text-align:center;margin:8px 0 16px"><button class="btn sec" data-wact="uitloggen">Uitloggen</button></div>` : `<p class="small" style="text-align:center">Coop ${INAPP ? 'Winkelapp' : 'Besteladvies'} · versie ${VERSIE}</p>`; /* 11.06: Dit toestel zoals in de Winkelapp */
     if (ui.meerG === 'indeling') return indelingHtml(items);
     if (ui.meerG === 'kantoor') return startHtml() + groepen(MEER_GROEPEN.filter(g => KANTOOR_G.includes(g[0]) && items.some(x => x.g === g[0]))) + voet;
     if (ui.meerG) return `<div class="blk lijstblok">${items.filter(x => x.g === ui.meerG).map(knop).join('')}</div>`;
@@ -379,3 +379,5 @@ function printLijst(od, arts, opt) {
   window.__laatstePrint = { n, msi: (h.match(/class="msi"/g) || []).length, titel };
   toonPdf(`Bestellijst ${odNaam(od)}${cur ? ' ' + cur.besteldag : ''}`, () => printOpties(od, arts));
 }
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-wact]'); if (!b) return; const a = b.dataset.wact; if (a === 'ontkoppel' && !b.dataset.zeker) { b.dataset.zeker = 1; b.textContent = 'Zeker? Tik nogmaals'; return; } naarWA('actie', a); }); /* 11.06 */
