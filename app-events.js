@@ -133,7 +133,7 @@ document.addEventListener('click',async e=>{
     if(code.length<6){document.getElementById('fout').textContent='Vul de koppelcode in (8 tekens).';return}
     b.disabled=true;b.textContent='Bezig…';let nieuwSes=false;
     try{let ses=await db.sessie();if(!ses){ses=await db.anoniem();nieuwSes=true}
-      const w=await db.rpc('gebruik_koppelcode',{c:code,t:toestelNaam()});
+      const w=await db.rpc('gebruik_koppelcode',{c:code,t:await toestelNaam()});
       WK.id=w;bewaarWK();delete L.koppelcode;delete L.melding;L.modus='online';bewaarL();await naInloggen(ses)}
     catch(err){if(nieuwSes)try{await db.logout()}catch(e){}koppelFout=foutTekst(err);render()}return}
   case'uitnodigingweg':delete L.uitnodiging;delete L.uitForm;bewaarL();koppelTab='code';koppelFout='';render();return;
@@ -159,6 +159,7 @@ document.addEventListener('click',async e=>{
   case'codedeel':if(wkInfo?.code)deelTekst(codeDeelTekst(wkInfo.code.code),'Coop Winkelapp koppelen');return;
   case'blcode':{if(!isEigenaar())return;try{const c=await db.rpc('maak_koppelcode',{w:WINKEL.id,r:'bedrijfsleider'});wkInfo={...(wkInfo||{}),blCode:c};render()}catch(e){toast(foutTekst(e))}return}
   case'bldeel':if(wkInfo?.blCode)deelTekst(`Je bent bedrijfsleider van ${winkelNaam()} in Coop Winkelapp.\n1. Open ${appUrl()} en zet de app op je beginscherm.\n2. Open de app en vul de koppelcode in: ${codeTekst(wkInfo.blCode)}\nDe code is 24 uur geldig.`,'Brood Opzet');return;
+  case'toestelnaam':{if(!kanBeheren())return;const t=(wkInfo?.toe||[]).find(x=>String(x.id)===v),n=prompt('Naam voor dit toestel (leeg = oorspronkelijke naam)',(S.toestelNamen||{})[v]||t?.toestel||'');if(n==null)return;S.toestelNamen={...(S.toestelNamen||{})};if(n.trim())S.toestelNamen[v]=n.trim().slice(0,40);else delete S.toestelNamen[v];bewaar();render();return} /* 11.10 */
   case'toestelweg':{if(!WINKEL||!kanBeheren())return;if(afwStap!=='toestelweg:'+v){afwStap='toestelweg:'+v;render();return}afwStap=null;
     try{await db.rpc('verwijder_toestel',{w:WINKEL.id,lid:+v});log('Toestel losgekoppeld');await laadWinkelInfo()}catch(e){toast(foutTekst(e))}return}
   case'ovweek':ovWeek=v==='0'?plusDagen(maandag(iso()),-7):plusDagen(ovWeek,+v);ovData=null;render();return;

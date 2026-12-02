@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     const vandaagNL = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date());
     const functies = (w) => {
       const f = new Set([...(PAKKET[w.pakket] || []), ...(w.extra || [])]);
-      if (!inPakket("push") && !(PAKKET_B || []).includes("push")) f.add("push");
+      /* 11.10: push niet in een pakket = alleen de aanbieder */
       if (w.proef_pakket && w.proef_tot && w.proef_tot >= vandaagNL) for (const x of PAKKET[w.proef_pakket] || []) f.add(x);
       return f;
     };
