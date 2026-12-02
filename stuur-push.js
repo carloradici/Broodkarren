@@ -48,12 +48,12 @@ Deno.serve(async (req) => {
 
     // 10.0: elke winkel apart (alleen winkels met pushmeldingen in hun pakket)
     const OUD = { basis: [], plus: ["scan", "push", "rapport"], compleet: ["scan", "push", "rapport", "advies", "euro", "cadeau", "deeg"] };
-    let PAKKET = OUD; try { const pd = await sb.from("pakket_def").select("data").eq("id", 1).maybeSingle(); if (pd.data?.data?.p) PAKKET = pd.data.data.p; } catch (_) { /* 11.08: pakketten uit pakket_def */ }
+    let PAKKET = OUD, PAKKET_B = []; try { const pd = await sb.from("pakket_def").select("data").eq("id", 1).maybeSingle(); if (pd.data?.data?.p) { PAKKET = pd.data.data.p; PAKKET_B = pd.data.data.buiten; } } catch (_) { /* 11.08: pakketten uit pakket_def */ }
     const inPakket = (x) => Object.values(PAKKET).some((l) => Array.isArray(l) && l.includes(x));
     const vandaagNL = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date());
     const functies = (w) => {
       const f = new Set([...(PAKKET[w.pakket] || []), ...(w.extra || [])]);
-      if (!inPakket("push")) f.add("push");
+      if (!inPakket("push") && !(PAKKET_B || []).includes("push")) f.add("push");
       if (w.proef_pakket && w.proef_tot && w.proef_tot >= vandaagNL) for (const x of PAKKET[w.proef_pakket] || []) f.add(x);
       return f;
     };
