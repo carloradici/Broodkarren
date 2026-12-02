@@ -30,7 +30,8 @@ function boModel() {
   M.bo = {}; M.boInfo = {}; const d = S.bo, kp = boInst().koppel || {}; if (!d || !d.dagen) return;
   const dagen = Object.keys(d.dagen).filter(x => x < d.nu).sort().reverse(), gem = l => l.reduce((a, b) => a + b, 0) / l.length;
   for (const s of d.soorten || []) {
-    const key = kp[s.id]; if (!key || !M.art[key]) continue; const wd = [], vlag = [];
+    const key = kp[s.id]; if (!key || !M.art[key]) continue; const wd = [], vlag = [], a0 = M.art[key], pd = +s.perDoos || 0; /* 11.07: Brood Opzet telt stuks; doosgrootte uit de soort */
+    if (pd > 0) { a0.perHE = true; a0.he = pd; if (!a0.eh || a0.eh === 'ST') a0.eh = 'DS'; } else if (!(a0.he > 1)) { a0.perHE = false; a0.he = 1; a0.eh = 'ST'; a0.geenDoos = true; }
     for (let w = 0; w < 7; w++) {
       const h = dagen.filter(x => C.wd(x) === w && !d.dagen[x].afw && d.dagen[x].o[s.id] != null).slice(0, 4).map(x => ({ g: d.dagen[x].g[s.id] || 0, o: d.dagen[x].o[s.id] }));
       if (h.length < 2) { wd.push(null); continue; }
@@ -65,7 +66,7 @@ function boHtml(a, bd, be, ad) {
   const t = boTekort(a, bd, be && be.aantal != null ? +be.aantal : ad.adv); let w = '';
   if (t && t.voor) w += `<div class="bowarn">⚠️ Te weinig vóór de levering: vanaf ${C.fmtDag(t.voor.dag)} ±${t.voor.t} stuks tekort.</div>`;
   if (t && t.na) w += `<div class="bowarn">⚠️ Je komt ${C.fmtDag(t.na.dag)} ${t.na.t} stuks tekort. Bestel minstens ${t.min} ${boEh(a, t.min)}.</div>`;
-  return `<div class="bo ${w ? '' : 'stil'}"><span class="boinfo">🥐 Brood Opzet: van de ${i.g} klaargezet per week blijven er ${i.o} over${vr ? ` · in de vriezer ${vr.aantal}` : ''}${af.length ? ` · daarom advies lager op ${af.join(', ')}` : ''}${om.length ? ` · advies hoger op ${om.join(', ')}` : ''}${t && t.geenVr ? '<br>Tel de voorraad, dan zie je of je uitkomt.' : ''}</span>${w}</div>`;
+  return `<div class="bo ${w ? '' : 'stil'}"><span class="boinfo">🥐 Brood Opzet: van de ${i.g} klaargezet per week blijven er ${i.o} over${vr ? ` · in de vriezer ${vr.aantal}` : ''}${a.geenDoos ? ' · <b>vul bij Brood het aantal stuks per doos in</b>' : ''}${af.length ? ` · daarom advies lager op ${af.join(', ')}` : ''}${om.length ? ` · advies hoger op ${om.join(', ')}` : ''}${t && t.geenVr ? '<br>Tel de voorraad, dan zie je of je uitkomt.' : ''}</span>${w}</div>`;
 }
 function boNietUit(arts, cur) { return arts.filter(a => { if (!M.boInfo || !M.boInfo[a.key] || a.uit || assStatus(a) !== 'in') return false; const be = S.bestel[a.key + '|' + cur.besteldag]; const n = be && be.aantal != null ? +be.aantal : C.advies(M, a.key, cur, vrVan(a.key), bestellingenVan(a.key)).adv; const t = boTekort(a, cur, n); return t && (t.voor || t.na); }); }
 function boBanner(arts, cur) { const l = boNietUit(arts, cur); return l.length ? `<div class="banner warn"><h3>⚠️ Te weinig tot de volgende levering: ${l.length} ${l.length === 1 ? 'artikel' : 'artikelen'}</h3><div class="sub">${l.map(a => esc(a.naam)).join(' · ')}</div></div>` : ''; }
