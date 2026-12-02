@@ -7,8 +7,8 @@ for(const d of Object.keys(S.derving))borgHistorie(d);
 if(!document.hidden)controleerSessie();
 weerLaden();
 function volgHash(){const h=location.hash;if(!L.sessie||!h)return;const weg=()=>history.replaceState(null,'',location.pathname+location.search);
-  if(h==='#materiaal'){tab='meer';sub='materiaal';weg();render()}
-  if(h==='#vuretour'&&betalenMag()){tab='meer';sub='vuretour';weg();render()} // 11.02: pushmelding nieuwe Versunie-facturen
+  if(h==='#materiaal'){deelNaar('materiaal');tab='meer';sub='materiaal';weg();render()}
+  if(h==='#vuretour'&&betalenMag()){deelNaar('vuretour');tab='meer';sub='vuretour';weg();render()} // 11.02: pushmelding nieuwe Versunie-facturen
   if(h==='#rvm'&&mag('rvm')){deel='statiegeld';tab='home';sub=null;weg();render()}
   if(h.startsWith('#rvmeld')&&mag('rvm')){RV.mf={soort:'vast',t:'',code:decodeURIComponent(h.split(':')[1]||''),foto:null};deel='statiegeld';tab='meer';sub='rvmeld';weg();render()}
   if(h==='#rvarchief'&&mag('rvm')){deel='statiegeld';tab='meer';sub='rvarchief';weg();render()}

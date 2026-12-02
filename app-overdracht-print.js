@@ -100,7 +100,7 @@ function printGegevens(){
     for(const s of sec){const k=karTaak(d,s.nr),nm=k?S.gebruikers.find(g=>g.id===k)?.naam:'';blokken.push({titel:s.naam+(nm?' – '+nm:''),rijen:s.regels.map(r=>[r.ontdooi?'–':r.plaat,r.s.naam,r.s.plu||'',`${r.n}${!r.ontdooi&&r.v.platen>1?` (${r.v.delen.join('+')})`:''}`,''])})}
     if(vers.length)blokken.push({titel:'Vers brood',rijen:vers.map(r=>['–',r.s.naam,r.s.plu||'',String(r.n),''])});
     delen.push({moment:mo.naam,blokken})}
-  return{titel:'Brood Opzet – '+winkelNaam(),selectie:printSelectieTekst(d),datum:`${datumTekst(d)} ${vanIso(d).getFullYear()}${S.afwijkend[d]?' – '+S.afwijkend[d].naam:''}`,delen};
+  return{titel:'Coop Winkelapp – '+winkelNaam(),selectie:printSelectieTekst(d),datum:`${datumTekst(d)} ${vanIso(d).getFullYear()}${S.afwijkend[d]?' – '+S.afwijkend[d].naam:''}`,delen};
 }
 function maakPdf(){
   const g=printGegevens(),doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),O=[241,125,4];let y=16;
@@ -129,7 +129,7 @@ function printDag(){
       return tab(s.naam+(naam?` – ${naam}`:''),s.regels.map(r=>`<tr><td>${r.ontdooi?'–':r.plaat}</td><td>${esc(r.s.naam)}</td><td>${esc(r.s.plu||'')}</td><td>${r.n}${!r.ontdooi&&r.v.platen>1?` (${r.v.delen.join('+')})`:''}</td><td class="vak"></td></tr>`).join(''))}).join('')
       +(vers.length?tab('Vers brood',vers.map(r=>`<tr><td>–</td><td>${esc(r.s.naam)}</td><td>${esc(r.s.plu||'')}</td><td>${r.n}</td><td class="vak"></td></tr>`).join('')):'')}).join('');
   const el=document.getElementById('printvak');
-  el.innerHTML=`<div class="printkop"><b>Brood Opzet – ${esc(winkelNaam())}</b><span>${esc(datumTekst(d))} ${vanIso(d).getFullYear()}${S.afwijkend[d]?' – '+esc(S.afwijkend[d].naam):''}</span></div>${printSelectieTekst(d)?`<p class="printsel">${esc(printSelectieTekst(d))}</p>`:''}${delen||'<p>Niets gepland.</p>'}`;
+  el.innerHTML=`<div class="printkop"><b>Coop Winkelapp – ${esc(winkelNaam())}</b><span>${esc(datumTekst(d))} ${vanIso(d).getFullYear()}${S.afwijkend[d]?' – '+esc(S.afwijkend[d].naam):''}</span></div>${printSelectieTekst(d)?`<p class="printsel">${esc(printSelectieTekst(d))}</p>`:''}${delen||'<p>Niets gepland.</p>'}`;
   toonSheet(`<div class="pkop"><button data-a="sluit">Sluiten</button><b>Afdrukvoorbeeld</b><span style="width:60px"></span></div>
    <div class="pinhoud">${printKeuzeHtml()}<div class="knoppen" style="margin:12px 0"><button class="knop" data-a="printdeel">Printen of delen (PDF)</button></div><p class="hulp" style="text-align:center;margin:-4px 0 10px">Kies in het deelmenu <b>Afdrukken</b>, of bewaar of verstuur de PDF.</p>
    <div class="printvoorbeeld">${el.innerHTML}</div></div>`);

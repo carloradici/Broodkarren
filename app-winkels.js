@@ -10,15 +10,21 @@ window.addEventListener('unhandledrejection',e=>{const r=e&&e.reason;if(r&&!(r.n
 /* ================= 10.0 meerdere winkels ================= */
 const PAKKETTEN={basis:[],plus:['scan','push','rapport'],compleet:['scan','push','rapport','advies','euro','cadeau','deeg']};
 const PAKKET_NAAM={basis:'Basis',plus:'Plus',compleet:'Compleet'};
-const FUNCTIE_NAAM={scan:'Pakbon scannen',push:'Pushmeldingen',rapport:'Rapporten en export',advies:'Bestel-advies',euro:"Derving in euro's",cadeau:'Cadeaubonnen',deeg:'Deegbestelling en voorraad'};
-const FUNCTIE_UITLEG={scan:'Pakbon fotograferen of als pdf inlezen, leesfouten en pakbonnen terugzoeken.',push:'Meldingen op de telefoon: levering nog invullen, materiaal op, weekoverzicht.',rapport:'Weekrapport, weekoverzicht, nieuwe producten volgen en exporteren naar Excel.',advies:'Advies per soort en per weekdag op basis van de derving.',euro:"Inkoopprijzen invullen en de derving in euro's zien.",cadeau:'Cadeaubonnen uitgeven, innemen en bijhouden.',deeg:'Voorraad diepvries tellen en dozen bestellen.'};
-const MEER_FUNCTIE={rapport:'rapport',nieuw:'rapport',export:'rapport',weekoverzicht:'rapport',kassa:'advies',bestel:'deeg',cadeau:'cadeau',push:'push',pakbonnen:'scan',leesfouten:'scan',besteladvies:'advies',prijzen:'euro'};
-const heeft=f=>L.modus==='lokaal'||!WINKEL||(WINKEL.functies||[]).includes(f);
+const FUNCTIE_NAAM={scan:'Pakbon scannen',push:'Pushmeldingen',rapport:'Rapporten en export',advies:'Bestel-advies',euro:"Derving in euro's",cadeau:'Cadeaubonnen',deeg:'Deegbestelling en voorraad',bestellen:'Bestellen',betalen:'Te betalen en facturen',vaste:'Vaste lasten',retour:'Retourbonnen',uren:'Urenregistratie',statiegeld:'Statiegeld'},FUNCTIE_OUD=['scan','push','rapport','advies','euro','cadeau','deeg'];
+const FUNCTIE_UITLEG={scan:'Pakbon fotograferen of als pdf inlezen, leesfouten en pakbonnen terugzoeken.',push:'Meldingen op de telefoon: levering nog invullen, materiaal op, weekoverzicht.',rapport:'Weekrapport, weekoverzicht, nieuwe producten volgen en exporteren naar Excel.',advies:'Advies per soort en per weekdag op basis van de derving.',euro:"Inkoopprijzen invullen en de derving in euro's zien.",cadeau:'Cadeaubonnen uitgeven, innemen en bijhouden.',deeg:'Voorraad diepvries tellen en dozen bestellen.',bestellen:'Besteladvies voor de hele winkel: advies, bestellen, tellen en acties.',betalen:'Inkoopfacturen bijhouden, betalen en facturen maken.',vaste:'Bankexport inlezen en de vaste lasten per maand zien.',retour:'Retourbonnen van Van Tol en Versunie scannen en controleren.',uren:'In- en uitklokken, rooster en uren per medewerker.',statiegeld:'De statiegeld-automaat volgen: storingen, bak en rapporten.'};
+const MEER_FUNCTIE={rapport:'rapport',nieuw:'rapport',export:'rapport',weekoverzicht:'rapport',kassa:'advies',bestel:'deeg',cadeau:'cadeau',push:'push',pakbonnen:'scan',leesfouten:'scan',besteladvies:'advies',prijzen:'euro',tebetalen:'betalen',facturen:'betalen',vaste:'vaste',vtretour:'retour',vuretour:'retour',uren:'uren'};
+/* 11.08: pakketten aanpasbaar (tabel pakket_def, rpc pakketten/pakket_zet); functie in geen pakket = voor iedereen aan */
+let PK=null;try{PK=JSON.parse(localStorage.getItem('broodkarren-pakketten')||'null')}catch(e){}
+const pkDef=()=>isObj(PK)&&isObj(PK.p)?PK:{p:PAKKETTEN,buiten:[]},pkIn=f=>Object.keys(PAKKET_NAAM).filter(p=>(pkDef().p[p]||[]).includes(f)),pkNieuw=()=>Object.keys(FUNCTIE_NAAM).filter(f=>!pkIn(f).length&&!(pkDef().buiten||[]).includes(f));
+async function pkHaal(){try{const d=await db.rpc('pakketten');if(isObj(d)&&isObj(d.p)){PK=d;localStorage.setItem('broodkarren-pakketten',JSON.stringify(d))}}catch(e){}}
+async function pkZet(d){const o=PK;PK=d;render();try{PK=await db.rpc('pakket_zet',{d});localStorage.setItem('broodkarren-pakketten',JSON.stringify(PK))}catch(e){PK=o;toast('Opslaan lukte niet: '+foutTekst(e))}render()}
+function heeft(f){if(L.modus==='lokaal'||!WINKEL||!pkIn(f).length)return true;const w=WINKEL,d=pkDef().p,pr=w.proef_pakket&&w.proef_tot&&w.proef_tot>=iso(),ps=[w.pakket,...(pr?[w.proef_pakket]:[])],oud=new Set(ps.flatMap(p=>PAKKETTEN[p]||[]));
+  return ps.some(p=>(d[p]||[]).includes(f))||(w.functies||[]).some(x=>x===f&&!oud.has(x))}
 const isEigenaar=()=>L.modus!=='lokaal'&&WINKEL?.rol==='eigenaar';
 const isAanbieder=()=>L.modus!=='lokaal'&&!!WINKEL?.aanbieder;
 const oudeVogelenzang=()=>!WINKEL&&L.modus!=='lokaal'&&(!!L.gekoppeld||!!WK.oud);  /* toestel van vóór 10.0 of server zonder winkels */
 const winkelNaam=()=>WINKEL?.naam||(oudeVogelenzang()?'Coop Vogelenzang':'Brood Opzet');
-const pakketVoor=f=>PAKKETTEN.plus.includes(f)?'Plus':'Compleet';
+const pakketVoor=f=>pkIn(f).map(p=>PAKKET_NAAM[p])[0]||'Compleet';
 const datumNL=d=>d?new Date(String(d).length<=10?d+'T12:00:00':d).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'';
 const wisDatum=()=>WINKEL?.opgezegd_op?datumNL(new Date(Date.parse(WINKEL.opgezegd_op)+60*864e5).toISOString()):'';
 const toestelNaam=()=>(IS_ANDROID?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'Computer')+' '+new Date().toLocaleDateString('nl-NL');
@@ -56,6 +62,7 @@ async function winkelsLaden(){
   if(L.pingDag!==iso()){L.pingDag=iso();db.rpc('ping',{w:w.id}).catch(()=>{})}
   bewaarL();
   if(w.aanbieder)laadAanbieder(true);
+  pkHaal();
   return'ok'}
 async function naInloggen(ses){
   let r;
@@ -103,7 +110,7 @@ function koppelHtml(){
      <p style="margin-top:20px;text-align:center"><button class="merklink" data-a="lokaalmodus">Zonder koppeling gebruiken (alleen dit toestel)</button></p>`}</div>`}
 function uitnodigingHtml(fout){const f=L.uitForm||{};
   return`<div class="merkscherm">${merkKop('Coop Winkelapp','Welkom!')}
-   <p class="merktekst">Je bent uitgenodigd om Brood Opzet te gebruiken. Vul je gegevens in. Je e-mailadres en wachtwoord gebruik je om je eigen telefoon te koppelen; medewerkers koppelen later met een koppelcode.</p>
+   <p class="merktekst">Je bent uitgenodigd om Coop Winkelapp te gebruiken. Vul je gegevens in. Je e-mailadres en wachtwoord gebruik je om je eigen telefoon te koppelen; medewerkers koppelen later met een koppelcode.</p>
    <label>Naam van je onderneming</label><input class="veld" id="uOnd" value="${esc(f.ond||'')}" placeholder="Bijv. Supermarkt Jansen B.V.">
    <label>Naam van de winkel</label><input class="veld" id="uWinkel" value="${esc(f.winkel||'')}" placeholder="Bijv. Coop Heemstede">
    <label>Plaats</label><input class="veld" id="uPlaats" value="${esc(f.plaats||'')}" placeholder="Bijv. Heemstede">
@@ -136,18 +143,18 @@ function openSlotFunctie(f){
 
 /* ---- balk bovenin: winkel op slot of opgezegd ---- */
 function winkelBalk(){if(!WINKEL||L.modus==='lokaal')return'';
-  if(WINKEL.slot)return`<div class="winkelbalk rood">🔒 Deze winkel staat op slot. Je kunt alles bekijken, maar niets wijzigen. ${isAdmin()?'Neem contact op met Brood Opzet.':'Vraag de beheerder.'}</div>`;
+  if(WINKEL.slot)return`<div class="winkelbalk rood">🔒 Deze winkel staat op slot. Je kunt alles bekijken, maar niets wijzigen. ${isAdmin()?'Neem contact op met Coop Winkelapp.':'Vraag de beheerder.'}</div>`;
   if(WINKEL.status==='opgezegd'&&isAdmin())return`<div class="winkelbalk">Het abonnement is opgezegd. Op ${esc(wisDatum())} worden alle gegevens gewist. <button class="link" data-a="sub" data-v="abonnement">Gegevens exporteren</button></div>`;
   return''}
 const opSlot=()=>!!(WINKEL&&WINKEL.slot&&L.modus!=='lokaal');
 
 /* ---- Abonnement ---- */
-function abonnementHtml(){const w=WINKEL,f=w?.functies||[],proef=w?.proef_pakket&&w.proef_tot&&w.proef_tot>=iso();
+function abonnementHtml(binnen){const w=WINKEL,proef=w?.proef_pakket&&w.proef_tot&&w.proef_tot>=iso(),f=Object.keys(FUNCTIE_NAAM).filter(heeft);
   const rij=k=>`<div class="rij inv"><div class="nieuwsicoon">${f.includes(k)?'✓':SLOT}</div><div class="groei"><div class="naam">${esc(FUNCTIE_NAAM[k])}</div><div class="sub">${esc(FUNCTIE_UITLEG[k])}${!f.includes(k)?` <i>(${pakketVoor(k)})</i>`:''}</div></div>${f.includes(k)?'':`<button class="knop rand klein" data-a="functievraag" data-v="${k}">Aanvragen</button>`}</div>`;
-  return`<div class="kop"><div class="koprij"><h1>Abonnement</h1></div><p>${esc(w.naam)}${w.ondernemer_naam?' · '+esc(w.ondernemer_naam):''}</p></div>
+  return`${binnen?`<h2 style="margin:18px 20px 4px">⭐ Abonnement</h2><p class="hulp" style="margin:0 20px 8px">${esc(w.naam)}${w.ondernemer_naam?' · '+esc(w.ondernemer_naam):''}</p>`:`<div class="kop"><div class="koprij"><h1>Abonnement</h1></div><p>${esc(w.naam)}${w.ondernemer_naam?' · '+esc(w.ondernemer_naam):''}</p></div>`}
    <div class="cijfers"><div class="cijfer"><b>${PAKKET_NAAM[w.pakket]||w.pakket}</b><span>pakket</span></div>${proef?`<div class="cijfer"><b>${PAKKET_NAAM[w.proef_pakket]}</b><span>proef t/m ${esc(datumTekst(w.proef_tot))}</span></div>`:''}</div>
    ${proef?`<div class="kaartje"><h3>Proefperiode</h3><div class="sub">Je probeert <b>${PAKKET_NAAM[w.proef_pakket]}</b> tot en met ${esc(datumNL(w.proef_tot))}. Daarna gaat de winkel terug naar ${PAKKET_NAAM[w.pakket]}, tenzij je het pakket aanvraagt.</div></div>`:''}
-   <div class="sectie"><div class="karkop"><b>Functies</b><span>Basis zit er altijd in</span></div>${Object.keys(FUNCTIE_NAAM).map(rij).join('')}</div>
+   <div class="sectie"><div class="karkop"><b>Functies</b><span>Basis zit er altijd in</span></div>${Object.keys(FUNCTIE_NAAM).map(rij).join('')}</div>${pkTabel(w.pakket)}
    ${isEigenaar()?`<div class="kaartje"><h3>Alle gegevens exporteren</h3><div class="sub">Eén Excel-bestand met broodsoorten, planning, klaargezet, derving en leveringen van deze winkel.</div><div class="knoppen" style="justify-content:flex-start;padding:0;margin-top:8px"><button class="knop rand klein" data-a="exportalles">Exporteren</button></div></div>
    ${w.status==='opgezegd'?`<div class="kaartje waarschuw"><h3>Opgezegd</h3><div class="sub">Opgezegd op ${esc(datumNL(w.opgezegd_op))}. Op ${esc(wisDatum())} worden alle gegevens van ${esc(w.ondernemer_naam||'je onderneming')} gewist. Bedacht? Neem contact op, dan zetten we het terug.</div></div>`
    :`<div class="kaartje"><h3>Opzeggen</h3><div class="sub">Na het opzeggen blijven de gegevens nog 60 dagen bewaard, zodat je ze kunt exporteren. Daarna worden alle winkels van ${esc(w.ondernemer_naam||'je onderneming')} gewist.</div><div class="knoppen" style="justify-content:flex-start;padding:0;margin-top:8px"><button class="knop rand klein rood" data-a="opzeggen">${afwStap==='opzeggen'?'Weet je het zeker? Tik nogmaals':'Abonnement opzeggen'}</button></div></div>`}`:''}`}
@@ -171,11 +178,11 @@ async function deelBestand(f){
 async function laadWinkelInfo(){const w=WINKEL?.id;if(!w||!db?.rpc)return;wkInfo={...(wkInfo||{}),laden:true};
   try{const[code,toe]=await Promise.all([db.rpc('mijn_koppelcode',{w}),db.rpc('toestellen',{w})]);wkInfo={...wkInfo,code,toe:toe||[],fout:'',laden:false}}
   catch(e){wkInfo={...wkInfo,fout:foutTekst(e),laden:false}}render()}
-async function vernieuwWinkels(){try{const l=await db.rpc('mijn_winkels');if(Array.isArray(l)){WK.lijst=l;WINKEL=l.find(x=>x.id===WK.id)||WINKEL;bewaarWK()}}catch(e){}}
+async function vernieuwWinkels(){pkHaal();try{const l=await db.rpc('mijn_winkels');if(Array.isArray(l)){WK.lijst=l;WINKEL=l.find(x=>x.id===WK.id)||WINKEL;bewaarWK()}}catch(e){}}
 function codeTekst(c){return String(c||'').replace(/^(.{4})(.+)$/,'$1 $2')}
 function toestellenHtml(){const w=WINKEL,i=wkInfo||{};if(!i.toe&&!i.laden&&!i.fout){laadWinkelInfo()}
   const code=i.code;
-  return`<div class="kaartje"><h3>📱 Toestellen koppelen</h3><div class="sub">Medewerkerstelefoons en de winkeltelefoon koppel je met deze code. Open Brood Opzet op het toestel en vul hem in.</div>
+  return`<div class="kaartje"><h3>📱 Toestellen koppelen</h3><div class="sub">Medewerkerstelefoons en de winkeltelefoon koppel je met deze code. Open Coop Winkelapp op het toestel en vul hem in.</div>
     ${i.laden&&!i.toe?'<div class="sub" style="margin-top:8px">Ophalen…</div>':i.fout?`<div class="sub rood" style="margin-top:8px">${esc(i.fout)}</div>`:code?`<div class="koppelcode">${esc(codeTekst(code.code))}</div><div class="sub" style="text-align:center">Geldig tot ${esc(datumNL(code.verloopt))} · vaker te gebruiken</div>
      <div class="knoppen" style="padding:0;margin-top:10px;flex-wrap:wrap"><button class="knop klein" data-a="codedeel">Delen</button><button class="knop rand klein" data-a="codenieuw">${afwStap==='codenieuw'?'Zeker? Oude code vervalt':'Nieuwe code'}</button></div>`
      :`<div class="knoppen" style="justify-content:flex-start;padding:0;margin-top:10px"><button class="knop klein" data-a="codenieuw">Koppelcode maken</button></div>`}</div>
@@ -212,11 +219,20 @@ function overzichtHtml(){if(!ovWeek)ovWeek=plusDagen(maandag(iso()),-7);if(!ovDa
    <div class="sectie">${l.map(w=>{const c=per[w.id];return`<div class="rij inv"><div class="groei"><div class="naam">${esc(w.naam)}</div><div class="sub">${!c?'Ophalen…':c.fout?'Ophalen lukte niet':`Derving <b>${c.gezet?Math.round(c.over/c.gezet*100)+'%':'–'}</b> · ${fmt(c.over)} stuks${c.prijzen?` · <b>${euro2(c.eur)}</b>`:''}<br>Verschil met de bakker: ${c.versch.length?`<b>${c.versch.length} ${c.versch.length===1?'dag':'dagen'}</b>`:'geen'} · Derving ingevuld: ${c.gebruik} van 7 dagen · Leveringen: ${c.levDagen}`}</div></div></div>`}).join('')}</div>
    <p class="hulp" style="margin:6px 20px 12px">Derving in euro's zie je alleen bij winkels met inkoopprijzen.</p>`}
 
-/* ---- Brood Opzet beheer (alleen voor de aanbieder) ---- */
+/* ---- 11.08: wat zit in welk pakket (tabel) en pakketten indelen (alleen de aanbieder) ---- */
+function pkTabel(mijn){const P=Object.keys(PAKKET_NAAM),c=(p,f)=>!pkIn(f).length||(pkDef().p[p]||[]).includes(f)?'✓':'–',st=p=>p===mijn?' style="color:var(--oranje)"':'';
+  return`<div class="sectie"><div class="karkop"><b>Wat zit in welk pakket</b><span>${mijn?'jouw pakket is oranje':''}</span></div><div style="overflow-x:auto;padding:4px 14px 10px"><table style="width:100%;border-collapse:collapse"><tr><th></th>${P.map(p=>`<th style="padding:0 6px;${p===mijn?'color:var(--oranje)':''}">${PAKKET_NAAM[p]}</th>`).join('')}</tr>
+   <tr><td style="padding:8px 4px"><b>Basis</b><div class="sub">Klaarzetten, derving, taken en chat</div></td>${P.map(p=>`<td style="text-align:center"${st(p)}>✓</td>`).join('')}</tr>
+   ${Object.keys(FUNCTIE_NAAM).map(f=>`<tr style="border-top:1px solid var(--rand)"><td style="padding:8px 4px"><b>${esc(FUNCTIE_NAAM[f])}</b><div class="sub">${esc(FUNCTIE_UITLEG[f]||'')}${pkIn(f).length?'':' <i>(in elk pakket)</i>'}</div></td>${P.map(p=>`<td style="text-align:center;font-weight:700"${st(p)}>${c(p,f)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}
+function pkIndelenHtml(){const n=pkNieuw(),b=pkDef().buiten||[],P=Object.keys(PAKKET_NAAM);
+  return`<h2 style="margin:18px 20px 4px">🧩 Pakketten indelen</h2><p class="hulp" style="margin:0 20px 8px">Tik per functie de pakketten aan. Een functie in geen pakket staat voor iedere winkel aan. Wijzigen geldt meteen voor alle winkels.</p>
+   <div class="sectie">${[...n,...Object.keys(FUNCTIE_NAAM).filter(f=>!n.includes(f))].map(f=>{const i=pkIn(f),nw=n.includes(f);return`<div class="rij inv" style="flex-wrap:wrap${nw?';background:rgba(241,125,4,.14)':''}"><div class="groei"><div class="naam">${nw?'⚠️ ':''}${esc(FUNCTIE_NAAM[f])}</div><div class="sub">${i.length?'In: '+i.map(p=>PAKKET_NAAM[p]).join(', '):b.includes(f)?'Buiten de pakketten · voor iedereen aan':'Nog in geen pakket · voor iedereen aan'}</div></div>
+     <div class="chips" style="width:100%;margin:6px 0 0">${P.map(p=>`<button class="chip ${(pkDef().p[p]||[]).includes(f)?'aan':''}" data-a="pkzet" data-v="${p}:${f}">${PAKKET_NAAM[p]}</button>`).join('')}${i.length?'':`<button class="chip ${b.includes(f)?'aan':''}" data-a="pkbuiten" data-v="${f}">Niet in een pakket</button>`}</div></div>`}).join('')}</div>`}
+/* ---- Coop Winkelapp beheer (alleen voor de aanbieder) ---- */
 async function laadAanbieder(stil){try{aanb=await db.rpc('aanbieder_overzicht');aanbFout='';L.aanvragen=(aanb?.aanvragen||[]).length;bewaarL()}catch(e){aanbFout=foutTekst(e)}if(!stil||sub==='aanbieder')render()}
-function aanbiederHtml(){if(!aanb&&!aanbFout){laadAanbieder();return`<div class="kop"><div class="koprij"><h1>Brood Opzet beheer</h1></div></div><p class="leeg">Ophalen…</p>`}
+function aanbiederHtml(){if(!aanb&&!aanbFout){laadAanbieder();return`<div class="kop"><div class="koprij"><h1>Coop Winkelapp beheer</h1></div></div><p class="leeg">Ophalen…</p>`}
   const o=aanb?.ondernemers||[],u=aanb?.uitnodigingen||[],a=aanb?.aanvragen||[],nW=o.reduce((t,x)=>t+(x.winkels||[]).length,0);
-  return`<div class="kop"><div class="koprij"><h1>Brood Opzet beheer</h1></div><p>${o.length} ${o.length===1?'ondernemer':'ondernemers'} · ${nW} ${nW===1?'winkel':'winkels'}</p></div>
+  return`<div class="kop"><div class="koprij"><h1>Coop Winkelapp beheer</h1></div><p>${o.length} ${o.length===1?'ondernemer':'ondernemers'} · ${nW} ${nW===1?'winkel':'winkels'}</p></div>${WINKEL&&isEigenaar()?abonnementHtml(1):''}${pkIndelenHtml()}<h2 style="margin:18px 20px 4px">👥 Ondernemers</h2>
    ${aanbFout?`<div class="kaartje waarschuw"><b>Ophalen lukte niet</b><div class="sub">${esc(aanbFout)}</div></div>`:''}
    ${a.length?`<div class="sectie"><div class="karkop"><b>Aanvragen</b><span>${a.length}</span></div>${a.map(x=>`<div class="rij inv"><div class="groei"><div class="naam">${esc(x.winkel||'?')}: ${esc(FUNCTIE_NAAM[x.functie]||x.functie)}</div><div class="sub">${esc(x.door||'')} · ${esc(datumNL(x.gemaakt))}</div></div><button class="knop rand klein" data-a="aanvraagklaar" data-v="${x.id}">Afgehandeld</button></div>`).join('')}</div>`:''}
    <div class="knoppen"><button class="knop" data-a="uitnodigingnieuw">+ Nieuwe ondernemer uitnodigen</button></div>
@@ -230,7 +246,7 @@ function openAanbWinkel(id){const w=aanbWinkel(id);if(!w)return;bewerk={soort:'a
 function toonAanbWinkel(){const w=aanbWinkel(bewerk.id),b=bewerk;
   toonSheet(`<div class="pkop"><button data-a="sluit">Annuleren</button><b>${esc(w.naam)}</b><button data-a="aanbopslaan" style="font-weight:700">Opslaan</button></div><div class="pinhoud">
    <label>Pakket</label><div class="chips">${Object.keys(PAKKETTEN).map(p=>`<button class="chip ${b.pakket===p?'aan':''}" data-a="aanbpakket" data-v="${p}">${PAKKET_NAAM[p]}</button>`).join('')}</div>
-   <label>Losse functies erbij</label><div class="chips">${Object.keys(FUNCTIE_NAAM).filter(f=>!PAKKETTEN[b.pakket].includes(f)).map(f=>`<button class="chip ${b.extra.includes(f)?'aan':''}" data-a="aanbextra" data-v="${f}">${esc(FUNCTIE_NAAM[f])}</button>`).join('')||'<span class="hulp" style="margin:0">Alles zit al in het pakket.</span>'}</div>
+   <label>Losse functies erbij</label><div class="chips">${FUNCTIE_OUD.filter(f=>!(pkDef().p[b.pakket]||[]).includes(f)).map(f=>`<button class="chip ${b.extra.includes(f)?'aan':''}" data-a="aanbextra" data-v="${f}">${esc(FUNCTIE_NAAM[f])}</button>`).join('')||'<span class="hulp" style="margin:0">Alles zit al in het pakket.</span>'}</div>
    <label>Proberen</label><div class="chips"><button class="chip ${!b.proef?'aan':''}" data-a="aanbproef" data-v="">Geen</button>${['plus','compleet'].map(p=>`<button class="chip ${b.proef===p?'aan':''}" data-a="aanbproef" data-v="${p}">${PAKKET_NAAM[p]}</button>`).join('')}</div>
    <div id="aanbProefTot" style="${b.proef?'':'display:none'}"><label>Proef tot en met</label><input class="veld" type="date" id="aProefTot" value="${esc(w.proef_tot||plusDagen(iso(),30))}" style="width:180px"></div>
    <label class="schakel" style="margin-top:14px">Winkel op slot (alleen lezen)<input type="checkbox" id="aSlot" ${b.slot?'checked':''}></label>
@@ -248,7 +264,7 @@ function toonUitnLink(c){if(!window.qrcode)laadQr().then(()=>{if(document.getEle
   toonSheet(`<div class="pkop"><span style="width:60px"></span><b>Uitnodiging klaar</b><button data-a="sluit" style="font-weight:700">Klaar</button></div><div class="pinhoud">
   ${window.qrcode?`<div class="qrvak">${qrSvg(uitnLink(c),5)}</div>`:''}<div class="koppelcode">${esc(c)}</div><p class="sub" id="uitnLink" data-c="${esc(c)}" style="text-align:center;word-break:break-all">${esc(uitnLink(c))}</p>
   <div class="knoppen"><button class="knop" data-a="uitnodigingdeel" data-v="${esc(c)}">Delen</button></div></div>`)}
-const uitnTekst=c=>`Je bent uitgenodigd voor Brood Opzet, de app voor de broodafdeling.\n\nOpen deze link op je telefoon en vul je gegevens in:\n${uitnLink(c)}\n\nLukt de link niet? Open ${appUrl()} en gebruik code ${c}.`;
-const codeDeelTekst=c=>`Brood Opzet koppelen voor ${winkelNaam()}:\n1. Open ${appUrl()} en zet de app op je beginscherm.\n2. Open de app en vul deze code in: ${codeTekst(c)}\nDaarna kies je je naam en vul je je pincode in.`;
+const uitnTekst=c=>`Je bent uitgenodigd voor Coop Winkelapp, de app voor je winkel.\n\nOpen deze link op je telefoon en vul je gegevens in:\n${uitnLink(c)}\n\nLukt de link niet? Open ${appUrl()} en gebruik code ${c}.`;
+const codeDeelTekst=c=>`Coop Winkelapp koppelen voor ${winkelNaam()}:\n1. Open ${appUrl()} en zet de app op je beginscherm.\n2. Open de app en vul deze code in: ${codeTekst(c)}\nDaarna kies je je naam en vul je je pincode in.`;
 
 

@@ -3,7 +3,7 @@
    corr:{}, goed:{'uid|maandag':{wie,t}}}. uid = gebruiker-id of 'n_'+naam-id (iemand zonder account). Alles maps. */
 let urenPer='week',urenDatum=null,urenOpenP={},urenBusy=false,urenView='klok';
 function urenInst(){const i=isObj(S.uren?._inst)?S.uren._inst:{};return{iedereen:!!i.iedereen}}
-const urenMag=()=>!!ik()&&(isAdmin()||(urenInst().iedereen&&mag('uren')));
+const urenMag=()=>!!ik()&&heeft('uren')&&(isAdmin()||(urenInst().iedereen&&mag('uren')));
 const urenVan=uid=>isObj(S.uren?.d?.[uid])?S.uren.d[uid]:{};
 function urenBasis(){if(!isObj(S.uren))S.uren={};return S.uren}
 function urenSchrijf(uid){const u=urenBasis();if(!isObj(u.d))u.d={};if(!isObj(u.d[uid]))u.d[uid]={};return u.d[uid]}

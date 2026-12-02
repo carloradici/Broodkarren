@@ -43,14 +43,14 @@ const IS_STANDALONE=()=>matchMedia('(display-mode: standalone)').matches||naviga
 document.documentElement.classList.toggle('android',IS_ANDROID);
 const INSTALL_IPHONE=['Open de link (of scan de QR-code) met Safari.','Tik onderaan op de deelknop (vierkantje met pijl omhoog).','Kies "Zet op beginscherm" en tik op "Voeg toe".'];
 const INSTALL_ANDROID=['Open de link (of scan de QR-code) met Chrome.','Tik rechtsboven op de drie puntjes.','Kies "App installeren" of "Toevoegen aan startscherm".'];
-const INSTALL_SLOT='Open Brood Opzet vanaf je beginscherm. Eerste keer op dit toestel? Vul de koppelcode van de winkel in (vraag de beheerder). Kies daarna je naam, vul de tijdelijke pincode in en kies je eigen pincode.';
-const pushNietTekst=()=>IS_ANDROID?'Dit werkt als Brood Opzet als app op je beginscherm staat (via Chrome → drie puntjes → App installeren).':'Dit werkt alleen als Brood Opzet op het beginscherm staat, op iOS 16.4 of nieuwer.';
-const pushGeweigerdTekst=()=>IS_ANDROID?'Meldingen zijn geweigerd. Zet ze aan via Instellingen → Apps → Brood Opzet (of Chrome) → Meldingen.':'Meldingen zijn geweigerd. Zet ze aan via Instellingen → Meldingen → Brood Opzet.';
+const INSTALL_SLOT='Open Coop Winkelapp vanaf je beginscherm. Eerste keer op dit toestel? Vul de koppelcode van de winkel in (vraag de beheerder). Kies daarna je naam, vul de tijdelijke pincode in en kies je eigen pincode.';
+const pushNietTekst=()=>IS_ANDROID?'Dit werkt als Coop Winkelapp als app op je beginscherm staat (via Chrome → drie puntjes → App installeren).':'Dit werkt alleen als Coop Winkelapp op het beginscherm staat, op iOS 16.4 of nieuwer.';
+const pushGeweigerdTekst=()=>IS_ANDROID?'Meldingen zijn geweigerd. Zet ze aan via Instellingen → Apps → Coop Winkelapp (of Chrome) → Meldingen.':'Meldingen zijn geweigerd. Zet ze aan via Instellingen → Meldingen → Coop Winkelapp.';
 /* installeren op Android: Chrome geeft een installatievraag die we op een knop zetten */
 let installVraag=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installVraag=e;try{render()}catch(x){}});
-window.addEventListener('appinstalled',()=>{installVraag=null;toast('Brood Opzet staat op je beginscherm');try{render()}catch(x){}});
-const installHtml=()=>installVraag&&!IS_STANDALONE()?`<div class="kaartje installkaart"><b>📲 Zet Brood Opzet op je beginscherm</b><div class="sub">Dan open je de app met één tik, net als een gewone app, en werken meldingen.</div><div class="knoppen" style="justify-content:flex-start;padding:0;margin-top:8px"><button class="knop klein" data-a="installeer">Op beginscherm zetten</button></div></div>`:'';
+window.addEventListener('appinstalled',()=>{installVraag=null;toast('Coop Winkelapp staat op je beginscherm');try{render()}catch(x){}});
+const installHtml=()=>installVraag&&!IS_STANDALONE()?`<div class="kaartje installkaart"><b>📲 Zet Coop Winkelapp op je beginscherm</b><div class="sub">Dan open je de app met één tik, net als een gewone app, en werken meldingen.</div><div class="knoppen" style="justify-content:flex-start;padding:0;margin-top:8px"><button class="knop klein" data-a="installeer">Op beginscherm zetten</button></div></div>`:'';
 async function installeer(){if(!installVraag)return;installVraag.prompt();try{await installVraag.userChoice}catch(e){}installVraag=null;render()}
 /* trillen bij afvinken (alleen Android, keuze in App-instellingen) */
 const kanTrillen=()=>IS_ANDROID&&typeof navigator.vibrate==='function';
@@ -156,9 +156,9 @@ document.addEventListener('click',async e=>{
     catch(e){b.disabled=false;document.getElementById('fout').textContent=foutTekst(e)}return}
   case'codenieuw':{if(!WINKEL||!kanBeheren())return;if(wkInfo?.code&&afwStap!=='codenieuw'){afwStap='codenieuw';render();return}afwStap=null;
     try{await db.rpc('maak_koppelcode',{w:WINKEL.id,r:'winkel'});log('Nieuwe koppelcode gemaakt');await laadWinkelInfo()}catch(e){toast(foutTekst(e))}return}
-  case'codedeel':if(wkInfo?.code)deelTekst(codeDeelTekst(wkInfo.code.code),'Brood Opzet koppelen');return;
+  case'codedeel':if(wkInfo?.code)deelTekst(codeDeelTekst(wkInfo.code.code),'Coop Winkelapp koppelen');return;
   case'blcode':{if(!isEigenaar())return;try{const c=await db.rpc('maak_koppelcode',{w:WINKEL.id,r:'bedrijfsleider'});wkInfo={...(wkInfo||{}),blCode:c};render()}catch(e){toast(foutTekst(e))}return}
-  case'bldeel':if(wkInfo?.blCode)deelTekst(`Je bent bedrijfsleider van ${winkelNaam()} in Brood Opzet.\n1. Open ${appUrl()} en zet de app op je beginscherm.\n2. Open de app en vul de koppelcode in: ${codeTekst(wkInfo.blCode)}\nDe code is 24 uur geldig.`,'Brood Opzet');return;
+  case'bldeel':if(wkInfo?.blCode)deelTekst(`Je bent bedrijfsleider van ${winkelNaam()} in Coop Winkelapp.\n1. Open ${appUrl()} en zet de app op je beginscherm.\n2. Open de app en vul de koppelcode in: ${codeTekst(wkInfo.blCode)}\nDe code is 24 uur geldig.`,'Brood Opzet');return;
   case'toestelweg':{if(!WINKEL||!kanBeheren())return;if(afwStap!=='toestelweg:'+v){afwStap='toestelweg:'+v;render();return}afwStap=null;
     try{await db.rpc('verwijder_toestel',{w:WINKEL.id,lid:+v});log('Toestel losgekoppeld');await laadWinkelInfo()}catch(e){toast(foutTekst(e))}return}
   case'ovweek':ovWeek=v==='0'?plusDagen(maandag(iso()),-7):plusDagen(ovWeek,+v);ovData=null;render();return;
@@ -232,7 +232,7 @@ document.addEventListener('click',async e=>{
   case'uitnodigingmaak':{if(!isAanbieder())return;b.disabled=true;
     try{const c=await db.rpc('maak_uitnodiging',{pakket:bewerk.pakket,proef_pakket:bewerk.proef||'',proef_dagen:bewerk.proef?bewerk.dagen:0,notitie:document.getElementById('uNotitie').value.trim()});aanb=null;laadAanbieder(true);toonUitnLink(c)}
     catch(e){b.disabled=false;document.getElementById('fout').textContent=foutTekst(e)}return}
-  case'uitnodigingdeel':deelTekst(uitnTekst(v),'Uitnodiging Brood Opzet');return;
+  case'uitnodigingdeel':deelTekst(uitnTekst(v),'Uitnodiging Coop Winkelapp');return;
   case'uitnodigingverw':{if(!isAanbieder())return;if(afwStap!=='uitn:'+v){afwStap='uitn:'+v;render();return}afwStap=null;try{await db.rpc('verwijder_uitnodiging',{c:v});await laadAanbieder()}catch(e){toast(foutTekst(e))}return}
   case'ondweg':{if(!isAanbieder())return;const o=(aanb?.ondernemers||[]).find(x=>x.id===v);if(!o||o.id===WINKEL?.ondernemer)return;
     toonSheet(`<div class="pkop"><button data-a="sluit">Annuleren</button><b>Ondernemer verwijderen</b><span style="width:70px"></span></div><div class="pinhoud">
@@ -245,7 +245,9 @@ document.addEventListener('click',async e=>{
     try{await db.rpc('verwijder_ondernemer',{o:v,bevestig:n});log(`Ondernemer ${o.naam} verwijderd`);sluit();await laadAanbieder();toast(`${o.naam} is verwijderd`)}
     catch(e){b.disabled=false;b.textContent='Definitief verwijderen';document.getElementById('fout').textContent=foutTekst(e)}return}
   case'aanbwinkel':openAanbWinkel(v);return;
-  case'aanbpakket':bewerk.pakket=v;bewerk.extra=bewerk.extra.filter(f=>!PAKKETTEN[v].includes(f));toonAanbWinkel();return;
+  case'pkzet':{if(!isAanbieder())return;const[p,fn]=v.split(':'),d=JSON.parse(JSON.stringify(pkDef())),l=d.p[p]||[];d.p[p]=l.includes(fn)?l.filter(x=>x!==fn):[...l,fn];pkZet(d);return} /* 11.08 */
+  case'pkbuiten':{if(!isAanbieder())return;const d=JSON.parse(JSON.stringify(pkDef())),b=d.buiten||[];d.buiten=b.includes(v)?b.filter(x=>x!==v):[...b,v];pkZet(d);return}
+  case'aanbpakket':bewerk.pakket=v;bewerk.extra=bewerk.extra.filter(f=>!(pkDef().p[v]||[]).includes(f));toonAanbWinkel();return;
   case'aanbextra':bewerk.extra=bewerk.extra.includes(v)?bewerk.extra.filter(f=>f!==v):[...bewerk.extra,v];toonAanbWinkel();return;
   case'aanbproef':bewerk.proef=v;b.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('aan',c===b));document.getElementById('aanbProefTot').style.display=v?'':'none';return;
   case'aanbopslaan':{if(!isAanbieder())return;const w=aanbWinkel(bewerk.id);b.disabled=true;
@@ -336,7 +338,7 @@ document.addEventListener('click',async e=>{
   case'fav':{const f=[...(prof().fav||[])],i=f.indexOf(v);if(i>=0)f.splice(i,1);else f.push(v);zetProf('fav',f);return}
   case'meergroep':{const o={...(prof().meerOpen||{})};o[v]=!o[v];zetProf('meerOpen',o);return}
   case'bel':openBel();return;
-  case'belga':{const g=b.dataset.g;sluit();if(g==='sub'){tab='meer';sub=v;render();m.scrollTop=0}else if(g==='levnu'){tab='lijst';datum=iso();render();openLevering()}else if(g==='nieuwsnu'){toonNieuws()}else if(g==='vubon'){vuUi.open=v;vuUi.ed=vuUi.tel=null;tab='meer';sub='vuretour';render();m.scrollTop=0}return}
+  case'belga':{const g=b.dataset.g;sluit();deelNaar(g==='levnu'?'afsluiten':g==='vubon'?'vuretour':v);if(g==='sub'){tab='meer';sub=v;render();m.scrollTop=0}else if(g==='levnu'){tab='lijst';datum=iso();render();openLevering()}else if(g==='nieuwsnu'){toonNieuws()}else if(g==='vubon'){vuUi.open=v;vuUi.ed=vuUi.tel=null;tab='meer';sub='vuretour';render();m.scrollTop=0}return}
   case'matmeld':{const los=S.materiaal.los[v],x=los||(S.materiaal.meld[v]=S.materiaal.meld[v]||{});x.staat=b.dataset.n;x.wie=ik().naam;x.t=Date.now();delete x.besteld;
     log(`Materiaal ${matNaam(v)}: ${b.dataset.n==='op'?'op!':'bijna op'}`);chatAuto(`📦 ${matNaam(v)} ${b.dataset.n==='op'?'is op':'is bijna op'} – gemeld door ${ik().naam}`);bewaar();render();bevestig(`✓ Gemeld: ${matNaam(v)} ${b.dataset.n==='op'?'is op':'bijna op'}`);setTimeout(()=>stuurPush({}),800);return}
   case'matbesteld':{if(!isAdmin())return;const x=S.materiaal.los[v]||S.materiaal.meld[v];if(!x)return;x.staat='besteld';x.besteld={wie:ik().naam,t:Date.now()};log(`Materiaal ${matNaam(v)} besteld`);bewaar();render();return}

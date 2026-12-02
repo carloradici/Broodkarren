@@ -29,7 +29,9 @@ addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f|
   else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
 const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','programmas','plu','nieuw','export']);
-function delen(){if(!ik())return[];const d=[];if(isAdmin()||mag('besteladvies'))d.push('bestellen');d.push('brood');if(isAdmin())d.push('kantoor','instellingen');if(mag('rvm'))d.push('statiegeld');return d}
+function delen(){if(!ik())return[];const d=[];if((isAdmin()||mag('besteladvies'))&&heeft('bestellen'))d.push('bestellen');d.push('brood');if(isAdmin())d.push('kantoor','instellingen');if(mag('rvm')&&heeft('statiegeld'))d.push('statiegeld');return d}
+/* 11.08: melding of push opent het deel waar het scherm bij hoort (op de keuzepagina of in Bestellen bleef hij anders staan) */
+function deelNaar(v){if(deelKies()&&deel!=='bestellen')return;const d=delen(),o=(L.deel||{})[ik()?.id];deel=(KANTOOR.has(v)||['tebetalen','vuretour','vtretour','dragers'].includes(v))&&d.includes('kantoor')?'kantoor':ALGEMEEN.has(v)&&o&&o!=='bestellen'&&d.includes(o)?o:'brood'}
 function deelKies(){const g=ik();if(!g)return null;if(deelVan!==g.id){deelVan=g.id;deel=null}const d=delen();if(deelUrl&&d.includes(deelUrl)){deel=deelUrl;deelUrl=null;history.replaceState(null,'',location.pathname);tab='home';sub=null}
   if(deel==='')return null;if(deel&&d.includes(deel))return deel;if(d.length===1)return deel=d[0];
   const o=(L.deel||{})[g.id];return o&&d.includes(o)?deel=o:null}

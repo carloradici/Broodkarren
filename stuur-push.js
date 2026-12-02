@@ -47,10 +47,13 @@ Deno.serve(async (req) => {
     }
 
     // 10.0: elke winkel apart (alleen winkels met pushmeldingen in hun pakket)
-    const PAKKET = { basis: [], plus: ["scan", "push", "rapport"], compleet: ["scan", "push", "rapport", "advies", "euro", "cadeau", "deeg"] };
+    const OUD = { basis: [], plus: ["scan", "push", "rapport"], compleet: ["scan", "push", "rapport", "advies", "euro", "cadeau", "deeg"] };
+    let PAKKET = OUD; try { const pd = await sb.from("pakket_def").select("data").eq("id", 1).maybeSingle(); if (pd.data?.data?.p) PAKKET = pd.data.data.p; } catch (_) { /* 11.08: pakketten uit pakket_def */ }
+    const inPakket = (x) => Object.values(PAKKET).some((l) => Array.isArray(l) && l.includes(x));
     const vandaagNL = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date());
     const functies = (w) => {
       const f = new Set([...(PAKKET[w.pakket] || []), ...(w.extra || [])]);
+      if (!inPakket("push")) f.add("push");
       if (w.proef_pakket && w.proef_tot && w.proef_tot >= vandaagNL) for (const x of PAKKET[w.proef_pakket] || []) f.add(x);
       return f;
     };
@@ -293,7 +296,7 @@ Deno.serve(async (req) => {
             // 10.125: storing (live_faults) en offline (geen heartbeat > 30 min): één keer melden, en melden als het weer goed is
             const ms = (t, x) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-" + x, url: "./#rvm", aan: "rvm", soort: "rvm-storing" });
             const fk = Object.keys(L).find((x) => /_live_faults$/.test(x)), code = fk ? String(L[fk]?.[0]?.value ?? "").trim().slice(0, 40) : null;
-            if (code) { if (!verstuurd["rvmf:" + code]) { const C = (haal("rvlog") || {}).c?.[code.toUpperCase()] || {}; berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: `⚠️ Storing ${code}${C.t ? " – " + C.t : ""}${C.w ? " · Wat te doen: " + C.w : " – kijk bij de automaat"} · tik voor foto van het scherm`.slice(0, 230), tag: "rvm-storing", url: "./#rvmeld:" + encodeURIComponent(code), aan: "rvm", soort: "rvm-storing" }); nieuw.push("rvmf:" + code); } }
+            if (code) { if (!verstuurd["rvmf:" + code]) { const C = (haal("rvlog") || {}).c?.[code.toUpperCase()] || {}; berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: `⚠️ Storing ${code}${/^IS/i.test(code) ? " (scanner)" : /^IW/i.test(code) ? " (weging)" : /^I/i.test(code) ? " (inworp)" : /^P/i.test(code) ? " (pers)" : ""}${C.t ? " – " + C.t : ""}${C.w ? " · Wat te doen: " + C.w : " – kijk bij de automaat"} · tik voor foto van het scherm`.slice(0, 230), tag: "rvm-storing", url: "./#rvmeld:" + encodeURIComponent(code), aan: "rvm", soort: "rvm-storing" }); nieuw.push("rvmf:" + code); } }
             else if (code !== null) { const oud = Object.keys(verstuurd).filter((x) => x.startsWith("rvmf:")); if (oud.length) { for (const x of oud) delete verstuurd[x]; ms(`✅ Storing ${oud.map((x) => x.slice(5)).join(", ")} opgelost`, "storing"); nieuw.push("rvm-ok"); } }
             const hk = Object.keys(L).find((x) => /_live_heartbeat$/.test(x)), hb = hk ? Number(L[hk]?.[0]?.value) || Number(L[hk]?.[0]?.ts) : 0;
             if (hb) { const weg = Date.now() - hb > 30 * 6e4;

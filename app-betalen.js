@@ -79,7 +79,7 @@ function tbPlanHtml(){const o=tbOpen(),vd=iso(),w1=plusDagen(maandag(vd),7),w2=p
    <div class="kaartje"><h3>Pushmeldingen</h3><label class="schakel" style="margin:6px 0 0;color:var(--tekst);font-weight:400">Meldingen over vervaldatums<input type="checkbox" id="tbPushAan" ${inst.push!==false?'checked':''}></label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:10px">Melding <select class="veld" id="tbPushVoor" style="width:90px">${[1,2,3,5,7].map(n=>`<option value="${n}" ${(+inst.voor||3)===n?'selected':''}>${n}</option>`).join('')}</select> ${(+inst.voor||3)===1?'dag':'dagen'} voor de vervaldatum</div>
     <div class="sub" style="margin-top:8px">Plus een melding op de vervaldag zelf en elke maandag om 8:00 wat er die week betaald moet worden. Alleen naar jouw toestel (zet pushmeldingen aan onder Beheer → Pushmeldingen).</div></div>
-   <div class="kaartje"><h3>📲 Facturen delen vanuit Mail</h3><div class="sub">Met de iPhone-opdracht “Naar Brood Opzet” deel je een factuur uit Mail, Bestanden of Foto's direct naar de app, zonder op te slaan.</div>
+   <div class="kaartje"><h3>📲 Facturen delen vanuit Mail</h3><div class="sub">Met de iPhone-opdracht “Naar Coop Winkelapp” deel je een factuur uit Mail, Bestanden of Foto's direct naar de app, zonder op te slaan.</div>
     <div class="knoppen" style="justify-content:flex-start;padding:10px 0 0"><button class="knop klein" data-tb="opdracht">${S.betalen?.inst?.code?'Opdracht bekijken':'Opdracht instellen'}</button></div></div>`}
 function tbKiesBestand(cb){const i=document.createElement('input');i.type='file';i.accept='image/*,application/pdf,.pdf';i.onchange=()=>{if(i.files[0])cb(i.files[0])};i.click()}
 const tbIsPdf=f=>/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||'');
@@ -146,14 +146,14 @@ function tbNieuweCode(){const a=new Uint8Array(18);crypto.getRandomValues(a);ret
 function tbDataFile(d,naam){const m=/^data:([^;]+);base64,(.*)$/.exec(d);if(!m)throw new Error('geen bestand');const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const ext=/pdf/.test(m[1])?'.pdf':/png/.test(m[1])?'.png':/heic/.test(m[1])?'.heic':'.jpg';return new File([u],naam+ext,{type:m[1]})}
 function tbInboxHtml(){const l=tbInLijst();if(!l.length)return'';const tijd=id=>{const t=parseInt(id.slice(0,-4),36);return isFinite(t)&&t>1e12?`${datumTekst(iso(new Date(t)))} ${tijdTekst(t)}`:''};
-  return`<div class="kaartje tbinbox"><h3>📥 Nieuwe facturen (${l.length})</h3><div class="sub">Gedeeld met de opdracht “Naar Brood Opzet”. Tik op Verwerken: de app leest de factuur uit.</div>
+  return`<div class="kaartje tbinbox"><h3>📥 Nieuwe facturen (${l.length})</h3><div class="sub">Gedeeld met de opdracht “Naar Coop Winkelapp”. Tik op Verwerken: de app leest de factuur uit.</div>
    ${l.map(([id,d])=>`<div class="rij inv" style="flex-wrap:wrap;padding-left:0;padding-right:0"><div class="groei"><div class="naam" style="font-size:16px">${/pdf/.test(d.slice(0,30))?'📄 PDF':'🖼 Foto'}</div><div class="sub">ontvangen ${esc(tijd(id))}</div></div>
     <div class="knoppen" style="padding:0;gap:6px;flex-wrap:wrap"><button class="knop klein" data-tb="inverwerk" data-v="${esc(id)}">Verwerken</button>${/pdf/.test(d.slice(0,30))?'':`<button class="knop rand klein" data-tb="inzien" data-v="${esc(id)}">Bekijken</button>`}<button class="knop rand klein" data-tb="inweg" data-v="${esc(id)}">${tbStap==='inweg:'+id?'Zeker?':'Weggooien'}</button></div></div>`).join('')}</div>`}
 function tbOpdrachtSheet(){const c=S.betalen?.inst?.code||'',kb=(k,t)=>`<button class="knop rand klein" data-tb="kopieer" data-k="${k}">📋 ${t}</button>`;
-  toonSheet(`<div class="pkop"><span style="width:70px"></span><b>Opdracht “Naar Brood Opzet”</b><button data-a="sluit" style="font-weight:700">Klaar</button></div><div class="pinhoud tbopdracht">
-   <p>Eén keer instellen in de app <b>Opdrachten</b> op je iPhone. Daarna: bijlage in Mail → <b>Deel</b> → <b>Naar Brood Opzet</b>.</p>
+  toonSheet(`<div class="pkop"><span style="width:70px"></span><b>Opdracht “Naar Coop Winkelapp”</b><button data-a="sluit" style="font-weight:700">Klaar</button></div><div class="pinhoud tbopdracht">
+   <p>Eén keer instellen in de app <b>Opdrachten</b> op je iPhone. Daarna: bijlage in Mail → <b>Deel</b> → <b>Naar Coop Winkelapp</b>.</p>
    <ol>
-    <li>Open <b>Opdrachten</b>, tik op <b>＋</b> en noem de opdracht <b>Naar Brood Opzet</b>.</li>
+    <li>Open <b>Opdrachten</b>, tik op <b>＋</b> en noem de opdracht <b>Naar Coop Winkelapp</b>.</li>
     <li>Tik op <b>ⓘ</b> onderaan en zet <b>Toon in deelpaneel</b> aan. Bovenaan staat dan: <i>Ontvang Afbeeldingen en 3 andere uit Deelpaneel</i>. Goed zo.</li>
     <li>Zoek de actie <b>Herhaal met elk</b> en zet hem eronder (onderdeel in <b>Invoer opdracht</b>).</li>
     <li>Zoek <b>Haal inhoud van URL op</b> en sleep hem tussen <b>Herhaal met elk</b> en <b>Stop herhalen</b>.
@@ -163,7 +163,7 @@ function tbOpdrachtSheet(){const c=S.betalen?.inst?.code||'',kb=(k,t)=>`<button 
       <li>Nog een keer <b>Voeg nieuwe koptekst toe</b>: sleutel <code>apikey</code>, tekst ${kb('key','Kopieer sleutel')}</li>
       <li><b>Vraag om hoofdtekst</b>: tik op <b>JSON</b> en kies <b>Bestand</b>. Tik op het vak bij <b>Bestand</b> → <b>Selecteer variabele</b> → <b>Herhaalonderdeel</b>.</li></ul></li>
     <li>Zoek <b>Toon melding</b> en zet hem <b>direct onder</b> Haal inhoud van URL op (nog vóór Stop herhalen). Wis de tekst en tik op het blauwe blokje <b>Inhoud van URL</b>. Je krijgt dan “✓ Ontvangen!” of de reden als het niet lukt.</li>
-    <li>Mooier maken: tik bovenaan op de naam → <b>Kies pictogram</b> → kleur <b>oranje</b>. Wil je de opdracht ook op je beginscherm met het Brood Opzet-logo: bewaar eerst het logo ${'<button class="knop rand klein" data-tb="logo">🖼 Logo bewaren</button>'} (kies <i>Bewaar afbeelding</i>), daarna naam → <b>Zet op beginscherm</b> → tik op het icoon → <b>Kies foto</b>.</li>
+    <li>Mooier maken: tik bovenaan op de naam → <b>Kies pictogram</b> → kleur <b>oranje</b>. Wil je de opdracht ook op je beginscherm met het Coop Winkelapp-logo: bewaar eerst het logo ${'<button class="knop rand klein" data-tb="logo">🖼 Logo bewaren</button>'} (kies <i>Bewaar afbeelding</i>), daarna naam → <b>Zet op beginscherm</b> → tik op het icoon → <b>Kies foto</b>.</li>
    </ol>
    <div class="knoppen" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><button class="knop klein" data-tb="intest">Verbinding testen</button><button class="knop rand klein rood" data-tb="nieuwecode">Nieuwe code maken</button></div>
    <p class="hulp">Je code: <code>${esc(c)}</code>. Houd hem geheim: met deze code kan iemand een factuur naar je app sturen (niet lezen). De namen van de acties kunnen per iOS-versie iets verschillen.</p></div>`)}
