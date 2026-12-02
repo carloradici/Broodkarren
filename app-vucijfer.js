@@ -46,10 +46,16 @@ function vcKlas(x) { const e = vcEigen(x); if (e !== null) return [e, 0.995, x];
 function vcVak(c, b, ah) { const [x0, y0, x1, y1] = b, R = vcInkt(c, x0, y0 - ah, x1 - x0, y1 - y0 + 2 * ah); if (!R) return null;
   let { l, st } = vcCc(R.m, R.w, R.h), exp = y1 - R.y - ah * 0.6; const yy = st.slice(1).filter(s => s.a < ah * ah * 0.08 && s.h < ah * 0.35).map(s => s.y + s.h / 2), kd = yy.filter(y => Math.abs(y - exp) < ah * 0.7);
   const base = R.y + (yy.length >= 4 && kd.length ? kd.reduce((b0, y) => yy.filter(z => Math.abs(z - y) < ah * 0.15).length > yy.filter(z => Math.abs(z - b0) < ah * 0.15).length ? y : b0, kd[0]) : exp);
-  const Q = vcInkt(c, x0, base - ah * 2.3, x1 - x0, ah * 2.8); if (!Q) return null; let m = Q.m; const w = Q.w, h = Q.h;
-  ({ l, st } = vcCc(m, w, h)); for (let i = 0; i < w * h; i++) { const s = st[l[i]]; if (s && s.a < ah * ah * 0.06 && s.h < ah * 0.35) m[i] = 0; }
+  return vcBoxLees(c, x0, base - ah * 2.3, x1 - x0, ah * 2.8, ah, (s, Q) => Math.abs(Q.y + s.y + s.h - base - ah * -0.3) <= ah * 0.8); }
+/* stuk van de scan lezen: inkt, stipjes en lange lijnen weg, cijfers groeperen, knippen en lezen; ok = extra eis per stukje */
+function vcBoxLees(c, X, Y, Wd, Hd, ah, ok) { const Q = vcInkt(c, X, Y, Wd, Hd); if (!Q) return null; let m = Q.m, l, st; const w = Q.w, h = Q.h;
+  const L = ah * 2.5; /* rasterlijnen: lange horizontale/verticale stukken inkt weg (alleen de lijn, niet het cijfer dat hem raakt) */
+  for (let y = 0; y < h; y++) for (let x = 0; x < w;) { if (!m[y * w + x]) { x++; continue; } let e = x; while (e < w && m[y * w + e]) e++; if (e - x > L) for (let k = x; k < e; k++) m[y * w + k] = 2; x = e; }
+  for (let x = 0; x < w; x++) for (let y = 0; y < h;) { if (!m[y * w + x]) { y++; continue; } let e = y; while (e < h && m[e * w + x]) e++; if (e - y > L) for (let k = y; k < e; k++) m[k * w + x] = 2; y = e; }
+  for (let i = 0; i < w * h; i++) if (m[i] === 2) m[i] = 0;
+  ({ l, st } = vcCc(m, w, h)); for (let i = 0; i < w * h; i++) { const s = st[l[i]]; if (s && s.a < ah * ah * 0.06 && s.h < ah * 0.35) m[i] = 0; } /* stipjes */
   m = vcMorf(vcMorf(m, w, h, 2, true), w, h, 2, false); m = vcMorf(m, w, h, 1, true); ({ l, st } = vcCc(m, w, h));
-  const cs = st.map((s, i) => s && { ...s, i }).filter(s => s && s.h >= ah * 0.5 && s.a >= ah * ah * 0.08 && Math.abs(Q.y + s.y + s.h - base - ah * -0.3) <= ah * 0.8).sort((a, b) => a.x - b.x), gr = [];
+  const cs = st.map((s, i) => s && { ...s, i }).filter(s => s && s.h >= ah * 0.5 && s.a >= ah * ah * 0.08 && ok(s, Q)).sort((a, b) => a.x - b.x), gr = [];
   for (const s of cs) { const g = gr[gr.length - 1]; if (g && s.x < g.x1 - 2) { g.x1 = Math.max(g.x1, s.x + s.w); g.i.push(s.i); } else gr.push({ x0: s.x, x1: s.x + s.w, i: [s.i] }); }
   if (!gr.length) return { s: '', c: 1, d: [] }; const uit = [];
   for (const g of gr) { const set = new Set(g.i); let gx0 = w, gx1 = 0, gy0 = h, gy1 = 0; for (let i = 0; i < w * h; i++) if (set.has(l[i])) { const x = i % w, y = (i / w) | 0; gx0 = Math.min(gx0, x); gx1 = Math.max(gx1, x); gy0 = Math.min(gy0, y); gy1 = Math.max(gy1, y); }
@@ -89,3 +95,15 @@ function vcLeer(lz, n) { if (!isObj(lz)) return; let goed = 0, tot = 0; const nw
   if (!tot) return; VU.lst = (Array.isArray(VU.lst) ? VU.lst : []).concat([[goed, tot]]).slice(-20);
   if (nw.length && goed / tot >= 0.5) { /* alleen leren als de bon goed uitgelijnd was, anders leert hij verkeerde plaatjes */ S.vulr = { e: ((isObj(S.vulr) && Array.isArray(S.vulr.e)) ? S.vulr.e : []).concat(nw).slice(-800) }; } }
 const vcScore = () => { const l = Array.isArray(VU.lst) ? VU.lst : [], g = l.reduce((t, x) => t + x[0], 0), t = l.reduce((s, x) => s + x[1], 0); return t ? `🔢 Cijferlezer: laatste ${l.length} ${l.length === 1 ? 'bon' : 'bonnen'} ${Math.round(g / t * 100)}% van de vakjes goed gelezen` : ''; };
+/* 11.04: Van Tol-bon: alleen de drie containeraantallen bovenin (Aantal volle / lege / Totaal aantal cont) lezen. Klopt volle + lege = totaal, dan zeker. */
+async function vcVanTol(c) { await vcModel(); if (!rbOcr) rbOcr = await tessKlaar(); const W = c.width, H = c.height;
+  await rbOcr.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' });
+  const g = vuStuk(c, 0, 0, W, Math.round(H * 0.3), 1), d = (await rbOcr.recognize(g, {}, { blocks: true })).data; g.width = g.height = 0; await rbOcr.setParameters({ tessedit_pageseg_mode: '6' });
+  const ws = (d.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words))).map(x => ({ t: x.text.trim(), b: x.bbox })).filter(x => x.b.x0 > W * 0.35 && x.b.x0 < W * 0.75);
+  /* rijen: 'Aantal' (volle), 'Aantal' (lege), 'Totaal'; per rij het meest linkse woord */
+  const rij = []; ws.filter(x => /^(aantal|totaal)$/i.test(x.t)).sort((a, b) => a.b.y0 - b.b.y0).forEach(x => { const r = rij[rij.length - 1]; if (r && Math.abs(r.b.y0 - x.b.y0) < (x.b.y1 - x.b.y0)) { if (x.b.x0 < r.b.x0) rij[rij.length - 1] = x; } else rij.push(x); });
+  const R = rij.slice(-3); if (R.length !== 3 || !/^totaal$/i.test(R[2].t)) return null;
+  const dub = R.map(r => { const c2 = ws.find(x => /^cont/i.test(x.t) && Math.abs(x.b.y0 - r.b.y0) < r.b.y1 - r.b.y0); return c2 ? c2.b.x1 - r.b.x0 : null; }).filter(x => x !== null), off = dub.length ? Math.max(...dub) : W * 0.155;
+  const v = R.map(r => { const ah = r.b.y1 - r.b.y0, x0 = r.b.x0 + off + ah * 0.5; return vcBoxLees(c, x0, r.b.y0 - ah * 0.9, W * 0.1, ah * 2.6, ah, () => true); });
+  if (!v[2] && !(v[0] && v[1])) return null; const n = v.map(x => x && x.s ? +x.s : null), som = n[0] !== null && n[1] !== null ? n[0] + n[1] : null, t = n[2] !== null ? n[2] : som;
+  if (t === null) return null; return { t, vol: n[0], leeg: n[1], c: som !== null && som === n[2] ? 0.99 : Math.min(...v.filter(Boolean).map(x => x.c), 0.9), d: (v[2] || {}).d || [] }; }

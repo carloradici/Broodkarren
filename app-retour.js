@@ -211,6 +211,7 @@ function rbForm(v) {
   /* 2.13: zodra je een vakje invult, zie je of het klopt met de weekstaat (pas ná het invullen, zodat je het getal van Van Tol niet overneemt) */
   const toon = i => { const k = i.dataset.rf, n = rbSom(i.value), f = (rbRet().bonnen || {})[rbKey(rb$('#rbNr').value)], vt = f && rbVt(f)[k] || 0; rb$(`[data-ris="${k}"]`).innerHTML = (/[\s,;.+]/.test(i.value.trim()) ? '= ' + n : '') + (f && k !== 'bb' && i.value.trim() !== '' ? (n === vt ? '<em class="rbgoed">✓</em>' : `<em class="rood">Van Tol: ${vt}</em>`) : '') + (n && RB_P[k] && rbGeld() ? `<small>${rbEuro(n * rbP(k, b.datum))}</small>` : ''); rb$('#rbTotS').textContent = rbEuro([...v.querySelectorAll('[data-rf]')].reduce((t, x) => t + rbSom(x.value) * (rbP(x.dataset.rf, b.datum) || 0), 0)); };
   v.querySelectorAll('[data-rf]').forEach(i => { toon(i); i.oninput = () => toon(i); });
+  { const z = e.lzk, i = rb$('[data-rf="k"]'); if (z && i) { i.classList.add('vcz'); i.insertAdjacentHTML('afterend', `<small class="vctx">gelezen: volle ${z.vol} + lege ${z.leeg}</small>`); i.addEventListener('input', () => { i.classList.remove('vcz', 'vct'); i.parentElement.querySelector('.vctx')?.remove(); }, { once: true }); } } /* 11.04: containers gelezen door de cijferlezer */
   const nrW = () => { const x = rbKey(rb$('#rbNr').value); rb$('#rbNrW').textContent = x.length >= 6 && !rbNrOk(x) ? `⚠ Bonnummer lijkt niet te kloppen: ${x.length} cijfers. Een bonnummer heeft er 9 en begint met 20.` : ''; v.querySelectorAll('[data-rf]').forEach(toon); };
   nrW(); rb$('#rbNr').oninput = nrW;
   if (rb$('#rbVsB')) rb$('#rbVsB').onclick = () => { rbUi.rbEdit = null; renderRetour(); rbVoorstelSheet(); };
@@ -263,8 +264,8 @@ async function rbUpload(files) {
     rbRijBewaar(); rbVg(); };
   try { for (const d of bron) {
     if (d.numPages) for (let i = 1; i <= d.numPages; i++) { const pg = await d.getPage(i), tx = (await pg.getTextContent()).items.map(x => x.str).join(' '), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 2400 / vp0.width }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const r = await rbLees(c, tx); c.width = c.height = 0; pg.cleanup(); klaar(r); }
-    else { const bm = await createImageBitmap(d), sc = Math.min(1, 2400 / bm.width), c = document.createElement('canvas'); c.width = bm.width * sc; c.height = bm.height * sc; c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close(); const r = await rbLees(c, ''); c.width = c.height = 0; klaar(r); }
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const r = await rbLees(c, tx); await rbCont(r, c); c.width = c.height = 0; pg.cleanup(); klaar(r); }
+    else { const bm = await createImageBitmap(d), sc = Math.min(1, 2400 / bm.width), c = document.createElement('canvas'); c.width = bm.width * sc; c.height = bm.height * sc; c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close(); const r = await rbLees(c, ''); await rbCont(r, c); c.width = c.height = 0; klaar(r); }
   } } catch (e) { toast('Inlezen gestopt: ' + e.message, 6000); }
   rbBezig = null; if (B.al) { rbBewaar(); rbWolkSync(); } rbRijBewaar();
   toast(`Klaar: ${rbRij.length} ${rbRij.length === 1 ? 'bon' : 'bonnen'} om te controleren${B.al ? ` · ${B.al} al gecontroleerd` : ''}${B.weg ? ` · ${B.weg} leeg` : ''}`, 5000);
@@ -274,6 +275,8 @@ async function rbUpload(files) {
 // 2.12: Bag-ID's opschonen. Eén sticker wordt vaak gelezen; een leesfout (≤2 cijfers anders, niet in de laatste 2, of maar 1× gelezen naast een vaker gelezen nummer) is dezelfde sticker
 function rbBags(l) { const n = {}; l.forEach(x => n[x] = (n[x] || 0) + 1);
   return Object.keys(n).sort((a, b) => n[b] - n[a]).reduce((a, x) => a.some(y => { const d = [...y].map((c, i) => c !== x[i] ? i : -1).filter(i => i >= 0); return !d.length || (d.length <= 2 && (d.every(i => i < 6) || (n[x] === 1 && n[y] > 1))); }) ? a : a.concat(x), []); }
+/* 11.04: containeraantallen bovenin de bon laten lezen door de cijferlezer (app-vucijfer.js), alleen als het veld nog leeg is */
+async function rbCont(r, c) { if (r.leeg || r.b.k) return; try { const k = await vcVanTol(c); if (k && k.c >= 0.98 && k.t > 0 && k.t < 100) { r.b.k = k.t; r.b._k = String(k.t); r.lzk = k; } } catch (e) { } }
 async function rbLees(c, tx) {
   const kl = document.createElement('canvas'), fz = Math.min(1, 1400 / c.width); kl.width = c.width * fz; kl.height = c.height * fz; kl.getContext('2d').drawImage(c, 0, 0, kl.width, kl.height);
   const r = { img: kl.toDataURL('image/jpeg', 0.6), b: {} }; { const d = kl.getContext('2d').getImageData(0, 0, kl.width, kl.height).data; let z = 0; for (let p = 0; p < d.length; p += 16) if (d[p] + d[p + 1] + d[p + 2] < 300) z++; r.inkt = z / (d.length / 16); } kl.width = kl.height = 0;
