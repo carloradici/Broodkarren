@@ -133,10 +133,11 @@ function eigenSnel(code, od) {
     write('eigen_artikelen', [{ id, data: { naam, nr, ean, od: o, groep: 'Niet in bestelboek', perHE: false, he: 1, ehNaam: 'HE', lev: isKw(o) ? 'vantol' : 'versunie', prijs: '', foto: '', volgen: true, sinds: C.today() }, door: mijnNaam() }]);
     log('eigen', 'Artikel toegevoegd via scan: ' + naam); ov.remove(); rebuild(); const a = vindCode(code); toast('✓ Toegevoegd: ' + naam); if (a) naarArtikel(a); else render(true); };
 }
-function naarArtikel(a) {
+function naarArtikel(a, scan) {
   const od = onderdeelVan(a); if (!mag('o_' + od)) return toast('Dit artikel hoort bij ' + odNaam(od) + ', dat mag je niet zien');
   if (!mag('bestellen') && !mag('afvinken') && mag('tellen')) return telModus(od, [a]);
   const vorig = ui.vanScan ? { m: ui.vanScan.m, fA: ui.vanScan.fA } : ui.tab === od && !ui.q ? { m: ui.modus, fA: ui.fAlles } : null; ga(od); ui.spring = null; ui.vanScan = Object.assign({ key: a.key, m: ui.modus, fA: ui.fAlles }, vorig); ui.q = a.eigen ? (a.artNr || a.naam) : a.nr; ui.modus = 'alles'; if (assStatus(a) !== 'in' || a.uit) ui.fAlles = true; ui.fAdv = false; ui.fOpen = false; ui.fActie = false; render();
+  if (scan && (S.pref || {}).scan1 && mag('bestellen')) { const card = document.querySelector(`.card[data-k="${CSS.escape(a.key)}"]`), inp = card && card.querySelector('[data-in="b"]'), { cur } = besteldag(od), be = cur && S.bestel[a.key + '|' + cur.besteldag]; if (inp && inp.value === '' && !(be && (be.besteld || be.aantal))) { inp.value = '1'; opslaan(card, 'b', '1'); autoBesteld(card); } } /* 11.05: na scannen meteen 1 */
 }
 let scanStop = null;
 async function scanStart(od, opVondst) {
@@ -146,7 +147,7 @@ async function scanStart(od, opVondst) {
   let strm = null; const stop = () => { try { strm && strm.getTracks().forEach(t => t.stop()); } catch (e) { } ov.remove(); scanStop = null; scanHook = null; };
   scanStop = stop;
   geluidKlaar();
-  const gevonden = code => { const a = vindCode(code), m = $('#scM', ov), k = $('.scankader', ov); if (!a) { m.textContent = `❌ Onbekend artikel: ${code}`; m.className = 'fout'; const nw = $('#scNw', ov); if (!opVondst && (mag('bestellen') || mag('afvinken'))) { nw.hidden = false; nw.onclick = () => { stop(); eigenSnel(code, od); }; } k.classList.remove('fout'); void k.offsetWidth; k.classList.add('fout'); klank(false); return false; } { const v = vorigeBestel(a.key, besteldag(onderdeelVan(a)).cur); klank(v && v.weg ? 'let' : true); } stop(); if (opVondst) opVondst(a); else naarArtikel(a); return true; };
+  const gevonden = code => { const a = vindCode(code), m = $('#scM', ov), k = $('.scankader', ov); if (!a) { m.textContent = `❌ Onbekend artikel: ${code}`; m.className = 'fout'; const nw = $('#scNw', ov); if (!opVondst && (mag('bestellen') || mag('afvinken'))) { nw.hidden = false; nw.onclick = () => { stop(); eigenSnel(code, od); }; } k.classList.remove('fout'); void k.offsetWidth; k.classList.add('fout'); klank(false); return false; } { const v = vorigeBestel(a.key, besteldag(onderdeelVan(a)).cur); klank(v && v.weg ? 'let' : true); } stop(); if (opVondst) opVondst(a); else naarArtikel(a, 1); return true; };
   scanHook = c => gevonden(c);
   $('#scX', ov).onclick = stop; $('#scZ', ov).onclick = () => gevonden($('#scI', ov).value.trim()); $('#scI', ov).onkeydown = e => { if (e.key === 'Enter') gevonden(e.target.value.trim()); };
   try { // 1.71: zxing-cpp (WebAssembly) via BarcodeDetector; leest ook lastige barcodes op zakken en flessen. Alleen het kader wordt bekeken.

@@ -334,7 +334,7 @@ function scannerCode(code) {
   }
   if (navigator.vibrate) navigator.vibrate(60);
   document.querySelectorAll('.sheet').forEach(x => x.remove());
-  ui.open = ui.open || new Set(); naarArtikel(a);
+  ui.open = ui.open || new Set(); naarArtikel(a, 1);
 }
 (() => {
   let buf = '', t = 0, el = null, start = null;
