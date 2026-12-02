@@ -265,6 +265,16 @@ Deno.serve(async (req) => {
         }
       }
 
+      // 11.02: nieuwe Versunie-facturen (workflow vu-mail → bucket retour vu/lijst.json), alleen BROOD_WINKEL, naar de beheerder; de app controleert de bonnen bij openen
+      const VW = Deno.env.get("BROOD_WINKEL") || "";
+      if (!body.test && body.soort !== "update" && VW && winkel.id === VW) {
+        try {
+          const { data } = await sb.storage.from("retour").download("vu/lijst.json"), n = data ? (JSON.parse(await data.text()).f || []).length : 0;
+          const ks = Object.keys(verstuurd).filter((k) => k.startsWith("vun:")), oud = ks.length ? Math.max(...ks.map((k) => +k.slice(4))) : -1;
+          if (n > 0 && n !== oud) { if (oud >= 0 && n > oud) berichten.push({ titel: "🧾 Versunie", tekst: `${n - oud} ${n - oud === 1 ? "nieuwe factuur" : "nieuwe facturen"} binnen · tik om de retourbonnen te controleren`, tag: "vu", url: "./#vuretour", aan: "beheer", soort: "vu" }); nieuw.push("vun:" + n); }
+          else if (n > 0 && Date.now() - verstuurd["vun:" + n] > 7 * 864e5) nieuw.push("vun:" + n); // vasthouden: oude sleutels verdwijnen na 14 dagen
+        } catch (_) { /* nog geen lijst */ }
+      }
       // 10.107/10.125: statiegeld-automaat: bak (BiB) 80% en 95% vol, storing en offline, alleen BROOD_WINKEL, alleen lezen bij Popitin (TB_SLEUTEL). Opnieuw na legen (< 50%).
       const TBK = Deno.env.get("TB_SLEUTEL"), VASTW = Deno.env.get("BROOD_WINKEL") || "";
       if (TBK && !body.test && body.soort !== "update" && (!VASTW || winkel.id === VASTW)) {

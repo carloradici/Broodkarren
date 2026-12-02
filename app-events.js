@@ -336,7 +336,7 @@ document.addEventListener('click',async e=>{
   case'fav':{const f=[...(prof().fav||[])],i=f.indexOf(v);if(i>=0)f.splice(i,1);else f.push(v);zetProf('fav',f);return}
   case'meergroep':{const o={...(prof().meerOpen||{})};o[v]=!o[v];zetProf('meerOpen',o);return}
   case'bel':openBel();return;
-  case'belga':{const g=b.dataset.g;sluit();if(g==='sub'){tab='meer';sub=v;render();m.scrollTop=0}else if(g==='levnu'){tab='lijst';datum=iso();render();openLevering()}else if(g==='nieuwsnu'){toonNieuws()}return}
+  case'belga':{const g=b.dataset.g;sluit();if(g==='sub'){tab='meer';sub=v;render();m.scrollTop=0}else if(g==='levnu'){tab='lijst';datum=iso();render();openLevering()}else if(g==='nieuwsnu'){toonNieuws()}else if(g==='vubon'){vuUi.open=v;vuUi.ed=vuUi.tel=null;tab='meer';sub='vuretour';render();m.scrollTop=0}return}
   case'matmeld':{const los=S.materiaal.los[v],x=los||(S.materiaal.meld[v]=S.materiaal.meld[v]||{});x.staat=b.dataset.n;x.wie=ik().naam;x.t=Date.now();delete x.besteld;
     log(`Materiaal ${matNaam(v)}: ${b.dataset.n==='op'?'op!':'bijna op'}`);chatAuto(`📦 ${matNaam(v)} ${b.dataset.n==='op'?'is op':'is bijna op'} – gemeld door ${ik().naam}`);bewaar();render();bevestig(`✓ Gemeld: ${matNaam(v)} ${b.dataset.n==='op'?'is op':'bijna op'}`);setTimeout(()=>stuurPush({}),800);return}
   case'matbesteld':{if(!isAdmin())return;const x=S.materiaal.los[v]||S.materiaal.meld[v];if(!x)return;x.staat='besteld';x.besteld={wie:ik().naam,t:Date.now()};log(`Materiaal ${matNaam(v)} besteld`);bewaar();render();return}

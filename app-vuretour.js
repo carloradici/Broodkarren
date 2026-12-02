@@ -30,6 +30,28 @@ function vuKoppel(P) { const bz = new Set(VU.bonnen.map(b => b.pb).filter(Boolea
 /* weken (maandag) zonder weekfactuur tussen de eerste en de laatste */
 function vuGat() { const ma = d => plusDagen(d, -((new Date(d + 'T12:00').getDay() + 6) % 7)), W = new Set(Object.values(VU.fact).filter(f => f && !f.cr && f.d).map(f => ma(f.d))), l = [...W].sort(), g = [];
   for (let x = l[0]; x && x < l[l.length - 1]; x = plusDagen(x, 7)) if (!W.has(x)) g.push(x); return g; }
+/* 11.02: emballage tellen. VU.tel = [{ d, n }]; eerste telling = startpunt, daarna verwacht = vorige telling + heen − retour op de facturen ná die datum */
+const vuNa = (d0, d1) => { const s = {}; for (const f of Object.values(VU.fact)) for (const [, d, a, n] of (f && f.r) || []) if (d > d0 && (!d1 || d <= d1)) s[a] = (s[a] || 0) + (+n || 0); return s; };
+const vuVerw = (t, d1) => { const s = vuNa(t.d, d1), o = {}; VU_A.forEach(([a]) => { if (a in s || a in t.n) o[a] = (+t.n[a] || 0) + (s[a] || 0); }); return o; };
+function vuTelHtml() { const T = Array.isArray(VU.tel) ? VU.tel : [], tl = T[T.length - 1], lf = Object.values(VU.fact).flatMap(f => ((f && f.r) || []).map(r => r[1])).filter(Boolean).sort().pop();
+  if (!tl) return '<p class="small">Tel per soort wat er in de winkel staat. De eerste telling is het startpunt: wat Versunie daarvóór bracht of ophaalde weet de app niet. Vanaf de volgende telling zie je per soort of het klopt met de facturen.</p>';
+  const vw = vuVerw(tl), vg = T[T.length - 2], pv = vg ? vuVerw(vg, tl.d) : null, ks = pv ? VU_A.filter(([a]) => a in tl.n && a in vg.n) : [];
+  return `<p class="small">Laatste telling ${vuDat(tl.d)}${vg ? '' : ' (startpunt)'}${lf ? ` · facturen t/m ${vuDat(lf)}${lf < rbC.today() ? ': wat daarna kwam of ging telt nog niet mee' : ''}` : ''}</p>
+    ${ks.length ? `<p class="small"><b>Geteld ${vuDat(tl.d)} tegen verwacht</b></p>${ks.map(([a, t]) => { const x = +tl.n[a] || 0, y = pv[a] || 0; return `<div class="rbrij"><span class="rbtx"><b>${esc(t)}</b><small>verwacht ${y} · geteld ${x}</small></span><b class="${x === y ? 'rbgoed' : 'rood'}">${x === y ? '✓' : (x > y ? '+' : '') + (x - y)}</b></div>`; }).join('')}` : ''}
+    <p class="small"><b>Nu verwacht in de winkel</b></p><div class="rbtot">${VU_A.filter(([a]) => a in vw && a in tl.n).map(([a, t]) => `<div><b>${vw[a]}</b><small>${esc(t)}</small></div>`).join('')}</div>`; }
+function vuTelForm(v) { const e = vuUi.tel;
+  v.innerHTML = `<div class="blk form rbf"><h2>🧮 Emballage tellen</h2><p class="small">Tel wat er nu in de winkel staat, vol en leeg. Het liefst aan het eind van de dag, na levering en ophalen. Laat leeg wat je niet telt.</p><div class="f"><label>Datum</label><input id="vtD" type="date" value="${esc(e.d)}"></div>${VU_A.map(([a, t]) => `<div class="f"><label>${esc(t)}</label><input data-vt="${a}" type="text" inputmode="numeric" value="${a in e.n ? +e.n[a] : ''}"></div>`).join('')}</div>
+    <button class="btn" id="vtSla" style="width:100%">Telling opslaan</button><div class="rbknop"><button class="btn sec" id="vtTerug">Annuleren</button></div>`;
+  rb$('#vtTerug').onclick = () => { vuUi.tel = null; renderVu(); };
+  rb$('#vtSla').onclick = () => { const d = rb$('#vtD').value, n = {}; v.querySelectorAll('[data-vt]').forEach(i => { if (i.value.trim() !== '') n[i.dataset.vt] = rbSom(i.value); }); if (!d) return toast('Kies de datum'); if (!Object.keys(n).length) return toast('Vul minstens één soort in');
+    VU.tel = (Array.isArray(VU.tel) ? VU.tel : []).filter(t => t.d !== d).concat([{ d, n }]).sort((a, b) => a.d.localeCompare(b.d)); vuBewaar(); vuUi.tel = null; toast('✓ Telling opgeslagen'); renderVu(); window.scrollTo(0, 0); }; }
+/* 11.02: in de bel (beheerder): bonnen te weinig gecrediteerd (nog niet nagekeken/geclaimd) en gecrediteerd retour zonder bon na 7 dagen */
+function vuBel() { if (!isObj(S.vu) || !delen().includes('bestellen')) return []; vuLaad(); const P = vuPakbon(), l = [], nu = rbC.today(), bz = new Set(VU.bonnen.map(b => b.pb).filter(Boolean)),
+    F = VU.bonnen.map(b => [b, vuSt(b, P)]).filter(([b, s]) => vuFout(s) && s.v > 0.005 && !b.vt && !b.cl), los = Object.values(P).filter(p => !bz.has(p.pb) && !(VU.neg || []).includes(p.pb) && p.d && rbC.diff(p.d, nu) >= 7);
+  F.slice(0, 3).forEach(([b, s]) => l.push({ i: '🧾', t: `Versunie, bon ${b.nr}: ${rbEuro(s.v)} te weinig gecrediteerd`, a: 'vubon', v: b.nr }));
+  if (F.length > 3) l.push({ i: '🧾', t: `Versunie: nog ${F.length - 3} bonnen te weinig gecrediteerd`, a: 'vubon', v: '' });
+  los.slice(0, 2).forEach(p => l.push({ i: '🧾', t: `Versunie, pakbon ${p.pb} (${rbC.fmtDag(p.d)}): retour gecrediteerd, geen bon in de app`, a: 'vubon', v: 'pb:' + p.pb }));
+  if (los.length > 2) l.push({ i: '🧾', t: `Versunie: nog ${los.length - 2} keer retour gecrediteerd zonder bon`, a: 'vubon', v: '' }); return l; }
 /* weekfactuur of creditnota (pdf) uitlezen: alleen de emballageregels (HEEN/RETOUR) met pakbon en datum */
 async function vuLeesPdf(buf) { const pdf = await (await rbPdf()).getDocument({ data: new Uint8Array(buf) }).promise, f = { r: [] }; let pb = '', pd = '';
   for (let i = 1; i <= pdf.numPages; i++) { const pg = await pdf.getPage(i), it = (await pg.getTextContent()).items.filter(x => x.str.trim()).sort((a, b) => b.transform[5] - a.transform[5]), rg = [];
@@ -56,7 +78,7 @@ async function vuHaal(hand) { if (vuHaal.bezig || rbLokaal() || !navigator.onLin
     for (const nr of nrs) { const x = await db.retourUrl(`vu/${nr}.pdf`); if (!x) continue; try { const b = await (await fetch(x)).arrayBuffer(); if (new TextDecoder().decode(b.slice(0, 4)) !== '%PDF') continue; vuFactZet(nr, await vuLeesPdf(b)); } catch (e) { VU.fact[nr] = { d: '', cr: 0, v: 2, r: [] }; } n++; }
     if (n) { vuKoppel(vuPakbon()); vuBewaar(); } if (hand || n) toast(n ? `✓ ${n} ${n === 1 ? 'factuur' : 'facturen'} uit facturen@ ingelezen` : 'Geen nieuwe facturen'); }
   catch (e) { if (hand) toast('Ophalen lukte niet: ' + e.message); }
-  vuHaal.bezig = 0; if (n && vuOpen() && !vuUi.ed) renderVu(); }
+  vuHaal.bezig = 0; if (n && vuOpen() && !vuUi.ed) renderVu(); else if (n && !document.activeElement?.matches?.('input,textarea,select')) render(); /* bel bijwerken */ }
 /* scans: bonnummer (gedrukt, 6 cijfers) lezen; datum en aantallen zijn met de hand geschreven, die vul je zelf in */
 async function vuLeesScan(c) { const k = document.createElement('canvas'), z = Math.min(1, 1400 / c.width); k.width = c.width * z; k.height = c.height * z; k.getContext('2d').drawImage(c, 0, 0, k.width, k.height); const r = { img: k.toDataURL('image/jpeg', 0.6), b: {} }; k.width = k.height = 0;
   try { if (!rbOcr) rbOcr = await tessKlaar(); const y0 = 0.38 * c.height, s = vuStuk(c, 0, y0, c.width, 0.28 * c.height, 1);
@@ -86,7 +108,7 @@ async function vuWolk() { if (vuWolk.bezig || rbLokaal() || !navigator.onLine ||
   vuWolk.bezig = 0; if (w) vuBewaar(); }
 
 async function renderVu() {
-  const v = rb$('#vuView'); if (!v) return; vuLaad(); if (vuUi.ed) return vuForm(v);
+  const v = rb$('#vuView'); if (!v) return; vuLaad(); if (vuUi.ed) return vuForm(v); if (vuUi.tel) return vuTelForm(v);
   if (!vuUi.start) { vuUi.start = 1; const r = await rbIget('vurij'); if (Array.isArray(r) && !vuRij.length) vuRij = r; setTimeout(() => { vuHaal(); vuWolk(); }, 1500); if (!vuOpen() || vuUi.ed) return; }
   const P = vuPakbon(); if (vuKoppel(P)) vuBewaar();
   const B = VU.bonnen, ST = B.map(b => vuSt(b, P)), geld = rbGeld(), F = B.map((b, i) => [b, ST[i]]).filter(([, s]) => vuFout(s)), tegoed = F.reduce((t, [, s]) => t + Math.max(0, s.v), 0), teveel = F.reduce((t, [, s]) => t + Math.min(0, s.v), 0),
@@ -103,6 +125,7 @@ async function renderVu() {
     <div class="rbknop"><label class="btn sec">📥 Facturen inlezen<input type="file" id="vuFi" multiple accept=".pdf,application/pdf" class="hide"></label><button class="btn sec" id="vuHaal">☁️ Nu ophalen</button></div></div>
     ${(lt => lt.length ? `<details class="blk rbmist"><summary><b>⚠ Emballage met onbekend nummer · ${lt.length}</b></summary><p class="small">Dit nummer kent de app nog niet. Met een soort erachter is hij aan de tekst herkend en telt hij mee; zonder soort telt hij niet mee. Geef het nummer door, dan komt het vast in de lijst.</p>${lt.map(([pb, d, t, n, a]) => `<div class="rbrij"><span class="rbtx"><b>${esc(t)} · ${n}</b><small>pakbon ${esc(pb)} · ${rbC.fmtDag(d)} · ${a ? 'geteld als ' + esc((VU_A.find(x => x[0] === a) || [])[1] || a) : 'niet meegeteld'}</small></span></div>`).join('')}</details>` : '')(vuLet())}
     ${VU_A.some(([a]) => a in sal) ? `<div class="blk"><h2>Heen min retour</h2><p class="small">Volgens de facturen sinds ${vuDat(d0)}: hoeveel Versunie meer bracht dan ophaalde (min = meer opgehaald).</p><div class="rbtot">${VU_A.filter(([a]) => a in sal).map(([a, t]) => `<div><b>${sal[a]}</b><small>${esc(t)}</small></div>`).join('')}</div></div>` : ''}
+    <div class="blk"><h2>🧮 Emballage tellen</h2>${vuTelHtml()}<button class="btn sec" id="vuTel" style="width:100%;margin-top:8px">🧮 ${(VU.tel || []).length ? 'Opnieuw tellen' : 'Eerste telling'}</button></div>
     ${los.length ? `<details class="blk rbmist"><summary><b>Op de factuur, geen bon · ${los.length}</b></summary><p class="small">Versunie heeft dit retour gecrediteerd, maar er hoort nog geen bon bij. Voeg de bon toe, of tik ✕ als je hem niet meer hebt.</p>${los.map(p => `<div class="rbrij"><span class="rbtx"><b>Pakbon ${esc(p.pb)} · ${rbC.fmtDag(p.d)}</b><small>${vuInh(p.n)}</small></span><button class="btn sm" data-vupb="${esc(p.pb)}">+ Bon</button><button class="btn sm sec" data-vuneg="${esc(p.pb)}" aria-label="Negeren">✕</button></div>`).join('')}</details>` : ''}
     ${vuBezig ? `<div class="blk rbvg"><b>Scans inlezen…</b><p class="small" id="vuVg">Scan ${vuBezig.n} van ${vuBezig.tot} gelezen</p></div>` : vuRij.length ? `<button class="btn" id="vuVerder" style="width:100%;margin-bottom:10px">✏️ Bonnen invullen (${vuRij.length})</button>` : ''}
     <div class="rbknop"><label class="btn">📄 Scans uploaden<input type="file" id="vuUp" multiple accept=".pdf,image/*" class="hide"></label><button class="btn sec" id="vuNieuw">+ Zonder scan</button></div>
@@ -111,11 +134,12 @@ async function renderVu() {
         <small class="rbst">${s.st === 'ok' ? '✓ klopt' + (s.p ? ' · pakbon ' + esc(s.p.pb) : '') : s.st === 'verschil' ? (geld ? `${s.v > 0 ? rbEuro(s.v) + ' te weinig' : rbEuro(-s.v) + ' te veel'} gecrediteerd` : 'klopt niet met de factuur') : s.st === 'mist' ? `niet gecrediteerd${geld ? ' · ' + rbEuro(s.v) : ''}` : s.st === 'leeg' ? 'leeg' : 'nog niet op een factuur'}${b.vt && vuFout(s) ? ' · nagekeken' : ''}${b.cl ? ' · 📨 geclaimd ' + rbC.fmtDag(b.cl) : ''}</small></span></div>`; }).join('') || '<p class="small">Nog geen bonnen. Upload je scans.</p>'}</div>`;
   rb$('#vuFi').onchange = e => vuFactIn([...e.target.files]); rb$('#vuHaal').onclick = () => vuHaal(true); rb$('#vuUp').onchange = e => vuUpload([...e.target.files]);
   rb$('#vuNieuw').onclick = () => { vuUi.ed = { b: { n: {} }, i: -1 }; renderVu(); window.scrollTo(0, 0); };
-  if (rb$('#vuClaim')) rb$('#vuClaim').onclick = vuClaim;
+  if (rb$('#vuClaim')) rb$('#vuClaim').onclick = vuClaim; rb$('#vuTel').onclick = () => { vuUi.tel = { d: rbC.today(), n: {} }; renderVu(); window.scrollTo(0, 0); };
   if (rb$('#vuVerder')) rb$('#vuVerder').onclick = () => { vuUi.n = 0; vuUi.ed = Object.assign({ i: -1 }, vuRij[0], { b: Object.assign({ n: {} }, vuRij[0].b), rij: 1 }); renderVu(); window.scrollTo(0, 0); };
   v.querySelectorAll('[data-vupb]').forEach(x => x.onclick = () => { const p = P[x.dataset.vupb]; vuUi.ed = { b: { d: p.d, pb: p.pb, n: Object.assign({}, p.n) }, i: -1 }; renderVu(); window.scrollTo(0, 0); });
   v.querySelectorAll('[data-vuneg]').forEach(x => x.onclick = () => { (VU.neg = VU.neg || []).push(x.dataset.vuneg); vuBewaar(); renderVu(); });
   v.querySelectorAll('[data-vub]').forEach(x => x.onclick = async () => { const i = +x.dataset.vub, b = B[i]; vuUi.ed = { b: JSON.parse(JSON.stringify(b)), i, img: b.scan ? await vuScan(b.nr) : null }; renderVu(); window.scrollTo(0, 0); });
+  if (vuUi.open) { const o = vuUi.open; vuUi.open = null; if (o.startsWith('pb:')) { const x = v.querySelector(`[data-vupb="${o.slice(3)}"]`); if (x) x.click(); } else { const i = B.findIndex(b => b.nr === o); if (i >= 0) v.querySelector(`[data-vub="${i}"]`).click(); } }
 }
 
 function vuForm(v) {
