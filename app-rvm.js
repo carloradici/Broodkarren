@@ -101,26 +101,20 @@ function rvLeer(A){const c=String(A?.w?.fout_last_code?.value||'').trim().toUppe
 const rvOnd=c=>/^IS/.test(c)?'Scanner':/^IW/.test(c)?'Weging':/^I/.test(c)?'Inworp':/^P/.test(c)?'Pers':({in:'Inname',lu:'Luik',pe:'Pers',me:'Mes',ui:'Uitvoer'})[rvDeelVan(c)]||'';
 function rvDeelVan(c){const t=String(rvCodes()[c]?.t||'');if(/^I/.test(c))return'in';if(/^P/.test(c))return'pe';return/pers|compact/i.test(t)?'pe':/luik|hatch|klep/i.test(t)?'lu':/uitwor|uitvoer|eject/i.test(t)?'ui':/\bmes\b|snij|knife|cutter/i.test(t)?'me':/inname|intake|invoer|herken|scan|\bID\b/i.test(t)?'in':/^I/.test(c)?'in':/^[HL]/.test(c)?'lu':/^P/.test(c)?'pe':/^M/.test(c)?'me':/^[EU]/.test(c)?'ui':''}
 const RV_OK=['waiting','ready','idle','closed','home','ok','rust','dicht','gesloten','thuis','klaar','wachten'];
-function rvTekening(W){const fl=String(W.live_faults??'').trim().toUpperCase(),cs=fl?fl.split(/[^A-Z0-9_-]+/).filter(Boolean):[],ds=cs.map(rvDeelVan),fill=parseFloat(W.live_fill),R='#c62828',O='#ef6c00',Z='currentColor';
+function rvTekening(W){const fl=String(W.live_faults??'').trim().toUpperCase(),cs=fl?fl.split(/[^A-Z0-9_-]+/).filter(Boolean):[],ds=cs.map(rvDeelVan),fill=parseFloat(W.live_fill),R='#c62828',O='#ef6c00',Z='#111';
   const st=(d,v)=>cs.length&&(ds.includes(d)||ds.includes(''))?R:v==null||v===''||RV_OK.includes(String(v).toLowerCase())?Z:O;
-  const c={in:st('in',W.live_intake),lu:st('lu',W.live_hatch),pe:st('pe',W.live_press),me:st('me',null),ui:st('ui',W.live_eject),bak:isNaN(fill)?Z:fill>=80?R:fill>=60?O:'#2e7d32'};
-  const v=x=>x===Z?'none':x+'33',h=isNaN(fill)?0:Math.max(0,Math.min(100,fill))*0.26;
-  return`<svg viewBox="0 0 320 192" style="width:100%;max-width:420px;display:block;margin:6px auto;color:var(--tekst,#222)" role="img" aria-label="Tekening van de automaat">
-  <g transform="translate(0 18)"><g stroke-width="2.5" stroke-linejoin="round" fill="none">
-   <g transform="translate(170 95) rotate(32)">
-    <path d="M0 -15 L-58 -20 L-58 20 L0 15Z" stroke="${c.pe}" fill="${v(c.pe)}"/>
-    <rect x="-66" y="-25" width="8" height="50" rx="2" stroke="${c.lu}" fill="${v(c.lu)}"/>
-    <g stroke="${c.in}" fill="${v(c.in)}"><rect x="-100" y="-28" width="34" height="56" rx="2"/><rect x="-126" y="-33" width="26" height="66" rx="2"/><rect x="-136" y="-28" width="10" height="56" rx="2"/></g>
-   </g>
-   <path d="M30 92 h44 v18" stroke="${Z}"/>
-   <g stroke="${Z}"><rect x="196" y="70" width="11" height="8" rx="1"/><path d="M199 78 v14 M204 78 v14 M207 74 L258 100"/><rect x="186" y="92" width="30" height="18"/><rect x="216" y="100" width="38" height="10"/></g>
-   <rect x="254" y="94" width="10" height="16" rx="1" stroke="${c.me}" fill="${v(c.me)}"/>
-   <rect x="66" y="110" width="216" height="14" rx="3" stroke="${c.ui}" fill="${v(c.ui)}"/>
-   <g stroke="${Z}"><circle cx="70" cy="122" r="11"/><circle cx="70" cy="122" r="3"/><circle cx="278" cy="122" r="11"/><circle cx="278" cy="122" r="3"/></g>
-   <rect x="86" y="128" width="178" height="32" rx="12" stroke="${c.bak}"/><rect x="89" y="${157-h}" width="172" height="${h}" rx="9" fill="${c.bak===Z?'#2e7d32':c.bak}" fill-opacity=".3" stroke="none"/>
-  </g>
-  <g font-size="11" fill="currentColor"><text x="4" y="-4">Inname</text><text x="136" y="36">Luik</text><text x="160" y="62">Pers</text><text x="268" y="86">Mes</text><text x="316" y="150" text-anchor="end">Uitvoer</text><text x="175" y="148" text-anchor="middle">Bak ${isNaN(fill)?'':Math.round(fill)+'%'}</text></g></g></svg>
-  <div class="sub" style="text-align:center;margin-bottom:6px">Zwart = in orde · 🟠 bezig · 🔴 storing${fl?' ('+esc(fl)+')':''}</div>`}
+  const c={in:st('in',W.live_intake),lu:st('lu',W.live_hatch),pe:st('pe',W.live_press),me:st('me',null),ui:st('ui',W.live_eject),bak:isNaN(fill)?Z:fill>=80?R:fill>=60?O:Z};
+  /* 11.11: tekening van Carlo: machine zwart, flessen (inworp) groen, alleen een onderdeel met een probleem oranje/rood */
+  const v=x=>x===Z?'#fff':x+'26',fi=c.in===Z?'#16a316':c.in,ff=c.in===Z?'#d3f8d6':c.in+'26',bw=isNaN(fill)?0:Math.max(0,Math.min(100,fill))*9.59;
+  return`<svg viewBox="80 20 1600 840" style="width:100%;max-width:460px;height:auto;display:block;margin:6px auto;background:#fff;border-radius:12px" role="img" aria-label="Tekening van de automaat"><g stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+   <g stroke="${fi}" fill="${ff}"><polygon points="118,378 250,90 272,100 140,388"/><polygon points="115,445 312,35 378,64 186,486"/><polygon points="226,402 390,40 548,108 382,470"/><polygon points="405,436 540,150 590,162 445,463"/><polygon points="474,422 586,190 762,282 616,492"/></g>
+   <polygon points="655,528 822,302 1122,560 1122,622 806,622" stroke="${c.pe}" fill="${v(c.pe)}"/><polygon points="600,518 786,252 826,280 640,546" stroke="${c.lu}" fill="${v(c.lu)}"/>
+   <polygon points="165,505 510,505 510,622 470,622 470,545 165,545" stroke="${Z}" fill="#fff"/>
+   <g stroke="${c.me}" fill="${v(c.me)}"><rect x="1145" y="357" width="75" height="32" rx="4"/><rect x="1162" y="389" width="38" height="112"/><polygon points="1200,398 1252,398 1470,522 1470,560 1240,560 1240,500 1200,500"/><rect x="1125" y="500" width="115" height="122"/><rect x="1240" y="560" width="235" height="62"/><rect x="1520" y="497" width="45" height="128" rx="4"/></g>
+   <rect x="372" y="625" width="1180" height="98" rx="10" stroke="${c.ui}" fill="${v(c.ui)}"/>
+   <rect x="468" y="730" width="975" height="100" rx="20" stroke="${c.bak}" fill="#fff"/>${bw>16?`<rect x="476" y="738" width="${bw-16}" height="84" rx="14" stroke="none" fill="${c.bak===Z?'#e4e4e4':c.bak+'40'}"/>`:''}
+   <g stroke="${Z}" fill="#fff"><circle cx="370" cy="695" r="76"/><circle cx="370" cy="695" r="24"/><circle cx="1547" cy="695" r="76"/><circle cx="1547" cy="695" r="24"/></g></g></svg>
+  <div class="sub" style="text-align:center;margin-bottom:6px">${isNaN(fill)?'':'Bak '+Math.round(fill)+'% · '}Zwart = in orde · 🟠 bezig · 🔴 storing${fl?' ('+esc(fl)+')':''}</div>`}
 /* 10.118: gegevens van het apparaat zelf (zoekvraag zoals het dashboard; RV.ap.s 403 = niet toegestaan) */
 function rvApHtml(){const A=RV.ap;if(!A||A.s!==200||!A.w||!Object.values(A.w).some(v=>v?.value!=null&&v.value!==''))return'';rvLeer(A);const W=k=>A.w[k]?.value,T=k=>+W(k)||+A.w[k]?.ts||0,tijd=t=>{if(!t)return'–';const m=Math.round((Date.now()-t)/6e4);return m<1?'net nu':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':new Date(t).toLocaleDateString('nl-NL',{day:'numeric',month:'numeric'})};
   const on=String(W('active'))==='true',msg=String(W('fout_last_message')||'').trim(),act=String(W('fout_codes')||'').replace(/[\[\]"]/g,'').trim(),n=x=>W(x)!=null&&W(x)!==''?W(x):null;

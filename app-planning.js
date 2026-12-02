@@ -103,19 +103,18 @@ function historie(s,groep){
   const kd=KV&&KV.dagen&&kaalPlu(s.plu)?Object.keys(KV.dagen).filter(d=>S.historie[d]?.gezet?.[s.id]>0):[];
   return[...new Set([...Object.keys(S.derving).filter(d=>S.derving[d]?.[s.id]!=null),...kd])].filter(d=>dagGroep(d)===groep&&!S.afwijkend[d]&&!S.historie[d]?.afw).sort().reverse().slice(0,8)
     .map(d=>{const gezet=S.historie[d]?.gezet?.[s.id]??0,dv=S.derving[d]?.[s.id],bij=bijbakStuks(d,s.id),k=kassaVan(d,s),der=dv??Math.max(0,gezet-k);
-      return{d,gezet,der,bij,k,verkocht:k??Math.max(0,gezet-der),verkochtAdv:k!=null?Math.min(k,Math.max(0,gezet-bij)):Math.max(0,Math.min(gezet-bij,gezet-der)),op:dv!=null?dv===0:k>=gezet}});
+      return{d,gezet,der,bij,k,verkocht:k??Math.max(0,gezet-der),verkochtAdv:k!=null?Math.min(k,Math.max(0,gezet-bij)):Math.max(0,Math.min(gezet-bij,gezet-der)),op:gezet>0&&(k!=null?k>=gezet:dv===0)}}).map(x=>x.op?{...x,verkochtAdv:Math.max(x.verkochtAdv+1,Math.ceil(x.verkochtAdv*1.2))}:x); /* 11.11: uitverkocht = te weinig: +20%, minstens 1 (kassa telt voor, anders derving) */
 }
 function advies(s,groep){
   if(!heeft('advies'))return null;
   const h=historie(s,groep).slice(0,4);if(h.length<2)return null;
   const gemDer=h.reduce((t,x)=>t+x.der,0)/h.length,gemGezet=h.reduce((t,x)=>t+x.gezet,0)/h.length;
-  if(h.every(x=>x.op))return{h,gemDer,gemGezet,op:true};
   const gw=[4,3,2,1].slice(0,h.length),som=gw.reduce((a,b)=>a+b,0),gew=h.reduce((t,x,i)=>t+x.verkochtAdv*gw[i],0)/som;
   let trend='';if(h.length>=4){const nu=(h[0].verkochtAdv+h[1].verkochtAdv)/2,oud=(h[2].verkochtAdv+h[3].verkochtAdv)/2;if(oud>0&&(nu-oud)/oud>=0.1)trend='↑';else if(oud>0&&(nu-oud)/oud<=-0.1)trend='↓'}
-  return{h,gemDer,gemGezet,trend,aantal:Math.max(s.min||0,Math.ceil(gew))};
+  return{h,gemDer,gemGezet,trend,uit:h.filter(x=>x.op).length,aantal:Math.max(s.min||0,Math.ceil(gew))};
 }
 function adviesTekst(a,huidig,groep){
-  if(!a)return'';if(a.op)return`<b>${a.h.length}× niets over</b> (${GROEP[groep]}) – misschien meer klaarzetten?`;
+  if(!a)return'';if(a.uit)return`Laatste ${a.h.length} ${GROEP[groep]} <b>${a.uit}× uitverkocht</b>`+(a.aantal!==huidig?` – <b>advies ${a.aantal} per dag</b>`:' – advies klopt');
   const pct=a.gemGezet?Math.round(a.gemDer/a.gemGezet*100):0;
   return`Gem. ${Math.round(a.gemDer*10)/10} over (${pct}%), laatste ${a.h.length} ${GROEP[groep]}`+(a.trend?` <b>${a.trend==='↑'?'↑ stijgend':'↓ dalend'}</b>`:'')+(a.aantal!==huidig?` – <b>advies ${a.aantal} per dag</b>`:'');
 }
