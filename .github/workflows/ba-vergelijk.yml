@@ -1,0 +1,17 @@
+name: ba-vergelijk
+on: workflow_dispatch
+permissions: {}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vergelijken (alleen aantallen en datums)
+        env:
+          TB: ${{ secrets.SUPABASE_TOKEN_BESTELLEN }}
+          TW: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          S="select coalesce(json_object_agg(t.table_name, (select x from (select (xpath('/row/c/text()',q))[1]::text||' rijen, laatst '||coalesce((xpath('/row/m/text()',q))[1]::text,'-') x from query_to_xml(format('select count(*) c, %s::text m from %I.%I', coalesce((select 'max('||quote_ident(c.column_name)||')' from information_schema.columns c where c.table_schema=t.table_schema and c.table_name=t.table_name and c.column_name in ('ts','geupload','dag','om','gezien','created_at','bijgewerkt') order by array_position(array['ts','geupload','dag','om','gezien','created_at','bijgewerkt'],c.column_name::text) limit 1),'null'), t.table_schema, t.table_name),false,true,'') q) y)),'{}') from information_schema.tables t where t.table_schema='SCH' and t.table_type='BASE TABLE'"
+          q(){ jq -n --arg q "${3//SCH/$4}" '{query:$q}' | curl -s -m 120 -X POST "https://api.supabase.com/v1/projects/$1/database/query" -H "Authorization: Bearer $2" -H 'Content-Type: application/json' -d @- | jq -r '.[0][]? // .' ; }
+          echo "== OUD (Besteladvies, public)"; q qgrexmttlceegavnkmkx "$TB" "$S" public | jq -S . 
+          echo "== NIEUW (Winkelapp, ba)"; q dmvutkvpnoeenybznskz "$TW" "$S" ba | jq -S .
+          echo "== cron oud"; jq -n '{query:"select jobname, active from cron.job"}' | curl -s -X POST "https://api.supabase.com/v1/projects/qgrexmttlceegavnkmkx/database/query" -H "Authorization: Bearer $TB" -H 'Content-Type: application/json' -d @-; echo
