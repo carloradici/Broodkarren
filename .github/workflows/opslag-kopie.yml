@@ -1,0 +1,13 @@
+name: opslag-kopie
+on: workflow_dispatch
+permissions: {}
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bestanden overzetten (alleen aantallen in het logboek)
+        env:
+          TB: ${{ secrets.SUPABASE_TOKEN_BESTELLEN }}
+          TW: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: python3 supabase/tools/opslag_kopie.py
