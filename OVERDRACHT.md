@@ -7,10 +7,11 @@ Vraag Carlo eerst of dit nog klopt. Daarna dit bestand weggooien of bijwerken.
 - 11.19 Bestellen: zoeken + 📷 Scan bovenaan, "Tel N artikelen" klein onder de lijstknoppen.
 - 11.20 Bestellen: aantal op 0 bij ✓ Besteld → na 2 s weer niet besteld (overal); > 0 → besteld alleen na scannen/zoeken; leeg vakje doet niets.
 
+- 11.21 THT: geen eigen foto → productfoto van Open Food Facts (thtOff, cache thtoff:<ean>, 'geen foto' 30 dagen onthouden; CSP bestellen/index.html).
+
 ## Open
 1. Carlo controleert 11.19/11.20 op zijn telefoon (in de demo zonder bestelboek niet volledig te testen).
 2. THT: Carlo importeert op de overstapdag de nieuwste Beep-export (THT-controle › Categorieën › 📥) en stopt dan met Beep; medewerkers recht "THT-controle" geven; functie in een pakket zetten.
-3. Idee (nog niet voorgesteld): productfoto's automatisch van Open Food Facts op barcode (CSP uitbreiden). Alleen voorstellen, niet bouwen.
 4. Herinnering do 10-12-2026: oude Supabase-project "Coop Besteladvies" verwijderen, GitHub-geheim SUPABASE_TOKEN_BESTELLEN weg, repo Coop-Besteladvies archiveren/verwijderen.
 5. Wachten op antwoorden van Mendel (Popitin): codelijst, deur/servicestand e.d. → daarna in de app (zie RVM.md).
 6. Testversie in Claude (artifact "Brood Opzet") is niet bijgewerkt sinds de THT-versies.
