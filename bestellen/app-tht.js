@@ -2,7 +2,8 @@
 function thtAan() { try { return !INAPP || !parent.waHeeft || parent.waHeeft('tht'); } catch (e) { return true; } }
 function thtMag() { return thtAan() && (isBeheer() || mag('tht')); }
 const thtD = d => d ? Math.round((C.date(d) - C.date(C.today())) / 864e5) : null;
-const thtMin = c => { const v = (S.thtCat[c] || {}).dagen; return v === undefined || v === null || v === '' ? 7 : +v; };
+const THT_STD = { 'Baby': 30, 'Vers': 1, 'Bakproducten': 30, 'Bier': 30, 'Boter': 14, 'Brood': 14, 'Brood beleg': 30, 'Chips': 10, 'Chocolade': 30, 'Concerven': 30, 'Crackers en toast': 14, 'Diepvries': 30, 'Dierenvoeding': 30, 'Frisdrank': 14, 'Houdbare melk': 30, 'Kaas': 7, 'Koek': 7, 'Koffie': 30, 'Koffie toebehoren': 30, 'Kruiden': 60, 'Maaltijdmixen': 30, 'Medicijnen': 30, 'Nootjes': 14, 'Olie en azijn': 30, 'Ontbijtkoek': 7, 'Ontbijtgranen en muslie': 30, 'Pasta en noedels': 30, 'Premix': 30, 'Rijst': 60, 'Safe (Surinaams)': 30, 'Sappen en siropen': 30, 'Sauzen': 30, 'Snoep': 30, 'Soepen': 30, 'Sportvoeding': 30, 'Tortilla en taco': 30, 'Thee': 30, 'Uit assortiment': 30, 'Water': 30, 'Worsten': 14 }; // minimum dagen uit Beep (3-12-2026)
+const thtMin = c => { const v = (S.thtCat[c] || {}).dagen; return v === undefined || v === null || v === '' ? (THT_STD[c] ?? 7) : +v; };
 const thtFmt = d => { const x = C.date(d); return `${x.getDate()}-${x.getMonth() + 1}-${x.getFullYear()}`; };
 function thtSt(r) { if (r.uit) return ''; if (!r.tht) return 'leeg'; const d = thtD(r.tht); return d < 0 ? 'over' : d <= thtMin(r.cat) ? (r.af ? 'af' : 'nu') : 'ok'; }
 const thtAlle = () => Object.values(S.tht || {}).filter(r => !r.uit);
@@ -51,7 +52,7 @@ function thtSheet(ean) {
   const $o = s => ov.querySelector(s), c = $o('#thC');
   c.onchange = () => $o('#thCn').classList.toggle('hide', c.value !== '*');
   ov.querySelectorAll('[data-td]').forEach(b => b.onclick = () => { $o('#thD').value = b.dataset.td; ov.querySelectorAll('[data-td]').forEach(x => x.classList.toggle('aan', x === b)); });
-  const basis = () => { const k = c.value === '*' ? $o('#thCn').value.replace(/[<>"'`]/g, '').trim() : c.value; if (!k) { toast('Kies of typ een categorie'); return null; } const n = nieuw ? $o('#thN').value.replace(/[<>"'`]/g, '').trim() : r.naam; if (!n) { toast('Typ de naam'); return null; } if (!S.thtCat[k]) write('tht_cat', [{ naam: k, dagen: 7 }], true); return { ean, naam: n, cat: k, door: mijnNaam(), ts: new Date().toISOString(), uit: false }; };
+  const basis = () => { const k = c.value === '*' ? $o('#thCn').value.replace(/[<>"'`]/g, '').trim() : c.value; if (!k) { toast('Kies of typ een categorie'); return null; } const n = nieuw ? $o('#thN').value.replace(/[<>"'`]/g, '').trim() : r.naam; if (!n) { toast('Typ de naam'); return null; } if (!S.thtCat[k]) write('tht_cat', [{ naam: k, dagen: THT_STD[k] ?? 7 }], true); return { ean, naam: n, cat: k, door: mijnNaam(), ts: new Date().toISOString(), uit: false }; };
   const klaar = (x, t) => { write('tht', [x]); log('tht', `THT ${x.naam}: ${t}`); ov.remove(); toast(t); render(); };
   $o('#thS').onclick = () => { const x = basis(); if (!x) return; const d = $o('#thD').value; if (!d) return toast('Vul de THT in'); if (thtD(d) < 0 && !confirm('Deze datum is al voorbij. Toch opslaan?')) return; klaar(Object.assign(x, { tht: d, af: null }), 'THT ' + thtFmt(d)); };
   const derv = soort => { const n = C.num($o('#thA').value); if (a && n > 0 && a.bron && mag('tellen')) write('derving', [{ id: 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), dag: C.today(), bron: a.bron, nr: a.nr, aantal: n, soort, door: mijnNaam() }], true); return n; };
@@ -71,8 +72,8 @@ async function thtImport(f) {
     for (const r of rows.slice(1)) { const ean = String(r[iB] ?? '').replace(/\D/g, ''), d = dag(r[iD]); if (!ean || !d) continue; const o = uit[ean]; if (o && o.tht <= d) continue; uit[ean] = { ean, naam: sch(r[iN]) || ean, cat: sch(r[iC]) || 'Overig', tht: d, af: null, uit: false, door: sch(r[iU]).replace(/@.*/, '') || 'Beep', ts }; }
     const l = Object.values(uit); if (!l.length) return toast('Geen regels met barcode en datum gevonden');
     const nieuweCat = [...new Set(l.map(x => x.cat))].filter(c => !S.thtCat[c]);
-    if (!confirm(`${l.length} artikelen in ${new Set(l.map(x => x.cat)).size} categorieën importeren${nieuweCat.length ? ` (${nieuweCat.length} nieuwe categorieën, minimum 7 dagen tot je het aanpast)` : ''}?`)) return;
-    if (nieuweCat.length) await write('tht_cat', nieuweCat.map(c => ({ naam: c, dagen: 7 })), true);
+    if (!confirm(`${l.length} artikelen in ${new Set(l.map(x => x.cat)).size} categorieën importeren${nieuweCat.length ? ` (${nieuweCat.length} nieuwe categorieën, met de minimum dagen uit Beep)` : ''}?`)) return;
+    if (nieuweCat.length) await write('tht_cat', nieuweCat.map(c => ({ naam: c, dagen: THT_STD[c] ?? 7 })), true);
     for (let i = 0; i < l.length; i += 500) await write('tht', l.slice(i, i + 500), true);
     log('tht', `Beep-export geïmporteerd: ${l.length} artikelen`); toast(`${l.length} artikelen geïmporteerd`, 3500); ui.thtF = 'nu'; render();
   } catch (e) { toast('Importeren lukt niet: ' + e.message, 5000); }
