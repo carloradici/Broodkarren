@@ -47,11 +47,13 @@ function terugKnop(){const p=terugDoel(),n=p.sub==='kantoor'?'Kantoor':p.sub?'Te
 function kiesHtml(){const g=ik(),u=new Date().getHours(),groet=u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond',{n,k}=homeKlaar();
   const ondt={bestellen:'Besteladvies: advies, bestellen, tellen en acties',brood:n?(k===n?'✓ Alles klaargezet':`Nog ${n-k} klaar te zetten`):'Klaarzetten, derving en taken',kantoor:'Facturen, uren, rooster en rapporten',statiegeld:rvTegelTekst(),instellingen:'Medewerkers, winkels, toestellen en beheer'};
   return`<div class="kop"><div class="koprij"><h1>${groet} ${esc((g.naam||'').split(' ')[0])}</h1>${info('delen')}</div><p>Waar ga je mee aan de slag?</p></div>
-  <div class="deeltegels">${delen().map(d=>`<button class="deeltegel deel-${d}" ${d==='statiegeld'&&rvStatus()?.rood?'style="border-color:var(--rood)"':''} data-a="deel" data-v="${d}"><span class="deelic">${DELEN[d][0]}</span><span class="groei"><b>${DELEN[d][1]}</b><span class="sub">${esc(ondt[d]).replace(/\n/g,'<br>')}</span></span><span class="pijl">›</span></button>`).join('')}</div>
+  <div class="deeltegels">${delen().map(d=>`<button class="deeltegel deel-${d}" ${d==='statiegeld'&&rvStatus()?.rood?'style="border-color:var(--rood)"':''} data-a="deel" data-v="${d}"><span class="deelic">${DELEN[d][0]}</span><span class="groei"><b>${DELEN[d][1]}</b><span class="sub">${esc(ondt[d]).replace(/\n/g,'<br>')}</span></span><span class="pijl">›</span></button>`).join('')}${thtTegel()?'<button class="deeltegel deel-tht" data-a="deelTht"><span class="deelic">📅</span><span class="groei"><b>THT-controle</b><span class="sub">Houdbaarheid controleren en afprijzen</span></span><span class="pijl">›</span></button>':''}</div>
   <p class="sub" style="text-align:center;margin:10px 20px">Wisselen kan altijd met de knop bovenin.</p>`}
 function bestellenHomeHtml(){return`<div class="kop"><div class="koprij"><h1>🛒 Bestellen</h1>${info('bestellen')}</div><p>Bestellen wordt geladen…</p></div>`}
 function kantoorHomeHtml(){const s=sub;sub='kantoor';try{return meerHtml().replace(/^<button class="terug"[^>]*>[^<]*<\/button>/,'')}finally{sub=s}}
+const thtTegel=()=>delen().includes('bestellen')&&(isAdmin()||mag('ba_tht'))&&heeft('tht'); /* 11.22 */
 function deelActie(a,v){
+  if(a==='deelTht'){if(thtTegel())baNaar('tht');return true}
   if(a==='deel'){const g=ik();if(!g||!delen().includes(v))return true;const cb=document.getElementById('deelOnthoud');L.deel={...(L.deel||{})};if(cb&&cb.checked)L.deel[g.id]=v;else delete L.deel[g.id];bewaarL();deel=v;tab='home';sub=null;terugL=[];render();return true}
   if(a==='deelkies'){deel='';sub=null;tab='home';render();return true}
   if(a==='bameld'){baNaar('meldingen');return true}
