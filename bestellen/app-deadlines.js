@@ -172,7 +172,7 @@ function renderLijst(od, soft) {
   lst.onclick = e => { if (e.target.closest('[data-nul]')) { ui.toonNul = !ui.toonNul; return render(true); } const gr = e.target.closest('[data-grp]'); if (gr && !ui.q) { const k = gr.dataset.grp; dicht.has(k) ? dicht.delete(k) : dicht.add(k); bewaarDicht(); return render(true); } onKaartKlik(e); };
   const ka = $('#klapA'); if (ka) { const alleDicht = Object.keys(tel).length > 0 && Object.keys(tel).every(k => dicht.has(k)); ka.textContent = alleDicht ? '▾ Alles uitklappen' : '▸ Alles inklappen'; ka.onclick = () => { if (alleDicht) dicht.clear(); else Object.keys(tel).forEach(k => dicht.add(k)); bewaarDicht(); render(true); }; } lst.onchange = onKaartWijzig;
   lst.onfocusin = e => { if (e.target.dataset && e.target.dataset.in) e.target.select(); };
-  lst.oninput = e => { const c = e.target.closest('.card'); if (!c || e.target.dataset.in !== 'b') return; const b = c.querySelector('[data-bok],[data-neem]'), a = M.art[c.dataset.k]; if (b && a) { const n = e.target.value === '' ? +e.target.dataset.adv || 0 : C.num(e.target.value); b.innerHTML = n > 0 ? knopTekst(a, n) : '✓ Niets bestellen'; } if (ui.q && ui.vanScan) autoBesteld(c); };
+  lst.oninput = e => { const c = e.target.closest('.card'); if (!c || e.target.dataset.in !== 'b') return; const b = c.querySelector('[data-bok],[data-neem]'), a = M.art[c.dataset.k]; if (b && a) { const n = e.target.value === '' ? +e.target.dataset.adv || 0 : C.num(e.target.value); b.innerHTML = n > 0 ? knopTekst(a, n) : '✓ Niets bestellen'; } autoBesteld(c); };
 
   if (cur) toonWeer(od, cur);
 }
@@ -293,12 +293,13 @@ async function onKaartKlik(e) {
   const inp = card.querySelector(`[data-in="${s}"]`);
   const val = inp.value === '' ? (s === 'b' ? (+inp.dataset.adv || 0) : 0) : C.num(inp.value);
   inp.value = Math.max(0, val + (+e.target.dataset.d)); if (s === 'b') { (ui.blijf = ui.blijf || new Set()).add(key); const b = card.querySelector('[data-bok],[data-neem]'); if (b) b.innerHTML = +inp.value > 0 ? knopTekst(a, +inp.value) : '✓ Niets bestellen'; }
-  opslaan(card, s, inp.value); if (s === 'b' && ui.q && ui.vanScan) autoBesteld(card);
+  opslaan(card, s, inp.value); if (s === 'b') autoBesteld(card);
 }
 /* 11.04: na een scan het aantal ingevuld en 2 s niet getikt = vanzelf besteld; terug op 0 = niet meer besteld */
-function autoBesteld(c0) { const key = c0.dataset.k; clearTimeout(ui.autoT); ui.autoT = setTimeout(async () => { const card = document.querySelector(`.card[data-k="${CSS.escape(key)}"]`); if (!card || !ui.vanScan) return; /* kaart kan opnieuw getekend zijn */ const a = M.art[key], { cur } = besteldag(onderdeelVan(a)), inp = card.querySelector('[data-in="b"]'); if (!cur || !inp) return;
+function autoBesteld(c0) { const key = c0.dataset.k; clearTimeout(ui.autoT); ui.autoT = setTimeout(async () => { const card = document.querySelector(`.card[data-k="${CSS.escape(key)}"]`); if (!card) return; /* kaart kan opnieuw getekend zijn; aan alleen na scannen/zoeken, uit (0) overal */ const scan = ui.q && ui.vanScan; const a = M.art[key], { cur } = besteldag(onderdeelVan(a)), inp = card.querySelector('[data-in="b"]'); if (!cur || !inp) return;
+  if (inp.value === '' && !scan) return;
   const n = inp.value === '' ? 0 : C.num(inp.value), be = S.bestel[key + '|' + cur.besteldag], was = !!(be && be.besteld);
-  if (n > 0 && !was) { await opslaan(card, 'b', inp.value, true); const b = document.querySelector(`.card[data-k="${CSS.escape(key)}"] [data-bok]`); if (b) b.click(); } else if (n === 0 && was) { const b = card.querySelector('[data-besteld]'); if (b) b.click(); } }, 2000); }
+  if (n > 0 && !was && scan) { await opslaan(card, 'b', inp.value, true); const b = document.querySelector(`.card[data-k="${CSS.escape(key)}"] [data-bok]`); if (b) b.click(); } else if (n === 0 && was) { const b = card.querySelector('[data-besteld]'); if (b) b.click(); } }, 2000); }
 function onKaartWijzig(e) { const card = e.target.closest('.card'); const s = e.target.dataset.in; if (!card || !s) return; opslaan(card, s, e.target.value, true); }
 async function opslaan(card, s, val, getypt) {
   const key = card.dataset.k; const a = M.art[key]; const od = onderdeelVan(a); const { cur } = besteldag(od);
