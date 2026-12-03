@@ -236,8 +236,6 @@ function meerItems() {
   const L = [
     ['mij', 'mApp', '⚙️', INAPP ? 'Weergave Bestellen' : 'App-instellingen', 'Licht of donker, tekstgrootte, pincode', 'pincode vergrendelen uitloggen weergave thema donker licht donkere modus lettergrootte tekst groot scherm', true, () => ga('appinst')],
     ['mij', 'mMeld', '🔔', INAPP ? 'Meldingen Bestellen' : 'Pushmeldingen', 'Meldingen op dit toestel aan of uit', 'notificatie notificaties push bel herinnering melding', true, () => ga('meldingen')],
-    ['mij', 'mPin', '🔑', kanFace() ? 'Pincode en Face ID' : 'Pincode wijzigen', 'Je eigen pincode', 'pincode wachtwoord code inloggen face id', !!mw, pinWijzigen],
-    ['mij', 'mWis', '👤', 'Ander persoon', `Nu ingelogd: ${esc(mijnNaam())}`, 'wisselen andere medewerker uitloggen vergrendelen naam', !!mw, () => { if (OEFEN) return toast('Stop eerst met oefenen'); inlogScherm(); }],
     ['snel', 'mLev', '🚚', 'Overtypen in de terminal', 'Per leverancier, met controle', 'leverancier terminal versunie van tol lijst bellen pdf printen', mag('bestellen') || mag('afvinken'), () => ga('leverancier')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mRoute', '🚶', 'Looproute', 'Bestellijst in de volgorde waarin je door de winkel loopt', 'looproute route pad paden volgorde lopen winkel stelling bestelvolgorde', mag('bestellen') || mag('afvinken'), () => ga('route')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mEer', '📜', 'Eerdere bestellingen', 'Terugkijken wat er per besteldag besteld is', 'eerder vorige bestellingen geschiedenis historie besteld terugkijken', mag('bestellen') || mag('afvinken'), () => { ui.eTerug = null; ga('eerder'); }],
@@ -246,7 +244,6 @@ function meerItems() {
     [kantoorMag() ? 'bestellen' : 'snel', 'mExp', '📤', 'Exporteren', 'Bestellijst, verkoop of acties naar Excel', 'excel export exporteren delen bestand', kU || mag('bestellen'), () => ga('export')],
     ['bestellen', 'bDagen', '🗓️', 'Besteldagen en deadlines', 'Wanneer je bestelt en tot hoe laat', 'deadline sluitingstijd besteltijd uiterlijk besteldag schema tijd', kI, () => naarBeheer('dagen')],
     ['bestellen', 'bAdv', '⚠️', 'Advies, waarschuwingen en even tellen', 'Waarschuwing bij veel bestellen, even tellen, buffer', 'waarschuwing hoog advies telvragen tellen buffer instellingen houdbaarheid weer', kI, () => naarBeheer('advies')],
-    ['team', 'mMw', '👥', 'Medewerkers en rechten', 'Namen, pincode resetten, rechten, beginnersmodus', 'medewerker personeel collega team rechten pincode reset resetten beginner', kT, () => ga('medewerkers')],
     ['team', 'mVan', '🕘', 'Wie deed wat', 'Per persoon wat er is gedaan, met tijden', 'vandaag gedaan activiteit log wie wat overzicht', kT, () => ga('vandaag')],
     ['snel', 'pAct', '📋', 'Actieplanning', 'Vers- en KW-acties per week', 'actieplanning actie acties folder vers kw tafel koeltafel kop koppen indelen plek', tegelZichtbaar('plekken'), () => { const kw = mag('o_kw') && (ls.get('cba-apsoort') === 'kop' || !(mag('tafels') || tafelLijst().length)); ui.plekSoort = kw ? 'kop' : 'tafel'; ga(kw ? 'kwacties' : 'tafels'); }],
     ['data', 'bUp', '📤', 'Bestanden uploaden', 'Dag-exports, bestelboeken en acties', 'upload uploaden bestand export kassa caspos excel pdf bestelboek dag-export', kU, () => naarBeheer('upload')],
@@ -255,15 +252,11 @@ function meerItems() {
     ['geav', 'bBo', '🥐', 'Brood Opzet koppelen', 'Klaargezet, over en voorraad van bake-off', 'brood opzet broodopzet bake off afbakken koppelen croissant derving voorraad', kI && isBeheer(), () => naarBeheer('brood')],
     ['data', 'bWeg', '🗑️', 'Uploads verwijderen', 'Als je een verkeerd bestand hebt geüpload', 'verwijderen fout verkeerd bestand', kU, () => naarBeheer('verwijderen')],
     ['mij', 'mSync', '☁️', 'Gegevens opnieuw laden', '', 'verversen opnieuw laden sync synchroniseren', true, () => { if (DEMO || OEFEN) toast(OEFEN ? 'Niet tijdens oefenen' : 'Testversie: geen server'); else sync(true); }],
-    ['winkel', 'mWi', '🏪', 'Winkel en koppelcode', 'Toestellen koppelen, winkelgegevens', 'koppelcode toestel telefoon koppelen winkel plaats', kT, () => ga('winkel')],
     ['winkel', 'bOpen', '🕘', 'Openingstijden en feestdagen', 'Ook aangepaste tijden en gesloten dagen', 'openingstijden feestdag gesloten open tijden kerst pasen', kI, () => naarBeheer('open')],
     ['winkel', 'bOd', '🗂️', 'Afdelingen en volgorde', 'Welke groep bij welke afdeling', 'onderdelen onderdeel groep volgorde afdeling afdelingen', kI, () => naarBeheer('onderdelen')],
-    ['mij', 'mWw', '🔀', 'Winkel wisselen', esc(WINKEL ? WINKEL.naam : ''), 'winkel wisselen andere winkel', winkels.length > 1, () => { if (OEFEN) return toast('Stop eerst met oefenen'); kiesWinkel(); }],
     ['geav', 'mTp', '🧪', 'Testpakket voor Claude', 'Bestelboeken, verkoop en instellingen om mee te testen', 'test testpakket claude export gegevens', isBeheer(), testPakket],
     ['geav', 'mBk', '💾', 'Back-up maken', 'Instellingen, tafels, indelingen en planning als bestand', 'backup back-up opslaan bewaren reservekopie', isBeheer(), backupMaken],
     ['geav', 'mBt', '♻️', 'Back-up terugzetten', 'Een eerder gemaakte back-up terugzetten', 'backup terugzetten herstellen restore', isBeheer(), backupTerug],
-    ['mij', 'mUpd', '🔄', 'Controleren op updates', `Je hebt versie ${VERSIE}`, 'update versie nieuw bijwerken', true, () => zoekUpdate(false)],
-    ['mij', 'mUit', '🚪', DEMO ? 'Terug naar startscherm' : sess && sess.kind === 'anon' ? 'Toestel ontkoppelen' : 'Uitloggen', '', 'uitloggen afmelden ontkoppelen', !(isMail() && !eigenaar && !DEMO), () => { if (DEMO) showLogin(); else logout(); }],
     ['hulp', 'mUitl', '📖', INAPP ? 'Uitleg Bestellen' : 'Uitleg en woordenlijst', 'Hoe alles werkt en wat de woorden betekenen', 'uitleg hulp help woordenlijst woorden betekenis handleiding', true, () => ga('uitleg')],
     ['hulp', 'mTour', '🧭', 'Rondleiding', 'De uitleg van het begin nog eens zien', 'rondleiding tour start uitleg', true, () => tour()],
     ['geav', 'mGeb', '📈', 'Wat wordt gebruikt', 'Hoe vaak elk scherm geopend wordt', 'gebruik statistiek teller functies tellen', isBeheer(), () => ga('gebruik')],
@@ -277,7 +270,7 @@ function meerItems() {
     ['snel', 'waCl', '☑️', 'Checklists Bestellen', 'De checklists van dit deel (Winkelapp)', 'checklist taken lijst afvinken', true, () => naarWA('tab', 'check')],
     ...(waNu('waAlg') || []).map(([k, t, sb]) => ['alg', 'wa_' + k, '', esc(t), esc(sb), String(t).toLowerCase(), true, () => naarWA('sub', k)])); // 2.36: Algemeen = dezelfde lijst als in de Winkelapp
   const m = (S.inst || {}).menu || {};
-  return L.filter(x => x[6] && !(INAPP && ['mUpd', 'mWis', 'mUit', 'mMw', 'mWi', 'mPin', 'mWw'].includes(x[1]))).map((x, i) => { const o = m[x[1]] || (x[1] === 'pAct' && (m.pKop || m.pTaf)) || {}; return { g: o.g || x[0], id: x[1], ic: x[2], t: x[3], s: x[4], syn: x[5], go: x[7], o: o.o ?? i * 10 }; }).sort((a, b) => a.o - b.o);
+  return L.filter(x => x[6] && true).map((x, i) => { const o = m[x[1]] || (x[1] === 'pAct' && (m.pKop || m.pTaf)) || {}; return { g: o.g || x[0], id: x[1], ic: x[2], t: x[3], s: x[4], syn: x[5], go: x[7], o: o.o ?? i * 10 }; }).sort((a, b) => a.o - b.o);
 }
 function renderMeer() {
   const v = $('#view'); const items = meerItems(); const q = ui.meerQ || '', pr = S.pref || {}, mo = pr.meerOpen || {};
@@ -333,8 +326,8 @@ function nieuwChecklist(naam) {
   <div class="ckrij"><b>4. Toestel koppelen</b><span class="small">Maak een nieuwe code via Meer → Winkel en app → Winkel en koppelcode (één keer te gebruiken, 24 uur geldig).</span>${mag('team') ? '<button class="btn sm sec" data-ckw="1">Koppelcode delen</button>' : ''}</div>
   <div class="ckrij"><b>5. Eerste keer inloggen</b><span class="small">De medewerker kiest zijn naam en zelf een pincode. Daarna krijgt hij de rondleiding.</span></div>
   <div class="ckrij"><b>6. Oefenen</b><span class="small">Laat hem via Meer → Hulp → Oefenen alles uitproberen. Er verandert dan niets echt.</span></div></div><button class="btn" data-x style="width:100%;margin-top:10px">Klaar</button>`, (e, ov) => {
-    const r = e.target.closest('[data-ckr]'); if (r) { ov.remove(); ui.mwId = r.dataset.ckr; ga('mwedit'); }
-    if (e.target.closest('[data-ckw]')) { ov.remove(); ga('winkel'); }
+    const r = e.target.closest('[data-ckr]'); if (r) { ov.remove(); naarWA('sub', 'team'); }
+    if (e.target.closest('[data-ckw]')) { ov.remove(); naarWA('sub', 'winkel'); }
   });
 }
 /* hulp */

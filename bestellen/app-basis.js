@@ -41,20 +41,6 @@ const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch 
 
 /* ---------- Supabase ---------- */
 let sess = INAPP ? { kind: 'wa' } : ls.get('cba-sess');
-async function authCall(grant, body) {
-  const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error_description || j.msg || j.message || 'Inloggen mislukt');
-  sess = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || body.email || (sess && sess.email) || '', kind: grant === 'refresh_token' ? (sess && sess.kind) || 'email' : 'email' };
-  ls.set('cba-sess', sess); return sess;
-}
-async function anoniem() {
-  const r = await fetch(`${SB_URL}/auth/v1/signup`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: {} }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) throw new Error(/anonymous/i.test(j.msg || j.message || '') ? 'Koppelen staat nog niet aan in Supabase (anoniem inloggen).' : (j.msg || j.message || 'Koppelen mislukt'));
-  sess = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: '', kind: 'anon' };
-  ls.set('cba-sess', sess); return sess;
-}
 const rpc = (fn, body) => rest('rpc/' + fn, { method: 'POST', body: body || {} });
 async function token() { // 3.0: de inlog van de Winkelapp (die ververst het token zelf)
   let t = null; try { t = INAPP && await parent.waToken(); } catch (e) { }

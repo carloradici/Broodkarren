@@ -10,7 +10,7 @@ function startPunten() {
     ['auto', 'Verkoop komt elke dag vanzelf binnen', !!last && C.diff(last, C.today()) <= 1, () => naarBeheer('auto')],
     ['route', 'Looproute nalopen', !!st.route, () => ga('route'), 1],
     ['bo', 'Brood Opzet koppelen', !!(i.bo && i.bo.url && S.bo), () => naarBeheer('brood')],
-    ['mw', 'Eerste medewerker toevoegen', mwLijst().some(m => m.rol !== 'beheerder' && !/^test$/i.test(m.naam || '')), () => ga('medewerkers')]];
+    ['mw', 'Eerste medewerker toevoegen', mwLijst().some(m => m.rol !== 'beheerder' && !/^test$/i.test(m.naam || '')), () => naarWA('sub', 'team')]];
 }
 function startHtml() {
   const p = startPunten(), klaar = p.filter(x => x[2]).length; if (klaar === p.length) return '';

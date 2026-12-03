@@ -33,77 +33,22 @@ function loginKader(onder, inhoud, compact) {
   document.body.classList.add('inlog'); $('nav.tabs').classList.add('hide'); $('#kop').classList.add('hide'); ['#updBalk', '#oefenBalk'].forEach(s => $(s) && $(s).remove());
   $('#app').innerHTML = compact ? `<div class="login compact"><img class="merklogo" src="${logoSrc()}" alt="Coop"><div class="merkregel">${KLEMBORD}<h1>Besteladvies</h1></div>${inhoud}` : `<div class="login"><img class="merklogo" src="${logoSrc()}" alt="Coop">${KLEMBORD}<h1>Besteladvies</h1><div class="ond">${onder}</div>${inhoud}<div class="versie">${esc((WINKEL && WINKEL.naam) || 'Coop Vogelenzang')} · versie ${VERSIE}</div></div>`;
 }
-function showLogin(msg) {
+function showLogin() { // 11.15: Bestellen opent alleen nog in de Coop Winkelapp (en als demo/test)
   if (DEMO) {
     loginKader('Testversie', `<p>Deze testversie gebruikt voorbeelddata. Kies hoe je wilt kijken:</p><div class="form"><button class="btn" id="dA">Bekijk als beheerder</button><button class="btn sec" id="dW">Bekijk als medewerker</button></div>`);
     $('#dA').onclick = () => startDemo('admin'); $('#dW').onclick = () => startDemo('winkel'); return;
   }
-  const modus = ui.loginModus || 'code';
-  loginKader('Toestel koppelen', `<div class="segment"><button class="${modus === 'code' ? 'aan' : ''}" data-mo="code">Met koppelcode</button><button class="${modus === 'mail' ? 'aan' : ''}" data-mo="mail">Met e-mail</button></div>
-  ${modus === 'code' ? `<p>Vraag de beheerder om de koppelcode van de winkel (Meer → Winkel). Daarna kies je je naam en vul je je pincode in.</p><div class="form"><label for="lC">Koppelcode</label><input type="text" id="lC" class="codeveld" placeholder="Bijv. K7MX4PQ2" autocapitalize="characters" autocomplete="off"><button class="btn" id="lK">Koppelen</button><div class="msg" id="lM">${esc(msg || '')}</div></div>` :
-  `<p>${ui.pinVergeten ? 'Log in met je e-mail. Daarna kies je een nieuwe pincode.' : 'Voor de eigenaar van de winkel. Daarna log je in met je pincode.'}</p><div class="form"><label for="lE">E-mailadres</label><input type="email" id="lE" placeholder="voorbeeld@voorbeeld.nl" autocomplete="username"><label for="lP">Wachtwoord</label><input type="password" id="lP" autocomplete="current-password"><button class="btn" id="lB">Inloggen</button><div class="msg" id="lM">${esc(msg || '')}</div></div>`}`);
-  document.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { ui.loginModus = b.dataset.mo; showLogin(); });
-  if (modus === 'code') {
-    const go = async () => { const code = $('#lC').value.replace(/\s+/g, '').toUpperCase(); if (!code) return; $('#lM').textContent = 'Bezig…'; try { if (!sess || sess.kind !== 'anon') await anoniem(); const w = await rpc('koppel', { code }); if (!w) throw new Error('Deze koppelcode klopt niet, is verlopen of is al gebruikt. Vraag de beheerder om een nieuwe code.'); W = w; ls.set('cba-w', W); mw = null; ls.del('cba-mw'); start(); } catch (e) { $('#lM').textContent = !navigator.onLine || /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Geen internet. Koppelen kan alleen met internet.' : e.message; } };
-    $('#lK').onclick = go; $('#lC').onkeydown = e => { if (e.key === 'Enter') go(); };
-  } else {
-    const go = async () => { $('#lM').textContent = 'Bezig…'; try { await authCall('password', { email: $('#lE').value.trim(), password: $('#lP').value }); mw = null; ls.del('cba-mw'); OPEN = false; VERS_IN = true; start(); } catch (e) { $('#lM').textContent = /Invalid login/i.test(e.message) ? 'E-mailadres of wachtwoord klopt niet.' : !navigator.onLine || /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Geen internet. Inloggen met e-mail kan alleen met internet.' : e.message; } };
-    $('#lB').onclick = go; $('#lP').onkeydown = e => { if (e.key === 'Enter') go(); };
-  }
+  loginKader('Bestellen', '<p>Bestellen zit in de Coop Winkelapp. Open de Winkelapp en kies Bestellen.</p><div class="form"><a class="btn" href="../?deel=bestellen">Open de Winkelapp</a></div>');
 }
 /* 2.25: bij ontkoppelen of uitloggen niets van de winkel op het toestel laten staan */
 async function wisLokaal() { try { const d = await dbp; if (d) d.close(); } catch (e) { } for (const n of ['coop-besteladvies', 'cba-pdf']) try { indexedDB.deleteDatabase(n); } catch (e) { }
   try { Object.keys(localStorage).filter(k => k.startsWith('cba-') && k !== 'cba-updopen').forEach(k => localStorage.removeItem(k)); } catch (e) { } try { (await caches.keys()).forEach(k => k.startsWith('cba-data') && caches.delete(k)); } catch (e) { } }
-function ontkoppeld() { wisLokaal(); sess = null; ls.del('cba-sess'); mw = null; ls.del('cba-mw'); showLogin('Dit toestel is niet (meer) gekoppeld. Vraag de beheerder om de koppelcode.'); }
-function geenWinkel() { loginKader('Geen winkel', '<p>Dit account hoort nog bij geen enkele winkel. Vraag de eigenaar om je als beheerder toe te voegen.</p><div class="form"><button class="btn sec" id="lUit">Uitloggen</button></div>'); $('#lUit').onclick = () => { sess = null; ls.del('cba-sess'); showLogin(); }; }
-function kiesWinkel() {
-  loginKader('Kies een winkel', `<div class="form namen">${winkels.map(w => `<button class="btn" data-w="${w.id}">${esc(w.naam)}<small>${esc(w.plaats || '')}</small></button>`).join('')}</div>`);
-  document.querySelectorAll('[data-w]').forEach(b => b.onclick = async () => { await saveCache(); W = b.dataset.w; ls.set('cba-w', W); mw = null; ls.del('cba-mw'); OPEN = false; S.dagen = {}; S.dagMeta = {}; S.boeken = {}; S.kassa = {}; M = null; start(); });
-}
-// 2.25: offline-pincode met PBKDF2 en zout (oude SHA-256 wordt bij de eerstvolgende online login vervangen)
-async function pinHash2(id, pin, zout) { const z = zout || [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), k = await crypto.subtle.importKey('raw', new TextEncoder().encode(id + ':' + pin), 'PBKDF2', false, ['deriveBits']);
-  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(z), iterations: 200000, hash: 'SHA-256' }, k, 256); return 'p2:' + z + ':' + [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-const pinCheck = async (h, id, pin) => !!h && (h.startsWith('p2:') ? h === await pinHash2(id, pin, h.split(':')[1]) : h === await pinHash(id, pin));
-const pinZwak = p => /^(\d)\1{3}$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p); // 2.30: milder, alleen 4 dezelfde of op een rij
-const pinReden = p => (/^(\d)\1{3}$/.test(p) ? '4 dezelfde cijfers' : 'Cijfers op een rij') + ' is te makkelijk te raden. Kies een andere pincode.';
-async function pinHash(id, pin) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + ':' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return id + ':' + pin; } }
-/* ---------- inloggen: naam + pincode, elke keer bij openen ---------- */
-function berekenEigenaar() { if (!WINKEL || WINKEL.rol !== 'beheer' || !mw) return false; if (INAPP && !DEMO) return (huidigeMw() || {}).rol === 'beheerder'; if (DEMO) return mw.id === 'd1'; const em = ls.get('cba-emw:' + W); return !!(isMail() && em && em.id === mw.id); }
-function demoNamen() { return DEMO_MW.map(m => Object.assign({}, m, { eigen: m.id === 'd1' && WINKEL && WINKEL.rol === 'beheer', mail: m.id === 'd1' })); }
-const IN = { namen: [], keuze: null, pin: '', eerste: null, msg: '', blokTot: 0, start: '' };
-function naarMail(msg, vergeten) { OPEN = false; sess = null; ls.del('cba-sess'); mw = null; ls.del('cba-mw'); ui.loginModus = 'mail'; ui.pinVergeten = !!vergeten; showLogin(msg); }
+/* ---------- inloggen: via de Winkelapp (demo: meteen binnen) ---------- */
+function berekenEigenaar() { if (!WINKEL || WINKEL.rol !== 'beheer' || !mw) return false; return DEMO ? mw.id === 'd1' : (huidigeMw() || {}).rol === 'beheerder'; }
 function opruimen() { const u = $('#undoBalk'); if (u) u.remove(); document.querySelectorAll('.sheet,.telmodus').forEach(x => x.remove()); telHook = null; }
 async function inlogScherm(msg) {
-  if (INAPP && !DEMO) return waIn(msg);
-  OPEN = false; mw = null; ls.del('cba-mw'); opruimen();
-  IN.pin = ''; IN.eerste = null; IN.msg = msg || ''; IN.faceAuto = false;
-  if (DEMO) { IN.namen = demoNamen(); return tekenInlog(); }
-  const cache = W && ls.get('cba-namen:' + W);
-  if (cache && !ui.pinVergeten && !VERS_IN) { IN.namen = cache; tekenInlog(); } else loginKader('Inloggen', '<p>Even geduld…</p>');
-  try {
-    winkels = await rpc('mijn_winkels');
-    if (!winkels.length) return sess && sess.kind === 'anon' ? ontkoppeld() : geenWinkel();
-    if (!W || !winkels.some(x => x.id === W)) { if (winkels.length === 1) { W = winkels[0].id; ls.set('cba-w', W); } else return kiesWinkel(); }
-    WINKEL = winkels.find(x => x.id === W);
-    if (WINKEL.rol === 'beheer' && isMail()) {
-      await rpc('eigen_toestel', { w: W });
-      const r = await rpc('eigenaar_mw', { w: W, nm: null });
-      if (r && r.nodig) return naamScherm(r.namen || []);
-      ls.set('cba-emw:' + W, { id: r.id, naam: r.naam });
-      if (ui.pinVergeten) {
-        if (!VERS_IN) return naarMail('Log in met je e-mail. Daarna kies je een nieuwe pincode.', true);
-        if (!(await rpc('eigenaar_pin_reset', { w: W }))) return naarMail('Log opnieuw in met je e-mail om een nieuwe pincode te kiezen.', true);
-        const lok = ls.get('cba-pin') || {}; delete lok[r.id]; ls.set('cba-pin', lok); ls.del('cba-face:' + W); ls.del('cba-face2:' + W + ':' + r.id); ui.pinVergeten = false;
-      }
-      if (VERS_IN) IN.keuze = r.id;
-    }
-    await rpc('vergrendel', { w: W }).catch(() => { });
-    IN.namen = await rpc('namen', { w: W }); ls.set('cba-namen:' + W, IN.namen);
-    tekenInlog();
-  } catch (e) {
-    if (/niet ingelogd|refresh|Invalid Refresh|401|JWT/i.test(e.message) && navigator.onLine) return isMail() ? naarMail('Je sessie is verlopen. Log opnieuw in met je e-mail.') : ontkoppeld();
-    if (!cache) { loginKader('Geen verbinding', '<p>Er is geen internet. De eerste keer inloggen op dit toestel, met e-mail, koppelcode of je pincode, kan alleen met internet. Daarna kun je op dit toestel ook zonder internet inloggen met je pincode.</p><div class="form"><button class="btn" id="opn">Opnieuw proberen</button></div>'); $('#opn').onclick = () => inlogScherm(); }
-  }
+  if (!DEMO) return INAPP ? waIn(msg) : showLogin();
+  OPEN = false; mw = null; ls.del('cba-mw'); opruimen(); showLogin();
 }
 async function waIn(msg) { // 3.0: wie in de Winkelapp is ingelogd, is hier ook ingelogd (sessie maakt de server bij pincode/Face ID; schema ba)
   OPEN = false; mw = null; opruimen(); const w = waNu('waWinkel'); let p = null; try { p = w && await rpc('persoon', { w }); } catch (e) { }
@@ -112,101 +57,12 @@ async function waIn(msg) { // 3.0: wie in de Winkelapp is ingelogd, is hier ook 
   if (ls.get('cba-w') !== w) { outbox = []; await iset('outbox', []); } // andere database: oude wachtrij hoort niet meer bij deze winkel
   W = w; ls.set('cba-w', W); mw = { id: p.id, naam: p.naam }; ls.set('cba-mw', mw); VERS_IN = false; OPEN = true; start();
 }
-function naamScherm(namen) {
-  loginKader('Wie ben jij?', `<p>Eenmalig: kies je naam of vul hem in. Daarna kies je een pincode.</p><div class="form namen">${namen.map(n => `<button class="btn" data-nm="${esc(n)}">${esc(n)}<small>beheerder</small></button>`).join('')}</div><div class="form"><label for="nmI">${namen.length ? 'Of vul je naam in' : 'Jouw naam'}</label><input type="text" id="nmI" placeholder="Bijv. Carlo" autocomplete="given-name"><button class="btn" id="nmB">Verder</button><div class="msg" id="nmM"></div></div>`);
-  const kies = async n => { try { const r = await rpc('eigenaar_mw', { w: W, nm: n }); ls.set('cba-emw:' + W, { id: r.id, naam: r.naam }); IN.keuze = r.id; inlogScherm(); } catch (e) { $('#nmM').textContent = e.message; } };
-  document.querySelectorAll('[data-nm]').forEach(b => b.onclick = () => kies(b.dataset.nm));
-  $('#nmB').onclick = () => { const n = $('#nmI').value.trim(); if (!n) return ($('#nmM').textContent = 'Vul je naam in.'); kies(n); };
-}
-const FACE_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8.5 9v1.5M15.5 9v1.5M12 9v4h-1M9 16.2c1.8 1.3 4.2 1.3 6 0"/></svg>';
-function faceKan() { return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext !== false); }
-function faceCfg(mid) { ls.del('cba-face:' + W); ls.del('cba-face2:' + W + ':' + mid); return ls.get('cba-face3:' + W + ':' + mid); } // 2.29: oude Face ID (geheim op het toestel) vervalt
-const faceFn = async body => { const r = await fetch(`${SB_URL}/functions/v1/face`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ w: W }, body)) }); return r.json().catch(() => ({})); };
-function faceVoor(g) { return !!(g && g.rol === 'beheerder' && faceCfg(g.id) && faceKan()); }
-function kanFace() { const m = huidigeMw(); return !DEMO && !!m && m.rol === 'beheerder'; }
-const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const unb64u = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); t += '='.repeat((4 - t.length % 4) % 4); return Uint8Array.from(atob(t), c => c.charCodeAt(0)); };
-function tekenInlog() {
-  const lijst = IN.namen || [];
-  if (!IN.keuze || !lijst.some(m => m.id === IN.keuze)) { const l = ls.get('cba-laatste:' + W); IN.keuze = lijst.some(m => m.id === l) ? l : null; }
-  const g = lijst.find(m => m.id === IN.keuze); const nieuw = g && !g.heeft_pin, sc = nieuw && !g.mail && IN.start.length < 6; // 2.29: nieuwe pincode alleen met startcode van de beheerder
-  const label = !g ? 'Pincode' : sc ? 'Startcode van de beheerder (6 cijfers)' : nieuw ? (IN.eerste ? 'Herhaal je pincode' : 'Kies je pincode (4 cijfers)') : 'Pincode';
-  const face = faceVoor(g);
-  loginKader('Inloggen', `<div class="form inlog"><label for="iNaam">Naam</label><div class="naamkeuze"><select id="iNaam" aria-label="Kies je naam"><option value="" ${g ? '' : 'selected'} disabled>Kies je naam</option>${lijst.map(m => `<option value="${m.id}" ${m.id === IN.keuze ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</select>${g && g.rol === 'beheerder' ? '<span class="rol">Beheerder</span>' : ''}<span class="pijlneer">▾</span></div>
-  ${`<label>${label}</label><div class="pinbolletjes" id="iDots">${(sc ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3]).map(i => `<i class="${i < (sc ? IN.start : IN.pin).length ? 'vol' : ''}"></i>`).join('')}</div><div class="msg" id="iM">${esc(IN.msg)}</div>
-  <div class="cijferblok">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-cijfer="${n}">${n}</button>`).join('')}${face ? `<button class="wis" id="iFace" aria-label="Inloggen met Face ID">${FACE_SVG}</button>` : '<span></span>'}<button data-cijfer="0">0</button><button class="wis" id="iWis" aria-label="Wissen">⌫</button></div>
-  <p class="merkhint">${!g ? (lijst.length ? 'Kies eerst je naam.' : 'Er zijn nog geen medewerkers. De beheerder voegt ze toe via Meer → Medewerkers.') : face ? 'Tik linksonder voor Face ID, of vul je pincode in' : sc ? 'Deze code krijg je van de beheerder. Daarna kies je zelf je pincode.' : nieuw && g.mail && !g.eigen ? 'Deze pincode stel je eenmalig in op je eigen telefoon.' : 'Na het 4e cijfer log je automatisch in'}</p>
-  ${g && g.eigen ? '<button class="merklink" id="iVerg">Pincode vergeten</button>' : ''}`}
-  ${winkels.length > 1 ? '<button class="merklink" id="iWinkel">Andere winkel</button>' : ''}</div>`, true);
-  $('#iNaam').onchange = e => { IN.keuze = e.target.value; IN.pin = ''; IN.eerste = null; IN.start = ''; IN.msg = ''; tekenInlog(); };
-  const wk = $('#iWinkel'); if (wk) wk.onclick = () => { W = null; ls.del('cba-w'); kiesWinkel(); };
-  const dots = () => { const d = $('#iDots'); if (d) d.querySelectorAll('i').forEach((x, i) => x.classList.toggle('vol', i < (sc ? IN.start : IN.pin).length)); };
-  document.querySelectorAll('[data-cijfer]').forEach(b => b.onclick = () => { if (!g) { const m = $('#iM'); if (m) m.textContent = 'Kies eerst je naam.'; const s2 = $('.naamkeuze'); if (s2) { s2.classList.remove('fout'); void s2.offsetWidth; s2.classList.add('fout'); } return; } if (sc) { IN.start += b.dataset.cijfer; if (IN.start.length === 6) { IN.msg = ''; setTimeout(tekenInlog, 120); } return dots(); } if (IN.pin.length >= 4) return; IN.pin += b.dataset.cijfer; dots(); if (IN.pin.length === 4) setTimeout(() => probeerPin(g), 120); });
-  $('#iWis').onclick = () => { if (sc) IN.start = IN.start.slice(0, -1); else IN.pin = IN.pin.slice(0, -1); dots(); };
-  const fb = $('#iFace'); if (fb) fb.onclick = () => faceLogin();
-  const vg = $('#iVerg'); if (vg) vg.onclick = () => DEMO ? toast('In de echte app log je dan opnieuw in met je e-mail') : naarMail('Log in met je e-mail. Daarna kies je een nieuwe pincode.', true);
-}
-function pinFout(t) { IN.pin = ''; IN.msg = t; tekenInlog(); const d = $('#iDots'); if (d) d.classList.add('fout'); }
-async function probeerPin(g) {
-  const p = IN.pin;
-  if (!g.heeft_pin && !IN.eerste) { if (pinZwak(p)) return pinFout(pinReden(p)); IN.eerste = p; IN.pin = ''; IN.msg = ''; return tekenInlog(); }
-  if (!g.heeft_pin && IN.eerste !== p) { IN.eerste = null; return pinFout('De twee pincodes zijn niet gelijk. Kies opnieuw.'); }
-  const bt = Math.max(IN.blokTot, ls.get('cba-pinblok') || 0); if (Date.now() < bt) return pinFout(`Te vaak fout. Probeer het over ${Math.ceil((bt - Date.now()) / 1000)} seconden opnieuw.`);
-  IN.msg = 'Bezig…'; const m = $('#iM'); if (m) m.textContent = IN.msg;
-  let ok = false;
-  if (DEMO) { if (!g.heeft_pin && !g.mail && IN.start !== '123456') { IN.start = ''; IN.eerste = null; return pinFout('Startcode klopt niet. Vraag de beheerder om een nieuwe.'); } ok = !g.heeft_pin || p === '1234'; }
-  else {
-    const lok = ls.get('cba-pin') || {}; let r = null;
-    try { r = await rpc('pin_login', Object.assign({ w: W, mid: g.id, pin: p }, !g.heeft_pin && IN.start ? { start: IN.start } : {})); }
-    catch (e) { if (/^\d{3}:/.test(e.message)) return pinFout('Inloggen lukt nu niet. Vraag de beheerder of je account nog actief is.');
-      if (!lok[g.id] || Date.now() - (ls.get('cba-online') || 0) > 3 * 864e5) return pinFout('Geen internet. Probeer het opnieuw zodra je verbinding hebt.'); }
-    IN.online = !!r; IN.r = r; if (r) {
-      ok = !!r.ok;
-      if (r.wacht) { IN.blokTot = Date.now() + r.wacht * 1000; return pinFout(`5 keer fout. Wacht ${r.wacht} seconden.`); }
-      if (r.start) { IN.start = ''; IN.eerste = null; return pinFout(r.wacht ? `Te vaak fout. Wacht ${r.wacht} seconden.` : 'Startcode klopt niet of is verlopen. Vraag de beheerder om een nieuwe.'); }
-      if (r.zwak && !r.ok) { IN.eerste = null; return pinFout('Te makkelijk te raden (4 dezelfde cijfers of cijfers op een rij). Kies een andere.'); }
-      if (r.mail) { IN.eerste = null; return pinFout('Deze pincode stel je eenmalig in op je eigen telefoon (inloggen met e-mail).'); }
-      if (!ok) { IN.eerste = null; return pinFout(r.fout ? `Pincode klopt niet (${r.fout} van 5).` : 'Pincode klopt niet.'); }
-    } else {
-      ok = await pinCheck(lok[g.id], g.id, p);
-      if (!ok) { const f = (ls.get('cba-pinfout') || 0) + 1; if (f >= 5) { ls.set('cba-pinfout', 0); ls.set('cba-pinblok', Date.now() + 300000); return pinFout('5 keer fout. Wacht 5 minuten.'); } ls.set('cba-pinfout', f); return pinFout(`Pincode klopt niet (${f} van 5).`); }
-    }
-  }
-  if (!ok) return pinFout('Pincode klopt niet.');
-  const lok = ls.get('cba-pin') || {}; lok[g.id] = await pinHash2(g.id, p); ls.set('cba-pin', lok); ls.set('cba-pinfout', 0); if (IN.online) ls.set('cba-online', Date.now());
-  g.heeft_pin = true; IN.start = ''; ingelogd(g);
-  if (IN.online && IN.r && IN.r.zwak) setTimeout(() => { toast('Je pincode is te makkelijk te raden. Kies een nieuwe.'); pinWijzigen(); }, 1500);
-}
-async function faceLogin(auto) {
-  const g = (IN.namen || []).find(m => m.id === IN.keuze); if (!faceVoor(g)) return;
-  const f = faceCfg(g.id);
-  try {
-    const u = await faceFn({ soort: 'uitdaging', mid: g.id, cred: f.cred }); if (!u.c) { if (u.weg) ls.del('cba-face3:' + W + ':' + g.id); return pinFout(u.weg ? 'Face ID is uitgezet. Zet het opnieuw aan onder Meer → Pincode en Face ID.' : 'Face ID lukte niet. Gebruik je pincode.'); }
-    const a = await navigator.credentials.get({ publicKey: { challenge: unb64u(u.c), allowCredentials: [{ type: 'public-key', id: unb64u(f.cred) }], userVerification: 'required', timeout: 60000 } });
-    const r = await faceFn({ soort: 'login', mid: g.id, cred: f.cred, ad: b64u(a.response.authenticatorData), cd: b64u(a.response.clientDataJSON), sig: b64u(a.response.signature) });
-    if (!r || !r.ok) return pinFout('Face ID lukte niet. Gebruik je pincode.');
-    ingelogd(g);
-  } catch (e) { if (auto) return; pinFout(e && e.name === 'NotAllowedError' ? 'Face ID geannuleerd. Gebruik je pincode.' : 'Face ID lukte niet. Gebruik je pincode.'); }
-}
-function ingelogd(g) {
-  ls.set('cba-laatste:' + W, g.id); IN.msg = ''; IN.eerste = null; IN.pin = '';
+function ingelogd(g) { // alleen nog de demo/test
   mw = { id: g.id, naam: g.naam }; ls.set('cba-mw', mw); OPEN = true; VERS_IN = false; if (INAPP) ls.set('cba-wa-mw', { wa: waNu('waWie'), mw: g.id, t: Date.now() }); // 2.33: in de Winkelapp geen tweede slot
   eigenaar = berekenEigenaar(); rol = eigenaar ? 'admin' : 'winkel';
   if (!DEMO) return start();
   S.pref = Object.assign({}, (ls.get('cba-pref-' + wieSleutel()) || {})); pasPrefToe();
   shell(); if (!M) rebuild(); ui.tab = startTab(); render(); tourAlsNodig(); nieuwsNaStart(); setTimeout(weerHist, 2500); setTimeout(kwAutoHaal, 4000); setTimeout(boekAutoHaal, 12000); setTimeout(versAutoHaal, 6000); setTimeout(pdfOpruimen, 8000); setTimeout(boHaal, 3000);
-}
-async function faceInstellen() {
-  if (DEMO) return toast('Face ID werkt alleen in de echte app');
-  const f = faceCfg(mw.id);
-  if (f) { try { await faceFn({ soort: 'uit', mid: mw.id }); } catch (e) { } ls.del('cba-face3:' + W + ':' + mw.id); toast('Face ID staat uit'); return render(); }
-  if (!faceKan()) return toast('Face ID wordt op dit toestel niet ondersteund');
-  try {
-    const c = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Besteladvies' }, user: { id: new TextEncoder().encode(mw.id), name: mw.naam, displayName: mw.naam }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000 } });
-    const pub = c.response.getPublicKey && c.response.getPublicKey(); if (!pub) return toast('Face ID wordt op dit toestel niet ondersteund');
-    const r = await faceFn({ soort: 'aan', mid: mw.id, cred: b64u(c.rawId), pub: b64u(pub), alg: c.response.getPublicKeyAlgorithm() }); if (!r.ok) throw new Error('Niet gelukt');
-    ls.set('cba-face3:' + W + ':' + mw.id, { cred: b64u(c.rawId), mid: mw.id }); toast('Face ID staat aan'); render();
-  } catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Face ID geannuleerd' : 'Face ID aanzetten lukte niet'); }
 }
 document.addEventListener('click', e => { if (e.target && e.target.matches && e.target.matches('input[type=file]')) kiestBestand = true; }, true);
 document.addEventListener('change', e => { if (e.target && e.target.matches && e.target.matches('input[type=file]')) kiestBestand = false; }, true);
@@ -227,7 +83,7 @@ function startDemo(r) {
   S.dagMeta = {}; Object.keys(d.dagen).forEach(k => S.dagMeta[k] = 'demo'); S.bo = d.bo ? (o => Object.assign({}, d.bo, { nu: C.add(d.bo.nu, o), t: Date.now(), dagen: Object.fromEntries(Object.entries(d.bo.dagen).map(([k, v]) => [C.add(k, o), v])) }))(C.diff(d.bo.nu, C.today())) : null;
   W = 'demo'; WINKEL = { id: 'demo', naam: 'Coop Vogelenzang', plaats: 'Vogelenzang', rol: r === 'admin' ? 'beheer' : 'toestel' }; winkels = [WINKEL];
   sess = { email: r === 'admin' ? 'carlo@coopvogelenzang.nl' : '', kind: r === 'admin' ? 'email' : 'anon' };
-  rebuild(); IN.keuze = r === 'admin' ? 'd1' : null; inlogScherm();
+  rebuild(); ingelogd(DEMO_MW[r === 'admin' ? 0 : 1]);
 }
 async function start() {
   if (!OPEN) updOpen();

@@ -25,9 +25,6 @@ function renderScherm(soft) {
   else if (ui.tab === 'assort') renderAssort();
   else if (ui.tab === 'beheer') renderBeheer();
   else if (ui.tab === 'meer') renderMeer();
-  else if (ui.tab === 'medewerkers') renderMedewerkers();
-  else if (ui.tab === 'mwedit') renderMwEdit();
-  else if (ui.tab === 'winkel') renderWinkel();
   else if (ui.tab === 'meldingen') renderMeldingen();
   else if (ui.tab === 'appinst') renderAppInst();
   else if (ui.tab === 'vandaag') renderVandaag();
@@ -199,71 +196,6 @@ function bevestig(titel, tekst, ja, nee) {
 }
 
 /* ---------- meer ---------- */
-function pinWijzigen() {
-  sheet(`<h2 style="margin:0">Pincode wijzigen</h2><div class="form"><label>Huidige pincode</label><input type="password" id="pw0" inputmode="numeric" maxlength="4" class="codeveld"><label>Nieuwe pincode</label><input type="password" id="pw1" inputmode="numeric" maxlength="4" class="codeveld"><label>Herhaal nieuwe pincode</label><input type="password" id="pw2" inputmode="numeric" maxlength="4" class="codeveld"><div class="msg" id="pwM"></div><div class="row"><button class="btn sec" data-x style="flex:1">Annuleren</button><button class="btn" data-pw style="flex:1">Opslaan</button></div></div>${kanFace() ? `<h2 style="margin:18px 0 0">Face ID</h2><p class="small">${faceCfg(mw.id) ? 'Face ID staat aan op dit toestel. Je kunt ook altijd met je pincode inloggen.' : 'Log in met je gezicht in plaats van je pincode. Alleen voor jou, op dit toestel.'}</p><button class="btn ${faceCfg(mw.id) ? 'sec' : ''}" data-face>${faceCfg(mw.id) ? 'Face ID uitzetten' : 'Face ID aanzetten'}</button>` : ''}`, async (e, ov) => {
-    if (e.target.closest && e.target.closest('[data-face]')) { if (faceCfg(mw.id) && !(await bevestig('Face ID uitzetten?', 'Daarna log je op dit toestel alleen nog in met je pincode.', 'Uitzetten', 'Annuleren'))) return; ov.remove(); return faceInstellen(); }
-    if (e.target.dataset.pw === undefined) return;
-    const o = $('#pw0').value.trim(), n = $('#pw1').value.trim(), msg = $('#pwM');
-    if (!/^\d{4}$/.test(n)) return msg.textContent = 'Een pincode bestaat uit 4 cijfers.'; if (pinZwak(n)) return msg.textContent = pinReden(n);
-    if (n !== $('#pw2').value.trim()) return msg.textContent = 'De nieuwe pincodes zijn niet gelijk.';
-    try { const ok = DEMO ? o === '1234' : await rpc('pin_wijzigen', { w: W, mid: mw.id, oud: o, nieuw: n }); if (!ok) return msg.textContent = 'De huidige pincode klopt niet.'; const lok = ls.get('cba-pin') || {}; lok[mw.id] = await pinHash2(mw.id, n); ls.set('cba-pin', lok); ov.remove(); toast('Pincode gewijzigd'); }
-    catch (x) { msg.textContent = 'Lukt nu niet: ' + x.message; }
-  });
-}
-/* 2.29: startcode (6 cijfers, 3 dagen, één keer) waarmee een medewerker zelf zijn eerste pincode kiest */
-async function startcode(m) { let c = '123456'; if (!DEMO) { try { c = await rpc('reset_pin', { w: W, mid: m.id }); } catch (e) { return toast('Startcode maken lukte niet: ' + e.message); } if (!c) return toast(m.email ? 'Deze persoon logt in met e-mail' : 'Pincode gereset'); m.heeft_pin = false; mwOpslaan(async () => { }); }
-  sheet(`<h2 style="margin:0">Startcode voor ${esc(m.naam)}</h2><p class="startcode">${esc(String(c).replace(/(\d{3})(\d{3})/, '$1 $2'))}</p><p class="small">Geef deze code persoonlijk. Bij de eerste keer inloggen tikt ${esc(m.naam)} deze code in en kiest daarna zelf een pincode. De code werkt 3 dagen en maar één keer.</p><button class="btn" data-x style="width:100%">Klaar</button>`); }
-async function mwOpslaan(f) {
-  await adminDo(async () => { await f(); if (!DEMO) { const r = await rest(wq('medewerkers?select=id,naam,rol,rechten,actief,heeft_pin,email&order=naam.asc')); S.medewerkers = r.filter(m => m.actief !== false); } });
-}
-function renderMedewerkers() {
-  const v = $('#view'); const lijst = mwLijst();
-  const samenvat = m => { if (m.rol === 'beheerder') return 'Beheerder · alles'; const R = Object.assign(presetRechten('medewerker'), m.rechten || {}); const od = ONDERDELEN.filter(o => R['o_' + o[0]]).map(o => o[1]); return `${m.rol === 'leider' ? 'Afdelingsleider' : 'Vakkenvuller'} · ${od.length === 6 ? 'alle onderdelen' : od.join(', ') || 'geen onderdelen'}`; };
-  v.innerHTML = `<div class="blk lijstblok">${lijst.map(m => `<button class="rijknop" data-mwid="${m.id}"><span><b>${esc(m.naam)}</b><br><span class="small">${m.email ? 'Eigenaar · ' : ''}${samenvat(m)} · ${m.heeft_pin ? 'pincode ingesteld' : 'nog geen pincode'}</span></span><span class="pijl">›</span></button>`).join('') || '<div class="small" style="padding:14px 16px">Nog geen medewerkers.</div>'}</div>
-  <div class="blk"><h2>Medewerker toevoegen</h2><div class="row"><input type="text" id="mwN" placeholder="Naam" style="flex:1"><button class="btn sm" id="mwAdd">Toevoegen</button></div><button class="btn sm sec" id="mwCk" style="width:100%;margin-top:10px">✅ Checklist nieuwe medewerker</button><p class="small">Nieuwe medewerkers krijgen de rechten van "Vakkenvuller". Tik daarna op de naam om ze aan te passen. Ze kiezen zelf hun pincode bij de eerste keer.</p></div>`;
-  v.querySelectorAll('[data-mwid]').forEach(b => b.onclick = () => { ui.mwId = b.dataset.mwid; ga('mwedit'); });
-  $('#mwAdd').onclick = () => { const n = $('#mwN').value.trim(); if (!n) return toast('Vul een naam in'); const row = { naam: n, rol: 'medewerker', rechten: presetRechten('medewerker') }; mwOpslaan(async () => { if (DEMO) DEMO_MW.push(Object.assign({ id: 'd' + Date.now(), heeft_pin: false }, row)); else { const [nw] = await rest('medewerkers', { method: 'POST', body: metW([row]), headers: { Prefer: 'return=representation' } }); row.id = nw && nw.id; } log('team', `Medewerker toegevoegd: ${n}`); }).then(() => { nieuwChecklist(n); if (row.id || DEMO) startcode(Object.assign({ naam: n }, row)); }); };
-  const ck = $('#mwCk'); if (ck) ck.onclick = () => nieuwChecklist();
-}
-function renderMwEdit() {
-  const v = $('#view'); const m = mwLijst().find(x => x.id === ui.mwId); if (!m) return ga('medewerkers');
-  const R = Object.assign(presetRechten('medewerker'), m.rechten || {}); const beh = m.rol === 'beheerder';
-  v.innerHTML = `<div class="blk"><h2>Snel kiezen</h2><div class="row"><button class="btn sm ${m.rol === 'medewerker' ? '' : 'sec'}" data-pre="medewerker">Vakkenvuller</button><button class="btn sm ${m.rol === 'leider' ? '' : 'sec'}" data-pre="leider">Afdelingsleider</button><button class="btn sm ${beh ? '' : 'sec'}" data-pre="beheerder">Beheerder</button></div><p class="small">${beh ? 'Een beheerder mag alles, ook op een gedeeld winkeltoestel.' : 'Pas hieronder per onderdeel aan wat deze medewerker mag.'}</p></div>
-  <div class="blk"><h2>Wat de rollen mogen</h2>${[['medewerker', 'Vakkenvuller'], ['leider', 'Afdelingsleider']].map(([k, n]) => `<p class="small"><b>${n}:</b> ${RECHTEN.flatMap(g => g[1]).filter(r => PRESET[k].includes(r[0])).map(r => r[1]).join(', ')}.</p>`).join('')}<p class="small"><b>Beheerder:</b> alles.</p><p class="small">Kies een rol en zet daarna per vinkje aan of uit wat afwijkt.</p></div>
-  ${RECHTEN.map(g => `<div class="blk"><h2>${g[0]} <span class="small">· ${g[1].filter(r => beh ? r[0] !== 'beginner' : R[r[0]]).length} van ${g[1].length} aan</span></h2><div class="list">${g[1].map(r => `<div class="it"><span>${r[1]}</span><input type="checkbox" class="schak" data-rt="${r[0]}" ${(beh && r[0] !== 'beginner') || (!beh && R[r[0]]) ? 'checked' : ''} ${beh ? 'disabled' : ''}></div>`).join('')}</div></div>`).join('')}
-  <div class="blk"><h2>Pincode</h2><p class="small">${m.heeft_pin ? 'Pincode is ingesteld.' : 'Nog geen pincode. Maak een startcode en geef die persoonlijk aan de medewerker; daarmee kiest hij zelf een pincode.'}</p>${m.email ? '' : `<button class="btn sec" id="mwReset" style="width:100%">${m.heeft_pin ? 'Pincode resetten' : '🔑 Startcode maken'}</button>`}<button class="btn red" id="mwWeg" style="width:100%;margin-top:10px">Medewerker verwijderen</button></div>`;
-  const patch = body => mwOpslaan(async () => { if (DEMO) Object.assign(m, body); else await rest(wq('medewerkers?id=eq.' + m.id), { method: 'PATCH', body, headers: { Prefer: 'return=minimal' }, noBody: true }); });
-  v.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { const p = b.dataset.pre; patch({ rol: p, rechten: presetRechten(p) }); log('team', `Rechten ${m.naam}: ${p}`); });
-  v.querySelectorAll('[data-rt]').forEach(c => c.onchange = () => { const r = Object.assign({}, R); r[c.dataset.rt] = c.checked; patch({ rechten: r }); });
-  const rs = $('#mwReset'); if (rs) rs.onclick = () => { if (m.heeft_pin && !ask('Pincode resetten? De medewerker kiest daarna met een startcode een nieuwe.')) return; startcode(m); };
-  $('#mwWeg').onclick = () => { if (!ask(`${m.naam} verwijderen?`)) return; mwOpslaan(async () => { if (DEMO) DEMO_MW.splice(DEMO_MW.indexOf(m), 1); else await rest(wq('medewerkers?id=eq.' + m.id), { method: 'PATCH', body: { actief: false }, headers: { Prefer: 'return=minimal' }, noBody: true }); }).then(() => ga('medewerkers')); };
-}
-function codeTekst(c) { return c ? String(c).replace(/(.{4})(?=.)/g, '$1 ') : '–'; }
-function renderWinkel() {
-  // 2.25: de koppelcode alleen ophalen voor wie toestellen mag koppelen (niet meer in de gedeelde gegevens)
-  if (!DEMO && mag('team') && !renderWinkel.bezig && Date.now() - ((S.winkel || {}).codeOm || 0) > 60000) { renderWinkel.bezig = 1; rpc('koppelcode_info', { w: W }).then(r => { S.winkel = Object.assign({}, S.winkel, { code: r && r.code, tot: r && r.tot, codeOm: Date.now() }); }).catch(() => { S.winkel = Object.assign({}, S.winkel, { codeOm: Date.now() }); }).finally(() => { renderWinkel.bezig = 0; if (ui.tab === 'winkel') renderWinkel(); }); }
-  const v = $('#view'); const w = S.winkel || {}; const tot = w.tot ? new Date(w.tot) : null; const verlopen = tot && tot < new Date();
-  const datum = tot ? `${tot.getDate()}-${tot.getMonth() + 1}-${tot.getFullYear()}` : '';
-  let h = `<div class="blk"><h2>📱 Toestellen koppelen</h2><p class="small">Medewerkerstelefoons en de winkeltelefoon koppel je met deze code. Open Besteladvies op het toestel, kies <b>Met koppelcode</b> en vul hem in.</p><div class="koppelcode">${esc(codeTekst(w.code))}</div>
-  <p class="small" style="text-align:center">${!tot || verlopen ? '<b class="rood">Geen geldige code · tik Nieuwe code</b>' : `Geldig tot ${datum} ${String(tot.getHours()).padStart(2, '0')}:${String(tot.getMinutes()).padStart(2, '0')} · <b>één keer</b> te gebruiken`} · ${w.toestellen ?? '?'} toestel${w.toestellen === 1 ? '' : 'len'} gekoppeld</p>
-  <p class="small">Een code werkt één keer en hooguit 24 uur. Na het koppelen is hij op; tik dan op <b>Nieuwe code</b> voor het volgende toestel. Gekoppelde toestellen merken hier niets van.</p>
-  <div class="row"><button class="btn sm" id="wVerl" style="flex:1">Nieuwe code</button><button class="btn sm sec" id="wDeel" style="flex:1">Delen</button></div>
-  <button class="btn sm red" id="wNieuw" style="width:100%;margin-top:10px">Alle toestellen loskoppelen</button><p class="small">Alleen als een toestel kwijt is: alle toestellen (behalve die van de eigenaar) moeten daarna opnieuw koppelen.</p></div>
-  <div class="blk"><h2>Winkelgegevens</h2><div class="form"><div class="f"><label>Plaats (voor het weer)</label><input type="text" id="wPl" value="${esc(plaatsNu())}"></div><button class="btn" id="wSave">Opslaan</button></div></div>`;
-  if (eigenaar) h += `<div class="blk"><h2>Winkels</h2><div class="list">${winkels.map(x => `<div class="it"><span><b>${esc(x.naam)}</b><br><span class="small">${esc(x.plaats || '')}</span></span>${x.id === W ? '<span class="small">huidig</span>' : `<button class="btn sm sec" data-ww="${x.id}">Wisselen</button>`}</div>`).join('')}</div>
-  <h3>Nieuwe winkel</h3><div class="form"><input type="text" id="nwN" placeholder="Naam, bijv. Coop Lisse"><input type="text" id="nwP" placeholder="Plaats"><button class="btn sm" id="nwB">Winkel aanmaken</button></div>
-  <h3>Beheerder toevoegen</h3><p class="small">Bijvoorbeeld een collega-ondernemer. Die logt in met e-mail en wachtwoord (account aanmaken in Supabase → Users).</p><div class="row"><input type="email" id="bhE" placeholder="E-mailadres" style="flex:1"><button class="btn sm" id="bhB">Toevoegen</button></div></div>`;
-  v.innerHTML = h;
-  const tekst = `Toestel koppelen voor ${(WINKEL && WINKEL.naam) || 'de winkel'}:\n1. Open ${location.origin + location.pathname} en zet de app op je beginscherm.\n2. Open de app en kies "Met koppelcode".\n3. Vul deze code in: ${w.code}\nDaarna kies je je naam en vul je je pincode in.`;
-  $('#wDeel').onclick = async () => { try { if (navigator.share) await navigator.share({ text: tekst }); else { await navigator.clipboard.writeText(tekst); toast('Gekopieerd'); } } catch (e) { try { await navigator.clipboard.writeText(tekst); toast('Gekopieerd'); } catch (x) { toast(w.code); } } };
-  const codeActie = (fn, args, txt) => adminDo(async () => { if (DEMO) { S.winkel = Object.assign({}, w, { code: Math.random().toString(36).slice(2, 10).toUpperCase(), tot: new Date(Date.now() + 864e5).toISOString() }, fn === 'nieuwe_koppelcode' ? { toestellen: 0 } : {}); return; } const r = await rpc(fn, args); S.winkel = Object.assign({}, w, { code: r.code, tot: r.tot, codeOm: Date.now() }, fn === 'nieuwe_koppelcode' ? { toestellen: 0 } : {}); log('team', txt); });
-  $('#wVerl').onclick = () => codeActie('verse_code', { w: W }, 'Nieuwe koppelcode (eenmalig, 24 uur)');
-  $('#wNieuw').onclick = () => { if (!ask('Alle toestellen loskoppelen? Ze moeten daarna allemaal opnieuw koppelen met een nieuwe code.')) return; codeActie('nieuwe_koppelcode', { w: W, dagen: 1 }, 'Alle toestellen losgekoppeld'); };
-  $('#wSave').onclick = async () => { const pl = $('#wPl').value.trim(); const data = Object.assign({}, S.inst || {}, { plaats: pl }); if ($('#wNaam')) data.beheerNaam = $('#wNaam').value.trim(); if (pl && pl !== (S.inst || {}).plaats) { const g = await geocode(pl); if (g) { data.lat = g.lat; data.lon = g.lon; } } saveInst(data); };
-  v.querySelectorAll('[data-ww]').forEach(b => b.onclick = async () => { await saveCache(); W = b.dataset.ww; ls.set('cba-w', W); S.dagen = {}; S.dagMeta = {}; S.boeken = {}; S.kassa = {}; M = null; start(); });
-  const nb = $('#nwB'); if (nb) nb.onclick = () => { const n = $('#nwN').value.trim(), p = $('#nwP').value.trim(); if (!n) return toast('Vul een naam in'); if (DEMO) return toast('Niet in de testversie'); adminDo(async () => { const id = await rpc('nieuwe_winkel', { naam: n, plaats: p }); winkels = await rpc('mijn_winkels'); toast(`${n} aangemaakt. Wissel ernaartoe om hem in te richten.`, 4000); }); };
-  const bb = $('#bhB'); if (bb) bb.onclick = () => { const e = $('#bhE').value.trim(); if (!/@/.test(e)) return toast('Vul een e-mailadres in'); if (DEMO) return toast('Niet in de testversie'); adminDo(async () => { await rpc('beheerder_toevoegen', { w: W, email: e }); }); };
-}
 
 /* ---------- app-instellingen ---------- */
 function pasPrefToe() {
@@ -290,7 +222,7 @@ function renderAppInst() {
   <div class="blk"><h2>Pincode opnieuw vragen</h2><div class="segment licht">${[[1, '1 min'], [10, '10 min'], [60, '1 uur'], [0, 'Bij opstarten']].map(o => `<button class="${slotMin() === o[0] ? 'aan' : ''}" data-slot="${o[0]}">${o[1]}</button>`).join('')}</div><p class="small">Na zo lang buiten beeld vraagt de app je pincode opnieuw. Geldt alleen voor deze telefoon. Na 12 uur moet je altijd opnieuw inloggen.</p></div>`;
   v.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { ls.set('cba-slot', +b.dataset.slot); render(true); });
   v.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => zetPref(b.dataset.pk, b.dataset.pv));
-  v.querySelectorAll('[data-pb]').forEach(c => c.onchange = () => zetPref(c.dataset.pb, c.checked)); $('#pGel').onchange = e => zetPref('stil', !e.target.checked); $('#pUpd').onchange = e => { zetPref('upd', e.target.checked); toonUpdateBalk(); render(true); };
+  v.querySelectorAll('[data-pb]').forEach(c => c.onchange = () => zetPref(c.dataset.pb, c.checked)); $('#pGel').onchange = e => zetPref('stil', !e.target.checked); const pu = $('#pUpd'); if (pu) pu.onchange = e => { zetPref('upd', e.target.checked); toonUpdateBalk(); render(true); }; // 11.15: alleen beheerder heeft dit vak
   $('#pStart').onchange = e => zetPref('start', e.target.value);
 }
 
@@ -429,7 +361,6 @@ const HULP = {
   gebruik: ['Wat wordt gebruikt', 'Hoe vaak elk scherm geopend is, op alle toestellen samen. Rood = nog nooit gebruikt: kandidaat om weg te halen.'],
   vandaag: ['Wie deed wat', 'Per persoon wat er op een dag is gedaan. Blader met ‹ › naar andere dagen.'],
   export: ['Exporteren', 'Maak een Excel-bestand van de bestellijst, de verkoop of de actieresultaten.'],
-  medewerkers: ['Medewerkers', 'Voeg medewerkers toe: je krijgt meteen een <b>startcode</b> (6 cijfers, 3 dagen geldig). Geef die persoonlijk; de medewerker tikt hem bij de eerste keer in en kiest daarna zelf een pincode. Tik op een naam voor rechten, een nieuwe startcode of pincode resetten. Makkelijke pincodes zoals 1234 worden geweigerd.'],
   mwedit: ['Rechten', 'Kies Vakkenvuller, Afdelingsleider of Beheerder en pas daarna per vinkje aan. Beginnersmodus: alleen bestellen en tellen. Alleen een beheerder kan iemand beheerder maken, en je kunt niemand een recht geven dat je zelf niet hebt.'],
   winkel: ['Winkel', 'Met de koppelcode koppel je een nieuw toestel van de winkel. Een code werkt <b>één keer</b> en hooguit 24 uur: is hij gebruikt of verlopen, tik dan op <b>Nieuwe code</b>. Gekoppelde toestellen merken daar niets van. Laat de code het liefst op je eigen scherm zien in plaats van hem via WhatsApp te sturen. <b>Alle toestellen loskoppelen</b> gebruik je alleen als een toestel kwijt is.'],
   meldingen: ['Meldingen', 'Kies welke pushmeldingen dit toestel krijgt. Op de iPhone werkt dit alleen als de app op je beginscherm staat.'],
