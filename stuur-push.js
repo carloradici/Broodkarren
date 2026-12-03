@@ -302,6 +302,8 @@ Deno.serve(async (req) => {
             if (hb) { const weg = Date.now() - hb > 30 * 6e4;
               if (weg && !verstuurd.rvmoff) { ms(`📴 Geen signaal sinds ${new Date(hb).toLocaleTimeString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" })} – staat de automaat aan en heeft hij bereik?`, "offline"); nieuw.push("rvmoff"); }
               else if (!weg && verstuurd.rvmoff) { delete verstuurd.rvmoff; ms("✅ Weer online", "offline"); nieuw.push("rvm-on"); } }
+            { const RL = haal("rvlog") || {}, nu = Date.now(), dg = rvDag(nu), u = rvUur(nu), n = Array.isArray(RL.ds) && RL.ds.length ? RL.ds.length : 4, D = (RL.d || {})[dg] || {}; // 11.17: dagstart om 10:00 nog niet af (optie)
+              if (RL.o?.ds && u >= 10 && u < 19 && Object.keys(D).length < n && !verstuurd["rvds:" + dg]) { berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: `☀️ De dagstart bij de automaat is nog niet afgevinkt (${Object.keys(D).length}/${n})`, tag: "rvm-ds", url: "./#rvm", aan: "rvm", soort: "rvm-slim" }); nieuw.push("rvds:" + dg); } }
             await rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel, archief: haal("rvarchief") });
           }
         } catch (e) { console.log("rvm controle mislukt", String(e?.message || e)); }
@@ -318,7 +320,7 @@ Deno.serve(async (req) => {
         const doel = b.aan === "upd" ? [...(gebr.some((g) => g.rol === "admin" && wil(g.id)) ? toestellen : []), ...(team.subs || []).filter((t) => isBh(t.uid) && wil(t.uid))]
           : b.aan === "levering" ? [...toestellen, ...teamToestellen]
           : String(b.aan).startsWith("uid:") ? (team.subs || []).filter((t) => t.uid === String(b.aan).slice(4))
-          : b.aan === "rvm" ? [...toestellen, ...(team.subs || []).filter((t) => gebr.some((g) => g.id === t.uid && (g.rol === "admin" || (g.actief !== false && !!(g.rechten || {}).rvm))))] // 10.128: ook medewerkers met recht Statiegeld
+          : b.aan === "rvm" ? [...toestellen, ...(team.subs || []).filter((t) => gebr.some((g) => g.id === t.uid && (g.rol === "admin" || (g.actief !== false && !!(g.rechten || {}).rvm && (b.soort !== "rvm-bak" || !(haal("rvlog") || {}).o?.rooster || rvWerkt(haal("uren"), t.uid))))))] // 10.128: ook medewerkers met recht Statiegeld; 11.17: bak legen evt. alleen naar wie volgens het rooster werkt
           : toestellen;
         const gezien = new Set(), srt = b.soort || soortVan(b.tag);
         for (const t of doel) {
@@ -371,16 +373,18 @@ Deno.serve(async (req) => {
 
 // 10.128: statiegeld – dagarchief (app_data rvarchief, per dag: klanten, stuks per soort/uur, bedragen, storingen), dagrapport 22:00, weekrapport maandag, open saldo en stil (op proef)
 const AMS = "Europe/Amsterdam", rvDag = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: AMS }), rvUur = (t) => Number(new Date(t).toLocaleString("en-GB", { timeZone: AMS, hour: "2-digit", hourCycle: "h23" }));
+const rvWerkt = (uren, uid) => { const n = Date.now(), d = rvDag(n), hm = new Date(n).toLocaleTimeString("en-GB", { timeZone: AMS, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); return Object.values((uren || {}).rooster || {}).some((r) => r && r.uid === uid && r.d === d && String(r.van) <= hm && String(r.tot) >= hm); };
 const rvWd = (t) => new Date(t).toLocaleDateString("en-GB", { timeZone: AMS, weekday: "short" });
 // 10.136: ook offline (gaten in hartslag > 30 min: o [[startminuut, min]], omin), stil door volle bak (bin, min) en geweigerd (rej) per dag; f = [code, uur, min, startminuut]
 const rvMin = (t) => rvUur(t) * 60 + new Date(t).getUTCMinutes();
 function rvKpiDag(serie) { const D = {}, g = {}; for (const x of serie.sort((a, b) => a.ts - b.ts)) (g[rvDag(x.ts)] ||= []).push(Number(x.value) || 0); let vorig = null;
   for (const k of Object.keys(g).sort()) { const v = g[k], mn = Math.min(...v), mx = Math.max(...v); D[k] = Math.max(0, vorig != null && vorig <= mn ? mx - vorig : vorig == null ? mx - mn : mx); vorig = v[v.length - 1]; } return D; }
 function rvTel(ev, fl, hart = [], bin = [], rej = []) { // ev: [{ts,value}] gebeurtenissen, fl: [{ts,value}] storingscodes (oud → nieuw) → { dag: totalen }
-  const D = {}, d = (t) => D[typeof t === "string" ? t : rvDag(t)] ||= { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0, o: [], omin: 0, bin: 0, rej: 0 };
+  const D = {}, d = (t) => D[typeof t === "string" ? t : rvDag(t)] ||= { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0, o: [], omin: 0, bin: 0, rej: 0, sd: 0, si: 0, sn: 0, h: { b: Array(24).fill(0), s: Array(24).fill(0), g: Array(24).fill(0) } };
+  let ses = null; // 11.16: klantsessie = eerste inworp tot uitbetaling (sd seconden, si stuks, sn klanten); h = stuks per soort per uur
   for (const x of ev) { let o; try { o = JSON.parse(x.value); } catch (_) { continue; } const t = Number(x.ts), r = d(t), c = Number(o?.value_cents) || 0;
-    if (o?.kind === "credit") { const s = o.type === "can" ? "b" : o.type === "small" ? "s" : o.type === "large" ? "g" : null; if (s) r.n[s]++; r.eur += c; r.u[rvUur(t)]++; }
-    else if (/payment/.test(String(o?.kind))) { if (/success/.test(String(o.status))) { r.k++; r.uit += c; } else { r.mis++; (r.m ||= []).push([rvMin(t), c, String(o.status || o.reason || o.error || "").slice(0, 40)]); } } }
+    if (o?.kind === "credit") { const s = o.type === "can" ? "b" : o.type === "small" ? "s" : o.type === "large" ? "g" : null; if (s) { r.n[s]++; r.h[s][rvUur(t)]++; } r.eur += c; r.u[rvUur(t)]++; if (!ses || t - ses.l > 6e5) ses = { s: t, n: 0 }; ses.n++; ses.l = t; }
+    else if (/payment/.test(String(o?.kind))) { if (/success/.test(String(o.status))) { r.k++; r.uit += c; if (ses && t - ses.l < 6e5) { r.sd += Math.min(1200, Math.max(1, (t - ses.s) / 1000)); r.si += ses.n; r.sn++; } ses = null; } else { ses = null; r.mis++; (r.m ||= []).push([rvMin(t), c, String(o.status || o.reason || o.error || "").slice(0, 40)]); } } }
   let open = null; for (const x of fl) { const c = String(x.value || "").trim().toUpperCase(), t = Number(x.ts); if (open && c === open.c) continue;
     if (open) { const m = Math.max(0, Math.round((t - open.t) / 6e4)), r = d(open.t); r.f.push([open.c, rvUur(open.t), m, rvMin(open.t)]); r.stmin += m; open = null; } if (c) open = { c, t }; }
   const H = hart.map((x) => Number(x.ts)).sort((a, b) => a - b); for (let i = 1; i < H.length; i++) { const gat = H[i] - H[i - 1] - 3e5; if (gat > 30 * 6e4) { const r = d(H[i - 1] + 3e5), m = Math.round(gat / 6e4); r.o.push([rvMin(H[i - 1] + 3e5), m]); r.omin += m; } }
@@ -394,7 +398,7 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
   if (open > 0 && last && nu - last > 15 * 6e4 && !verstuurd["rvq:" + last]) { r(`💶 ${eur(open)} staat al ${Math.round((nu - last) / 6e4)} min open zonder afrekening – is er een klant vastgelopen?`, "rvm-slim", "rvm-slim"); nieuw.push("rvq:" + last); }
   if (online && uur >= 10 && uur < 19 && last && nu - last > 3 * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
   // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
-  const nieuwV = ((archief || {}).v || 0) < 3, A = { v: 3, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
+  const nieuwV = ((archief || {}).v || 0) < 4, A = { v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
   const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
     for (const p of pls.slice(0, 6)) { const B = "/api/plugins/telemetry/ENTITY_VIEW/" + p.id.id, ks = await tb(B + "/keys/timeseries").catch(() => []), e = (ks || []).find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), f = (ks || []).find((k) => /_live_faults$/.test(k));
       const h = async (k) => k ? ((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(van), endTs: String(tot), limit: "50000", agg: "NONE", orderBy: "ASC" })).catch(() => ({})))[k] || []) : [];
@@ -403,7 +407,7 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
       if (hk) hart.push(...(((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: hk, startTs: String(van), endTs: String(tot), limit: "20000", agg: "COUNT", interval: "300000" })).catch(() => ({})))[hk]) || [])); }
     return rvTel(ev, fl.sort((a, b) => a.ts - b.ts), hart, bin, rej); };
   if (mis.length) { const van = dag0(mis[mis.length - 1]), tot = dag0(vandaag), T = await lijst(van, tot);
-    for (const dg of mis) A.d[dg] = T[dg] || { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0, o: [], omin: 0, bin: 0, rej: 0 };
+    for (const dg of mis) A.d[dg] = T[dg] || { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0, o: [], omin: 0, bin: 0, rej: 0, sd: 0, si: 0, sn: 0 };
     const ks = Object.keys(A.d).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 400))) delete A.d[k];
     const w = { ...A, _rev: (Number((archief || {})._rev) || 0) + 1 }; await sb.from("app_data").upsert(winkel.id ? { winkel: winkel.id, sleutel: "rvarchief", waarde: w } : { sleutel: "rvarchief", waarde: w }, { onConflict: winkel.id ? "winkel,sleutel" : "sleutel" }); }
   const zin = (x) => `${x.k} ${x.k === 1 ? "klant" : "klanten"} · ${x.n.b + x.n.s + x.n.g} stuks · ${eur(x.uit)} uitbetaald · ${x.f.length ? x.f.length + " storing" + (x.f.length > 1 ? "en" : "") + " (" + x.stmin + " min)" : "geen storingen"}`;

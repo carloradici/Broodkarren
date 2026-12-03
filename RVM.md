@@ -53,3 +53,5 @@ Lees dit alleen bij werk aan het deel Statiegeld (app-rvm.js, rvm.js, rvm-live.j
 - 10.140: code verhuisd naar app-rvm.js; Meer van Statiegeld = 📊 Rapporten (rvpilot/rvarchief/rvanalyse met tabjes rvSubT('r'), alleen isAdmin) en 📋 Storingen (rvstoringen/rvcodes, rvSubT('s')); tab Gegevens alleen isAdmin; 🗑 Bak legen op Live.
 
 - 10.142: rvVerw (verwachte klanten per weekdag/uur uit archief u×k/st, 8 weken, gecachet) → rvDagKpi gm (misgelopen door storing/offline) en gb (volle bak), rvGemistT bij storingen; maatregelen S.rvLog.v {ts,t,wie} met rvPeriode/rvMaatHtml (14 dagen ervoor/erna) in pilotscherm; rvBakAdv (stijging vulgraad per weekdag/uur → tijdstip 95% vandaag, taak bakvoor:datum:uur als < 3 u); dagstart S.rvLog.ds (eigen lijst, standaard RV_DS) en S.rvLog.d[datum][i] (14 dagen) via rvDagstartHtml bovenaan Live.
+
+- 11.16: archief v4 met klantsessies (sd/si/sn) en stuks per soort per uur (h); tempo, stuks per klant, bespaarde tijd, storingen per onderdeel, eindrapport pilot (scherm + PDF), bakteller per soort sinds legen, opties (rooster-melding bak, dagstart-herinnering, wekelijkse schoonmaak met foto; standaard uit).
