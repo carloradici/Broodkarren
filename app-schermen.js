@@ -225,6 +225,7 @@ function meerHtml(){
   if(sub==='besteladvies'&&isAdmin()&&kanBeheren())return terug+bestelAdviesHtml();
   if(sub==='kassa'&&isAdmin()&&kanBeheren())return terug+kassaHtml();
   if(sub==='rvm'&&mag('rvm'))return terug+rvmHtml();
+  if(sub==='rvds'&&mag('rvm'))return terug+rvDsHtml();
   if(sub==='rvcodes'&&mag('rvm'))return terug+rvMet('s',rvCodesHtml());
   if(sub==='rvstoringen'&&mag('rvm'))return terug+rvMet('s',rvStHtml());
   if(sub==='rvlegen'&&mag('rvm'))return terug+rvLegenHtml();
