@@ -194,6 +194,7 @@ function belItems() {
   for (const od of BESTEL_OD) { if (od === 'gm' || !mag('o_' + od) || !mag('tellen')) continue; const cur = besteldag(od).cur; if (!cur || cur.besteldag !== C.today()) continue; const t = telKeuze(od, cur); if (t.open.length) out.push({ ic: '🔢', t: `${odNaam(od)}: tel ${t.open.length} artikelen`, sub: 'Dan wordt het advies beter', ga: od, jij: true }); }
   // 2.25: medewerkers bij wie de pincode na veel fouten geblokkeerd is (mogelijk iemand die probeert te raden)
   if (mag('team') && (window.__pinBlok || []).length) out.unshift({ ic: '⚠️', t: `Pincode geblokkeerd: ${window.__pinBlok.map(x => esc(x.naam)).join(', ')}`, sub: 'Na herhaald foute pogingen. Was jij dit niet, praat erover met het team.', ga: 'team' });
+  if (thtMag()) { const t = thtTel(), n = t.over + t.nu; if (n) out.push({ ic: '📅', t: `THT: ${n} ${n === 1 ? 'artikel' : 'artikelen'} afprijzen of weghalen`, sub: t.over ? `${t.over} al over de datum` : 'Binnen het minimum aantal dagen', ga: 'tht', jij: true }); }
   if (updTonen() && ls.get('cba-gezien-' + wieSleutel()) !== VERSIE) out.unshift({ ic: '✨', t: `Nieuw in versie ${VERSIE}`, sub: 'Wat er veranderd is', fn: toonNieuws });
   for (const r of openTaken()) out.unshift({ ic: r.soort === 'bericht' ? '✉️' : '☑️', t: r.tekst, sub: r.soort === 'bericht' ? `Bericht van ${r.wie || ''}` : `Taak van ${r.wie || ''}`, ga: 'taken', jij: true, taak: true });
   return out;
@@ -239,6 +240,7 @@ function meerItems() {
     ['snel', 'mLev', '🚚', 'Overtypen in de terminal', 'Per leverancier, met controle', 'leverancier terminal versunie van tol lijst bellen pdf printen', mag('bestellen') || mag('afvinken'), () => ga('leverancier')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mRoute', '🚶', 'Looproute', 'Bestellijst in de volgorde waarin je door de winkel loopt', 'looproute route pad paden volgorde lopen winkel stelling bestelvolgorde', mag('bestellen') || mag('afvinken'), () => ga('route')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mEer', '📜', 'Eerdere bestellingen', 'Terugkijken wat er per besteldag besteld is', 'eerder vorige bestellingen geschiedenis historie besteld terugkijken', mag('bestellen') || mag('afvinken'), () => { ui.eTerug = null; ga('eerder'); }],
+    ['snel', 'mTht', '📅', 'THT-controle', 'Houdbaarheid controleren, afprijzen en weghalen', 'tht houdbaarheid houdbaar datum over de datum afprijzen beep vervaldatum', thtMag(), () => ga('tht')],
     ['snel', 'mLc', '📦', 'Leverdag-check', 'Afvinken bij het uitpakken, ontbrekende artikelen doorgeven', 'levering controle uitpakken ontbreekt niet geleverd', true, () => ga('levering')],
     ['bestellen', 'mRap', '📊', 'Rapporten', 'Vorige week, hoe goed het advies was, acties terugblik', 'week overzicht samenvatting vorige week derving weggooien resultaat hoe goed advies controle terugblik rapport', kantoorMag(), () => ga('rapport')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mExp', '📤', 'Exporteren', 'Bestellijst, verkoop of acties naar Excel', 'excel export exporteren delen bestand', kU || mag('bestellen'), () => ga('export')],

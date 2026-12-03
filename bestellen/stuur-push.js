@@ -133,6 +133,13 @@ export async function verwerk({ sb, webpush, body, token, nu = new Date(), haal 
           }
         }
       }
+      if (tijd >= t.bestel && wa.some(a => wil(a, 'tht')) && await eenmalig(`tht:${W}:${dag}`)) { // 11.17: THT-controle
+        const [{ data: tr }, { data: tc }, { data: mw }] = await Promise.all([sb.from('tht').select('cat,tht,af').eq('winkel_id', W).eq('uit', false).not('tht', 'is', null).lte('tht', add(dag, 400)), sb.from('tht_cat').select('naam,dagen').eq('winkel_id', W), sb.from('medewerkers').select('id,rol,rechten').eq('winkel_id', W)]);
+        const min = {}; for (const c of tc || []) min[c.naam] = c.dagen ?? 7; const d0 = new Date(dag + 'T12:00:00Z'); let over = 0, nu = 0;
+        for (const r of tr || []) { const d = Math.round((new Date(r.tht + 'T12:00:00Z') - d0) / 864e5); if (d < 0) over++; else if (d <= (min[r.cat] ?? 7) && !r.af) nu++; }
+        const ok = a => (mw || []).some(m => 'mw:' + m.id === a.wie && (m.rol === 'beheerder' || (m.rechten || {}).tht));
+        if (over + nu) { await stuur(wa.filter(a => wil(a, 'tht') && ok(a)), { titel: `THT: ${over + nu} artikelen`, tekst: (over ? `${over} over de datum` : '') + (over && nu ? ', ' : '') + (nu ? `${nu} afprijzen of weghalen` : '') + '. Open THT-controle in Bestellen.', tag: 'tht' }); gedaan.push(W.slice(0, 4) + ':tht'); }
+      }
       const dl = inst.deadline || {}; const regels = (inst.dlRegels || []).filter(r => r && r.t && (r.groepen || []).length);
       let grp = null; const groepen = async () => { if (grp) return grp; grp = {}; const [{ data: bk }, { data: eg }] = await Promise.all([sb.from('boeken').select('bron,artikelen').eq('winkel_id', W), sb.from('eigen_artikelen').select('id,data').eq('winkel_id', W)]); for (const b of bk || []) for (const a of b.artikelen || []) grp[b.bron + ':' + a.nr] = a.groep || ''; for (const e of eg || []) grp['eigen:' + e.id] = (e.data && e.data.groep) || 'Eigen artikelen'; return grp; };
       for (const [lev, naamLev, ods, bronnen] of [['versunie', 'Versunie', ['agf', 'vers', 'brood', 'diep'], ['vers', 'eigen']], ['vantol', 'Van Tol', ['kw'], ['kw']]]) {

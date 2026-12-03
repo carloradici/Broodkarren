@@ -140,14 +140,14 @@ function naarArtikel(a, scan) {
   if (scan && (S.pref || {}).scan1 && mag('bestellen')) { const card = document.querySelector(`.card[data-k="${CSS.escape(a.key)}"]`), inp = card && card.querySelector('[data-in="b"]'), { cur } = besteldag(od), be = cur && S.bestel[a.key + '|' + cur.besteldag]; if (inp && inp.value === '' && !(be && (be.besteld || be.aantal))) { inp.value = '1'; opslaan(card, 'b', '1'); autoBesteld(card); } } /* 11.05: na scannen meteen 1 */
 }
 let scanStop = null;
-async function scanStart(od, opVondst) {
+async function scanStart(od, opVondst, rauw) {
   const ov = document.createElement('div'); ov.className = 'scanner';
   ov.innerHTML = `<video playsinline muted></video><div class="scankader"></div><div class="scanbalk"><div id="scM">Houd de telefoon 20 tot 30 cm van de barcode, recht in het kader</div><button class="btn" id="scNw" hidden style="width:100%;max-width:400px">➕ Toevoegen en bestellen</button><div class="row" style="width:100%;max-width:400px"><input type="text" id="scI" inputmode="numeric" placeholder="Of typ het nummer" style="flex:1"><button class="btn sm" id="scZ">Zoek</button></div><label class="btn" style="text-align:center">📸 Lukt het niet? Maak een foto<input type="file" id="scF" accept="image/*" capture="environment" class="hide"></label><button class="btn sec" id="scX" style="background:#fff">Sluiten</button></div>`;
   document.body.appendChild(ov);
   let strm = null; const stop = () => { try { strm && strm.getTracks().forEach(t => t.stop()); } catch (e) { } ov.remove(); scanStop = null; scanHook = null; };
   scanStop = stop;
   geluidKlaar();
-  const gevonden = code => { const a = vindCode(code), m = $('#scM', ov), k = $('.scankader', ov); if (!a) { m.textContent = `❌ Onbekend artikel: ${code}`; m.className = 'fout'; const nw = $('#scNw', ov); if (!opVondst && (mag('bestellen') || mag('afvinken'))) { nw.hidden = false; nw.onclick = () => { stop(); eigenSnel(code, od); }; } k.classList.remove('fout'); void k.offsetWidth; k.classList.add('fout'); klank(false); return false; } { const v = vorigeBestel(a.key, besteldag(onderdeelVan(a)).cur); klank(v && v.weg ? 'let' : true); } stop(); if (opVondst) opVondst(a); else naarArtikel(a, 1); return true; };
+  const gevonden = code => { if (rauw) { if (!String(code || '').replace(/\D/g, '')) return false; klank(true); stop(); rauw(code); return true; } const a = vindCode(code), m = $('#scM', ov), k = $('.scankader', ov); if (!a) { m.textContent = `❌ Onbekend artikel: ${code}`; m.className = 'fout'; const nw = $('#scNw', ov); if (!opVondst && (mag('bestellen') || mag('afvinken'))) { nw.hidden = false; nw.onclick = () => { stop(); eigenSnel(code, od); }; } k.classList.remove('fout'); void k.offsetWidth; k.classList.add('fout'); klank(false); return false; } { const v = vorigeBestel(a.key, besteldag(onderdeelVan(a)).cur); klank(v && v.weg ? 'let' : true); } stop(); if (opVondst) opVondst(a); else naarArtikel(a, 1); return true; };
   scanHook = c => gevonden(c);
   $('#scX', ov).onclick = stop; $('#scZ', ov).onclick = () => gevonden($('#scI', ov).value.trim()); $('#scI', ov).onkeydown = e => { if (e.key === 'Enter') gevonden(e.target.value.trim()); };
   try { // 1.71: zxing-cpp (WebAssembly) via BarcodeDetector; leest ook lastige barcodes op zakken en flessen. Alleen het kader wordt bekeken.

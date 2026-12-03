@@ -1,0 +1,15 @@
+create table if not exists ba.tht (winkel_id uuid not null references public.winkels(id) on delete cascade, ean text not null, naam text, cat text, tht date, af date, uit boolean default false, door text, ts timestamptz default now(), primary key (winkel_id, ean));
+create table if not exists ba.tht_cat (winkel_id uuid not null references public.winkels(id) on delete cascade, naam text not null, dagen int default 7, gc date, door text, primary key (winkel_id, naam));
+alter table ba.tht enable row level security;
+alter table ba.tht_cat enable row level security;
+grant select, insert, update, delete on ba.tht, ba.tht_cat to authenticated;
+grant all on ba.tht, ba.tht_cat to service_role;
+drop policy if exists lezen on ba.tht;
+drop policy if exists schrijven on ba.tht;
+drop policy if exists lezen on ba.tht_cat;
+drop policy if exists schrijven on ba.tht_cat;
+create policy lezen on ba.tht for select to authenticated using (ba.mag(winkel_id, 'tht'));
+create policy schrijven on ba.tht for all to authenticated using (ba.mag(winkel_id, 'tht')) with check (ba.mag(winkel_id, 'tht'));
+create policy lezen on ba.tht_cat for select to authenticated using (ba.mag(winkel_id, 'tht'));
+create policy schrijven on ba.tht_cat for all to authenticated using (ba.mag(winkel_id, 'tht')) with check (ba.mag(winkel_id, 'tht'));
+grant select on ba.medewerkers to service_role;

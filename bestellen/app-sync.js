@@ -11,7 +11,7 @@ async function loadCache() {
 }
 async function saveCache() {
   if (!W || OEFEN) return;
-  const c = { kassa: S.kassa, boeken: S.boeken, acties: S.acties, agenda: S.agenda, inst: S.inst, voorraad: S.voorraad, bestel: S.bestel, schapOk: [...S.schapOk], inout: S.inout, dagMeta: S.dagMeta, medewerkers: S.medewerkers, winkel: S.winkel, assort: S.assort, notities: S.notities, pref: S.pref, eigen: S.eigen, min: S.min, overdracht: S.overdracht, lever: S.lever, derving: S.derving, prijsOk: S.prijsOk, tafels: S.tafels, indeling: S.indeling, rol, eigenaar, WINKEL, winkels };
+  const c = { kassa: S.kassa, boeken: S.boeken, acties: S.acties, agenda: S.agenda, inst: S.inst, voorraad: S.voorraad, bestel: S.bestel, schapOk: [...S.schapOk], inout: S.inout, dagMeta: S.dagMeta, medewerkers: S.medewerkers, winkel: S.winkel, assort: S.assort, notities: S.notities, pref: S.pref, eigen: S.eigen, min: S.min, overdracht: S.overdracht, lever: S.lever, derving: S.derving, prijsOk: S.prijsOk, tafels: S.tafels, indeling: S.indeling, tht: S.tht, thtCat: S.thtCat, rol, eigenaar, WINKEL, winkels };
   await iset('cache:' + W, c);
 }
 async function sync(full) {
@@ -71,6 +71,7 @@ async function sync(full) {
     S.notities = {}; nts.forEach(r => { if (r.tekst) S.notities[r.sleutel] = r; });
     try { const ro = await rest(wq('voorkeuren?wie=eq.route')); if (ro[0] && ro[0].data) { S.route = ro[0].data; ls.set('cba-route', S.route); } } catch (e) { }
     try { const pr = await rest(wq(`voorkeuren?wie=eq.${encodeURIComponent(wieSleutel())}`)); if (pr[0] && pr[0].data) { S.pref = pr[0].data; ls.set('cba-pref', S.pref); pasPrefToe(); } } catch (e) { }
+    try { await thtLaad(); } catch (e) { }
     applyOutboxLocal();
     online = true; syncFout = ''; await saveCache().catch(e => syncFout = 'Opslaan op toestel: ' + e.message); setSync();
     rebuild();
@@ -94,6 +95,7 @@ function applyLocal(o) {
     if (o.t === 'overdracht') { if (r.klaar) delete S.overdracht[r.id]; else S.overdracht[r.id] = Object.assign({}, S.overdracht[r.id] || {}, r); }
     if (o.t === 'levercheck') S.lever[r.bron + ':' + r.nr + '|' + r.lever] = r;
     if (o.t === 'derving') S.derving[r.id] = r;
+    if (o.t === 'tht' || o.t === 'tht_cat') thtLokaal(o.t, r);
     if (o.t === 'leeg') { S.leeg = S.leeg || {}; S.leeg[r.bron + ':' + r.nr + '|' + r.dag] = r; }
     if (o.t === 'kw_acties') { S.kwplan = S.kwplan || {}; S.versplan = S.versplan || {}; if (/\|vers$/.test(r.week)) S.versplan[r.week.slice(0, -5)] = Object.assign({}, r.data || {}); else S.kwplan[r.week] = Object.assign({ week: r.week }, r.data || {}); }
     if (o.t === 'prijs_ok') S.prijsOk[r.bron + ':' + r.nr] = +r.prijs;

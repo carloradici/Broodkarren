@@ -756,3 +756,7 @@ html.inapp{background:#f17d04;overscroll-behavior-y:none}html.inapp body{backgro
 
 /* 10.123: subpagina zonder terugknop (bv. KW): titel en ? links, naam en bel rechts zonder overlap */
 body.inapp header.kop.sub .terug.hide~.titelrij{justify-content:flex-start;padding-right:min(240px,58%);min-height:52px}body.inapp header.kop.sub .terug.hide~.titelrij h1{flex:0 1 auto}
+
+/* 11.17: THT-controle */
+.thtrij.over b{color:var(--rood)}.thtrij.af{opacity:.7}
+.thtcat{gap:8px}.thtcat .btn.sm{padding:6px 8px;min-width:48px}.thtcn{flex:1;text-align:left;border:0;background:none;color:var(--tekst);font-size:15px;padding:0}.thtcn small{display:block;color:var(--grijs);font-size:13px;margin-top:2px}

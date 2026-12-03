@@ -64,7 +64,7 @@ async function getAll(path) {
 }
 const upsert = (table, rows, conflict) => rest(`${table}?on_conflict=${conflict}`, { method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, noBody: true });
 const remove = (table, q) => rest(`${table}?${q}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' }, noBody: true });
-const PK = { inkoop: 'winkel_id,bron', push_abos: 'endpoint', voorraad: 'winkel_id,bron,nr', bestellingen: 'winkel_id,bron,nr,besteldag', schap_ok: 'winkel_id,bron,nr', inout: 'winkel_id,ean', instellingen: 'winkel_id', agenda: 'winkel_id,dag', kassa: 'winkel_id,ean', dagverkoop: 'winkel_id,dag', boeken: 'winkel_id,bron', acties: 'winkel_id,id', assortiment: 'winkel_id,bron,nr', notities: 'winkel_id,sleutel', voorkeuren: 'winkel_id,wie', eigen_artikelen: 'winkel_id,id', schap_min: 'winkel_id,bron,nr', overdracht: 'winkel_id,id', levercheck: 'winkel_id,bron,nr,lever', derving: 'winkel_id,id', prijs_ok: 'winkel_id,bron,nr', tafels: 'winkel_id,id', tafel_indeling: 'winkel_id,week,tafel_id', leeg: 'winkel_id,bron,nr,dag', kw_acties: 'winkel_id,week', activiteit: null };
+const PK = { inkoop: 'winkel_id,bron', push_abos: 'endpoint', voorraad: 'winkel_id,bron,nr', bestellingen: 'winkel_id,bron,nr,besteldag', schap_ok: 'winkel_id,bron,nr', inout: 'winkel_id,ean', instellingen: 'winkel_id', agenda: 'winkel_id,dag', kassa: 'winkel_id,ean', dagverkoop: 'winkel_id,dag', boeken: 'winkel_id,bron', acties: 'winkel_id,id', assortiment: 'winkel_id,bron,nr', notities: 'winkel_id,sleutel', voorkeuren: 'winkel_id,wie', eigen_artikelen: 'winkel_id,id', schap_min: 'winkel_id,bron,nr', overdracht: 'winkel_id,id', levercheck: 'winkel_id,bron,nr,lever', derving: 'winkel_id,id', prijs_ok: 'winkel_id,bron,nr', tafels: 'winkel_id,id', tafel_indeling: 'winkel_id,week,tafel_id', leeg: 'winkel_id,bron,nr,dag', kw_acties: 'winkel_id,week', tht: 'winkel_id,ean', tht_cat: 'winkel_id,naam', activiteit: null };
 let W = ls.get('cba-w'); let WINKEL = null; let winkels = []; let eigenaar = false; let OEFEN = false;
 let OPEN = false; let VERS_IN = false; let kiestBestand = false; let verborgen = 0;
 const isMail = () => !!(sess && sess.kind === 'email');
@@ -76,7 +76,7 @@ async function boekOp(b) { const ink = {}; for (const a of (b.artikelen || []).c
   await upW('boeken', [Object.assign({}, b, { artikelen: z(b.artikelen || []), uit: z(b.uit || []) })]); if (Object.keys(ink).length) await upW('inkoop', [{ bron: b.bron, data: ink }]); }
 
 /* ---------- toestand ---------- */
-const S = { leeg: {}, kwplan: {}, dagen: {}, dagMeta: {}, kassa: {}, boeken: {}, acties: [], agenda: [], inst: null, voorraad: {}, bestel: {}, schapOk: new Set(), inout: {}, medewerkers: [], winkel: null, assort: {}, notities: {}, act: [], pref: {}, eigen: {}, min: {}, overdracht: {}, lever: {}, derving: {}, prijsOk: {}, tafels: {}, indeling: {} };
+const S = { leeg: {}, kwplan: {}, dagen: {}, dagMeta: {}, kassa: {}, boeken: {}, acties: [], agenda: [], inst: null, voorraad: {}, bestel: {}, schapOk: new Set(), inout: {}, medewerkers: [], winkel: null, assort: {}, notities: {}, act: [], pref: {}, eigen: {}, min: {}, overdracht: {}, lever: {}, derving: {}, prijsOk: {}, tafels: {}, indeling: {}, tht: {}, thtCat: {} };
 let mw = ls.get('cba-mw');
 let M = null;
 let rol = 'winkel';
