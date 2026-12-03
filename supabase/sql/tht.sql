@@ -14,3 +14,4 @@ create policy schrijven on ba.tht for all to authenticated using (ba.mag(winkel_
 create policy lezen on ba.tht_cat for select to authenticated using (ba.mag(winkel_id, 'tht'));
 create policy schrijven on ba.tht_cat for all to authenticated using (ba.mag(winkel_id, 'tht')) with check (ba.mag(winkel_id, 'tht'));
 grant select on ba.medewerkers to service_role;
+update storage.buckets set allowed_mime_types = array_append(allowed_mime_types, 'image/jpeg') where id = 'pdfs' and allowed_mime_types is not null and not ('image/jpeg' = any(allowed_mime_types));
