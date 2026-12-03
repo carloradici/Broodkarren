@@ -106,7 +106,7 @@ function rvTekening(W){const fl=String(W.live_faults??'').trim().toUpperCase(),c
   const c={in:st('in',W.live_intake),lu:st('lu',W.live_hatch),pe:st('pe',W.live_press),me:st('me',null),ui:st('ui',W.live_eject),bak:isNaN(fill)?Z:fill>=80?R:fill>=60?O:Z};
   /* 11.11: tekening van Carlo: machine zwart, flessen (inworp) groen, alleen een onderdeel met een probleem oranje/rood */
   const v=x=>x===Z?'#fff':x+'26',fi=c.in===Z?'#16a316':c.in,ff=c.in===Z?'#d3f8d6':c.in+'26',bw=isNaN(fill)?0:Math.max(0,Math.min(100,fill))*9.59;
-  return`<svg viewBox="80 20 1600 840" style="width:100%;max-width:460px;height:auto;display:block;margin:6px auto;background:#fff;border-radius:12px" role="img" aria-label="Tekening van de automaat"><g stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+  return`<svg viewBox="80 20 1600 840" style="width:100%;max-width:460px;height:auto;display:block;margin:6px auto" role="img" aria-label="Tekening van de automaat"><g stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
    <g stroke="${fi}" fill="${ff}"><polygon points="118,378 250,90 272,100 140,388"/><polygon points="115,445 312,35 378,64 186,486"/><polygon points="226,402 390,40 548,108 382,470"/><polygon points="405,436 540,150 590,162 445,463"/><polygon points="474,422 586,190 762,282 616,492"/></g>
    <polygon points="655,528 822,302 1122,560 1122,622 806,622" stroke="${c.pe}" fill="${v(c.pe)}"/><polygon points="600,518 786,252 826,280 640,546" stroke="${c.lu}" fill="${v(c.lu)}"/>
    <polygon points="165,505 510,505 510,622 470,622 470,545 165,545" stroke="${Z}" fill="#fff"/>
