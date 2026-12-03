@@ -767,3 +767,7 @@ body.inapp header.kop.sub .terug.hide~.titelrij{justify-content:flex-start;paddi
 .thtcat{background:#faeeda;color:#633806;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .thtfoto{position:relative;display:block;height:180px;border-radius:12px;overflow:hidden;margin-bottom:10px;background:#f3eee7}.thtfoto.leeg{height:90px;border:2px dashed var(--merk,#f17d04);display:flex;align-items:center;justify-content:center;text-align:center;color:#b85500;font-weight:600}
 .thtcat2{gap:8px}.thtcat2 .btn.sm{padding:6px 8px;min-width:48px}.thtcn{flex:1;text-align:left;border:0;background:none;color:var(--tekst);font-size:15px;padding:0}.thtcn small{display:block;color:var(--grijs);font-size:13px;margin-top:2px}
+
+/* 11.19: zoeken + camera bovenaan, groter; telvraag klein onder de knoppen */
+.lijstkop .zoekrij{margin:4px 0 12px}.lijstkop .zoekrij #scanB{min-width:112px;font-size:18px;font-weight:700}
+.lijstkop .telvraag{min-height:38px;padding:4px 12px;font-size:14px;margin-top:10px;border-width:1px}
