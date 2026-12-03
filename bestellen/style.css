@@ -757,6 +757,13 @@ html.inapp{background:#f17d04;overscroll-behavior-y:none}html.inapp body{backgro
 /* 10.123: subpagina zonder terugknop (bv. KW): titel en ? links, naam en bel rechts zonder overlap */
 body.inapp header.kop.sub .terug.hide~.titelrij{justify-content:flex-start;padding-right:min(240px,58%);min-height:52px}body.inapp header.kop.sub .terug.hide~.titelrij h1{flex:0 1 auto}
 
-/* 11.17: THT-controle */
-.thtrij.over b{color:var(--rood)}.thtrij.af{opacity:.7}
-.thtcat{gap:8px}.thtcat .btn.sm{padding:6px 8px;min-width:48px}.thtcn{flex:1;text-align:left;border:0;background:none;color:var(--tekst);font-size:15px;padding:0}.thtcn small{display:block;color:var(--grijs);font-size:13px;margin-top:2px}
+/* 11.17: THT-controle (rijen zoals Beep) */
+.thtrij{display:flex;gap:12px;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--lijn,#eee);background:none;text-align:left;color:var(--tekst);font:inherit;align-items:center}
+.thtv{position:relative;flex:0 0 64px;height:64px;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:12px;background:#eaf3de;color:#27500a}.thtv b{font-size:22px}
+.thtrij.over .thtv,.thtrij.leeg .thtv{background:#fcebeb;color:#791f1f}.thtrij.nu .thtv,.thtrij.af .thtv{background:#faeeda;color:#633806}
+.thtv img,.thtfoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.thtv img.ok,.thtfoto img.ok{opacity:1}
+.thtt{flex:1;min-width:0}.thtt b{display:block;font-size:16px;margin:2px 0}.thtt small{color:var(--grijs);font-size:13px}
+.thtk{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}.thtdt{color:#3b6d11}.thtrij.over .thtdt,.thtrij.leeg .thtdt{color:#a32d2d;font-weight:600}.thtrij.nu .thtdt{color:#854f0b;font-weight:600}.thtrij.af{opacity:.75}
+.thtcat{background:#faeeda;color:#633806;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.thtfoto{position:relative;display:block;height:180px;border-radius:12px;overflow:hidden;margin-bottom:10px;background:#f3eee7}.thtfoto.leeg{height:90px;border:2px dashed var(--merk,#f17d04);display:flex;align-items:center;justify-content:center;text-align:center;color:#b85500;font-weight:600}
+.thtcat2{gap:8px}.thtcat2 .btn.sm{padding:6px 8px;min-width:48px}.thtcn{flex:1;text-align:left;border:0;background:none;color:var(--tekst);font-size:15px;padding:0}.thtcn small{display:block;color:var(--grijs);font-size:13px;margin-top:2px}

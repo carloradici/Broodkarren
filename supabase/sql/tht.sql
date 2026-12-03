@@ -1,4 +1,5 @@
 create table if not exists ba.tht (winkel_id uuid not null references public.winkels(id) on delete cascade, ean text not null, naam text, cat text, tht date, af date, uit boolean default false, door text, ts timestamptz default now(), primary key (winkel_id, ean));
+alter table ba.tht add column if not exists foto bigint;
 create table if not exists ba.tht_cat (winkel_id uuid not null references public.winkels(id) on delete cascade, naam text not null, dagen int default 7, gc date, door text, primary key (winkel_id, naam));
 alter table ba.tht enable row level security;
 alter table ba.tht_cat enable row level security;
