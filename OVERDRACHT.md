@@ -16,5 +16,5 @@ Vraag Carlo eerst of dit nog klopt. Daarna dit bestand weggooien of bijwerken.
 1. Carlo controleert 11.19/11.20 op zijn telefoon (in de demo zonder bestelboek niet volledig te testen).
 2. THT: Carlo importeert op de overstapdag de nieuwste Beep-export (THT-controle › Categorieën › 📥) en stopt dan met Beep; medewerkers recht "THT-controle" geven; functie in een pakket zetten.
 4. Herinnering do 10-12-2026: oude Supabase-project "Coop Besteladvies" verwijderen, GitHub-geheim SUPABASE_TOKEN_BESTELLEN weg, repo Coop-Besteladvies archiveren/verwijderen.
-5. Wachten op antwoorden van Mendel (Popitin): codelijst, deur/servicestand e.d. → daarna in de app (zie RVM.md).
+5. Mendel antwoordde 4-12 (verwerkt in 11.30). Open: zijn punt 4 (Popitin regelt nog iets) en punt 5 (vraag voor Bart). Codelijst ophalen nog testen door Carlo (📥 in Storingscodes).
 6. Testversie in Claude (artifact "Brood Opzet") is niet bijgewerkt sinds de THT-versies.

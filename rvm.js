@@ -38,6 +38,13 @@ export function start(createClient) {
         if (!ents.length && L[0].fout) throw L[0].fout;
         KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
+      if (doe === "codes") { // 11.30: codelijst uit het dashboard van Popitin (mail Mendel 4-12); omschrijving per code
+        const r = await fetch(TB + "/api/dashboard/6b0dbdd0-d2f1-11f1-a4d4-bf613d4f8cee", { headers: { "X-Authorization": "ApiKey " + key.trim() }, redirect: "manual", signal: AbortSignal.timeout(15000) }).catch(() => null);
+        if (!r || !r.ok) return js({ ok: false, fout: "Codelijst niet bereikbaar (" + (r?.status || "geen antwoord") + ")" }, 502);
+        const t = (await r.text()).replace(/\\[nrt]/g, " ").replace(/\\"/g, '"').replace(/<[^>]+>/g, " | ").replace(/&nbsp;/g, " ").replace(/"(?:text|name|naam|label|description|omschrijving|message|title|value|desc|tekst)"\s*:/gi, ":"), C = {}, re = /\b((?:IS|IW|IB|IL|IX|PM|I|P|H|L|M|E|U|B)\d{2})\b[\s"|:,=\-–]+([^"|{}\[\]<>]{4,140})/g; let m;
+        while ((m = re.exec(t))) { const c = m[1], x = m[2].trim().replace(/\s+/g, " "); if (!C[c] && /[a-z]{3}/i.test(x) && !/^\d/.test(x)) C[c] = x.slice(0, 140); }
+        return js({ ok: true, codes: C, n: Object.keys(C).length, voorbeeld: Object.keys(C).length ? "" : t.slice(0, 800) });
+      }
       if (doe === "cmd") { // 11.28: bak leeg / herstarten via Popitin RPC (mail Mendel 4-12); alleen beheerder of recht rvm_cmd, met persoonsbewijs; max 1 opdracht per 20 s
         const M = { bak: "set_bin_empty", herstart: "restart_app" }[String(body.opdracht || "")]; if (!M) return js({ ok: false, fout: "Ongeldige opdracht" }, 400);
         const u = await leesBewijs(body.bewijs, w); if (!u) return js({ ok: false, fout: "Log opnieuw in met je pincode" }, 401);
