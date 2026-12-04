@@ -9,6 +9,7 @@ Vraag Carlo eerst of dit nog klopt. Daarna dit bestand weggooien of bijwerken.
 
 - 11.21 THT: geen eigen foto → productfoto van Open Food Facts (thtOff, cache thtoff:<ean>, 'geen foto' 30 dagen onthouden; CSP bestellen/index.html).
 - 11.22 THT: toetsenbord blijft open bij zoeken, kleuren rood/oranje/groen, vinkje afgeprijsd (blauw), tegel op keuzepagina, OFF-foto's als blob bewaard.
+- 11.23 THT zoals Beep: filters, sorteren op kleur, hele lijst, nieuw artikelscherm, Recent verwijderd, Mogelijk dubbel, meer fotobronnen. Carlo moet supabase/sql/tht-2.sql nog uitvoeren (anders lukt samenvoegen/Geen dubbel niet).
 
 ## Open
 1. Carlo controleert 11.19/11.20 op zijn telefoon (in de demo zonder bestelboek niet volledig te testen).
