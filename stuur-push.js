@@ -363,7 +363,7 @@ Deno.serve(async (req) => {
     const haal = (k) => ((rijen || []).find((r) => r.sleutel === k) || {}).waarde || {};
     const gebr = haal("beheer:gebruikers").lijst || [], bh = uids.some((u) => gebr.some((g) => g.id === u && g.rol === "admin"));
     const doel = [...(bh ? haal("prive:push").subs || [] : []), ...(haal("pushteam").subs || []).filter((t) => uids.includes(t.uid))], gezien = new Set();
-    const tekst = { titel: String(b.titel || "Bestellen").slice(0, 80), tekst: String(b.tekst || "").slice(0, 300), tag: "ba-" + String(b.tag || "").slice(0, 40), url: "./?deel=bestellen" };
+    const tekst = { titel: String(b.titel || "Bestellen").slice(0, 80), tekst: String(b.tekst || "").slice(0, 300), tag: "ba-" + String(b.tag || "").slice(0, 40), url: b.tag === "tht" ? "./?deel=tht" : "./?deel=bestellen" };
     let n = 0;
     for (const t of doel) { if (!t || !t.endpoint || gezien.has(t.endpoint)) continue; gezien.add(t.endpoint);
       try { await webpush.sendNotification({ endpoint: t.endpoint, keys: t.keys }, JSON.stringify(tekst), { TTL: 3600 }); n++; } catch (e) { console.log("ba push mislukt", e?.statusCode || e); } }

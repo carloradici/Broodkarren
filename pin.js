@@ -61,7 +61,7 @@ export function start(createClient) {
         return h ? { ok: false, over: pg.over } : { ok: false, fout: "geen pincode" };
       };
       const baSessie = async (u) => { try { const a = (await sb.from("app_data").select("waarde").eq("winkel", w).eq("sleutel", "beheer:gebruikers").maybeSingle()).data, g = ((a?.waarde?.lijst) || []).find((x) => x.id === u); // 10.79: sessie voor Bestellen (schema ba), 12 uur
-        if (g && (g.rol === "admin" || (g.actief !== false && g.rechten?.besteladvies === true))) await sb.schema("ba").rpc("sessie_maak", { d: user.id, w, p: u }); } catch (_) { } };
+        if (g && (g.rol === "admin" || (g.actief !== false && (g.rechten?.besteladvies === true || g.rechten?.ba_tht === true)))) await sb.schema("ba").rpc("sessie_maak", { d: user.id, w, p: u }); } catch (_) { } };
       if (body.doe === "check") { const uid = String(body.uid || ""), r = await check(uid, body.pin); if (r.ok) await baSessie(uid); return js(r); }
       if (body.doe === "zet") {
         const uid = String(body.uid || ""), pin = String(body.pin || "");

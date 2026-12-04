@@ -8,7 +8,7 @@ const rechtZetten = () => { if (window.scrollY > maxY()) window.scrollTo(0, maxY
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(rechtZetten, 300); });
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(rechtZetten, 100));
 function render(soft) {
-  if (!M) return; const sl = schermSleutel(), zelfde = sl === scrollSleutel, doelY = zelfde ? window.scrollY : (SCROLL[sl] || 0); scrollSleutel = ''; window.__doelY = doelY;
+  if (!M) return; if (THTDEEL) ui.tab = 'tht'; else if (INAPP && ui.tab === 'tht') ui.tab = 'home'; const sl = schermSleutel(), zelfde = sl === scrollSleutel, doelY = zelfde ? window.scrollY : (SCROLL[sl] || 0); scrollSleutel = ''; window.__doelY = doelY;
   renderScherm(soft); telGebruik();
   scrollSleutel = sl; if (!BESTEL_OD.includes(ui.tab)) window.scrollTo(0, Math.min(doelY, maxY())); SCROLL[sl] = window.scrollY; plekBewaar();
 }
@@ -54,7 +54,7 @@ function kop() {
   if (ui.tab === 'mwedit') { const m = mwLijst().find(x => x.id === ui.mwId); t[1] = m ? m.naam : ''; }
   if (ui.tab === 'meer' && ui.meerG) { const g = MEER_GROEPEN.find(x => x[0] === ui.meerG); if (g) t = [g[2], g[3]]; }
   $('#kopG').classList.toggle('hide', ui.tab !== 'home'); if (ui.tab === 'home') { $('#kopG').textContent = groet(); t = [mijnNaam() + ' 👋', t[1]]; } // 2.42: zoals Brood
-  $('#kop').classList.toggle('sub', !(['home', 'tellen', 'taken'].includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG))); $('#terugB').classList.toggle('hide', ui.tab === 'home' || ui.tab === 'taken' || ui.tab === 'tellen' || BESTEL_OD.includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG)); { const hb = $('#hulpB'); if (hb) hb.classList.toggle('hide', ui.tab === 'home'); } // 2.43: hoofdtabbladen met logo en ⇄, zoals Brood
+  $('#kop').classList.toggle('sub', !THTDEEL && !(['home', 'tellen', 'taken'].includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG))); $('#terugB').classList.toggle('hide', ui.tab === 'home' || ui.tab === 'taken' || ui.tab === 'tellen' || BESTEL_OD.includes(ui.tab) || (ui.tab === 'meer' && !ui.meerG)); { const hb = $('#hulpB'); if (hb) hb.classList.toggle('hide', ui.tab === 'home'); } // 2.43: hoofdtabbladen met logo en ⇄, zoals Brood
   belTel();
   const gNaam = g => '‹ ' + ((MEER_GROEPEN.find(x => x[0] === g) || [])[2] || 'Meer');
   $('#terugB').textContent = ui.tab === 'acties' ? '‹ Actie planning' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' : ui.tab === 'meer' ? (KANTOOR_G.includes(ui.meerG) ? '‹ Beheer Bestellen' : '‹ Meer') : ui.tab === 'beheer' ? gNaam(BSUB_GROEP[ui.bsub] || 'data') : ui.tab !== 'mwedit' && MEER_SUB.includes(ui.tab) && ui.meerG ? gNaam(ui.meerG) : ui.tab === 'eerder' && ui.eTerug ? '‹ ' + OD_NM[ui.eTerug] : ui.tab === 'mwedit' ? '‹ Medewerkers' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' :  MEER_SUB.includes(ui.tab) ? '‹ Meer' : '‹ Home';
@@ -104,7 +104,7 @@ function feestdagVoorstel() {
 }
 function renderHome() {
   const v = $('#view'), lijsten = BESTEL_OD.filter(od => mag('o_' + od));
-  v.innerHTML = takenHomeHtml() + homeZoekHtml() + (lijsten.length ? `<div class="blk alleLijsten"><h2>Alle lijsten</h2><div class="lijstgrid">${lijsten.map(od => `<button class="lijstknop" data-ga="${od}"><span>${(ONDERDELEN.find(o => o[0] === od) || [])[2] || '🛒'}</span>${esc(odNaam(od))}</button>`).join('')}</div></div>` : '') + (kantoorMag() ? feestdagVoorstel() : '') + (thtMag() ? (t => `<div class="blk"><button class="lijstknop" data-ga="tht" style="width:100%"><span>📅</span>THT-controle${t.over + t.nu + t.leeg + t.pak ? ` · <b class="rood">${t.over + t.nu + t.leeg + t.pak} controleren</b>` : ''}</button></div>`)(thtTel()) : '');
+  v.innerHTML = takenHomeHtml() + homeZoekHtml() + (lijsten.length ? `<div class="blk alleLijsten"><h2>Alle lijsten</h2><div class="lijstgrid">${lijsten.map(od => `<button class="lijstknop" data-ga="${od}"><span>${(ONDERDELEN.find(o => o[0] === od) || [])[2] || '🛒'}</span>${esc(odNaam(od))}</button>`).join('')}</div></div>` : '') + (kantoorMag() ? feestdagVoorstel() : '') + (thtMag() && !INAPP ? (t => `<div class="blk"><button class="lijstknop" data-ga="tht" style="width:100%"><span>📅</span>THT-controle${t.over + t.nu + t.leeg + t.pak ? ` · <b class="rood">${t.over + t.nu + t.leeg + t.pak} controleren</b>` : ''}</button></div>`)(thtTel()) : '');
   v.querySelectorAll('.lijstknop').forEach(b => b.onclick = () => ga(b.dataset.ga));
   homeEvents(v); takenHomeEvents(v);
   v.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { const d = b.dataset.fd, s = b.dataset.s, bz = M.bijz[d]; const row = { dag: d, naam: bz.naam, soort: s, open: s === 'aangepast' ? (M.st.open[C.wd(d)][0] || '08:00') : null, dicht: s === 'aangepast' ? '16:00' : null }; saveAgenda(row).then(() => { if (s === 'aangepast') toast('Pas de tijden aan onder Beheer → Feestdagen', 4000); }); });

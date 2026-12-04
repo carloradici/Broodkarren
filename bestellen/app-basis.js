@@ -1,6 +1,6 @@
 const VERSIE = (() => { try { if (window.top !== window.self && parent.waVersie) return String(parent.waVersie()); } catch (e) { } return '2.43'; })(); // 2.43: in de Winkelapp hetzelfde versienummer als de Winkelapp
 /* 2.32: binnen Coop Winkelapp (deel Bestellen) draait de app in een frame van dezelfde site; naarWA stuurt een verzoek naar de Winkelapp */
-const INAPP = window.top !== window.self, naarWA = (wa, v) => { try { parent.postMessage({ wa, v }, location.origin); } catch (e) { } }, waNu = k => { try { return parent[k](); } catch (e) { return null; } };
+const INAPP = window.top !== window.self, THTDEEL = INAPP && /[?&]deel=tht\b/.test(location.search), naarWA = (wa, v) => { try { parent.postMessage({ wa, v }, location.origin); } catch (e) { } }, waNu = k => { try { return parent[k](); } catch (e) { return null; } };
 const VAPID_PUB = 'BOChxPqkP4LeLJb1ALruz2OGohK0RhAU2neR_tluJxKv6A85Snt5-e6hhmMZKdGTddp0aXpxcer8vqLOiyWIHYU';
 const SB_URL = 'https://dmvutkvpnoeenybznskz.supabase.co'; // 3.0: één database met de Winkelapp (schema ba)
 const SB_KEY = 'sb_publishable_bWdFBTPWPSK9nLo3UDZn5w_6uvDQ_eu';

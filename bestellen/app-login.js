@@ -125,7 +125,7 @@ function zoekKruis(root) { (root || document).querySelectorAll('input[type=searc
 document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[type=search]') && e.target.parentNode.classList.contains('zwrap')) e.target.parentNode.classList.toggle('vol', !!e.target.value); });
 new MutationObserver(() => zoekKruis()).observe(document.documentElement, { childList: true, subtree: true });
 addEventListener('scroll', () => { if (scrollSleutel) SCROLL[scrollSleutel] = window.scrollY; }, { passive: true });
-function ga(tab) { const u = $('#undoBalk'); if (u) u.remove(); if (tab === 'plekken') tab = ui.plekSoort === 'kop' ? 'kwacties' : 'tafels'; if (BESTEL_OD.includes(tab) && ui.tab !== tab && !window.__E2E_ALLES) { ui.modus = (ls.get('cba-modus-' + wieSleutel()) || {})[tab] || 'todo'; ui.spring = true; ui.vanScan = null; } ui.tab = tab; ui.q = ''; ui.groep = ''; ui.blijf = null; render(); }
+function ga(tab) { if (tab === 'tht' && INAPP && !THTDEEL) return naarWA('deel', 'tht'); /* 11.27: THT is een eigen deel */ const u = $('#undoBalk'); if (u) u.remove(); if (tab === 'plekken') tab = ui.plekSoort === 'kop' ? 'kwacties' : 'tafels'; if (BESTEL_OD.includes(tab) && ui.tab !== tab && !window.__E2E_ALLES) { ui.modus = (ls.get('cba-modus-' + wieSleutel()) || {})[tab] || 'todo'; ui.spring = true; ui.vanScan = null; } ui.tab = tab; ui.q = ''; ui.groep = ''; ui.blijf = null; render(); }
 async function logout(stil) {
   if (!stil && !ask(sess && sess.kind === 'anon' ? 'Dit toestel ontkoppelen? Daarna is de koppelcode weer nodig.' : 'Uitloggen op dit apparaat?')) return;
   if (!DEMO && sess && !INAPP) { const at = sess.at, pauze = new Promise(r => setTimeout(r, 3000)); // 2.29: ook op de server uitloggen
