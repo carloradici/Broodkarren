@@ -4,13 +4,16 @@
 export function start(createClient) {
   const KAS = new Map(); // 10.106: lijst per sleutel 5 min onthouden (minder vragen aan Popitin)
   const TB = "https://dashboard.popitin.nl", UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, AGG = new Set(["NONE", "AVG", "MIN", "MAX", "SUM", "COUNT"]);
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, OPTIONS" };
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
   const js = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  const enc = new TextEncoder(), ub64u = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - t.length % 4) % 4)), (c) => c.charCodeAt(0));
+  let HK; const hk = async () => HK ??= await crypto.subtle.importKey("raw", enc.encode((Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "") + ":persoonsbewijs"), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const leesBewijs = async (t, w) => { try { const [p, s] = String(t || "").split("."); if (!p || !s || !(await crypto.subtle.verify("HMAC", await hk(), ub64u(s), enc.encode(p)))) return null; const o = JSON.parse(new TextDecoder().decode(ub64u(p))); return o.w === w && o.exp > Date.now() ? String(o.u) : null; } catch (_) { return null; } }; // zelfde persoonsbewijs als pin.js
   Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-    if (req.method !== "GET") return js({ ok: false, fout: "Niet toegestaan" }, 405);
+    if (req.method !== "GET" && req.method !== "POST") return js({ ok: false, fout: "Niet toegestaan" }, 405);
     try {
-      const q = new URL(req.url).searchParams, tk = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const body = req.method === "POST" ? await req.json().catch(() => ({})) : {}, q = new URL(req.url).searchParams; if (req.method === "POST") { q.set("winkel", String(body.winkel || "")); q.set("doe", "cmd"); } const tk = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const URL_ = Deno.env.get("SUPABASE_URL"), sb = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
       const user = tk.split(".").length === 3 ? (await sb.auth.getUser(tk)).data?.user : null;
       if (!user) return js({ ok: false, fout: "Niet gekoppeld" }, 401);
@@ -35,6 +38,19 @@ export function start(createClient) {
         if (!ents.length && L[0].fout) throw L[0].fout;
         KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
+      if (doe === "cmd") { // 11.28: bak leeg / herstarten via Popitin RPC (mail Mendel 4-12); alleen beheerder of recht rvm_cmd, met persoonsbewijs; max 1 opdracht per 20 s
+        const M = { bak: "set_bin_empty", herstart: "restart_app" }[String(body.opdracht || "")]; if (!M) return js({ ok: false, fout: "Ongeldige opdracht" }, 400);
+        const u = await leesBewijs(body.bewijs, w); if (!u) return js({ ok: false, fout: "Log opnieuw in met je pincode" }, 401);
+        const g = (((await sb.from("app_data").select("waarde").eq("winkel", w).eq("sleutel", "beheer:gebruikers").maybeSingle()).data?.waarde?.lijst) || []).find((x) => x.id === u);
+        if (!g || !(g.rol === "admin" || (g.actief !== false && g.rechten?.rvm_cmd === true))) return js({ ok: false, fout: "Geen recht om de automaat te bedienen" }, 403);
+        const ds = ents.filter((e) => e.t === "DEVICE"), d = ds.find((e) => e.id === String(body.id || "")) || ds[0]; if (!d) return js({ ok: false, fout: "Automaat niet gevonden" }, 404);
+        const kz = "cmd|" + w; if (Date.now() - (KAS.get(kz)?.t || 0) < 2e4) return js({ ok: false, fout: "Even wachten, er is net een opdracht gestuurd" }, 429); KAS.set(kz, { t: Date.now() });
+        let r; try { r = await fetch(TB + "/api/rpc/twoway/" + encodeURIComponent(d.id), { method: "POST", headers: { "X-Authorization": "ApiKey " + key.trim(), "Content-Type": "application/json" }, body: JSON.stringify({ method: M, params: { command_id: crypto.randomUUID(), confirmed: true }, timeout: 15000, persistent: false }), redirect: "manual", signal: AbortSignal.timeout(25000) }); } catch (_) { return js({ ok: false, fout: "Automaat reageert niet" }, 504); }
+        if (r.status === 401 || r.status === 403) return js({ ok: false, fout: "Geen toestemming bij Popitin: vraag Mendel om de rechten van de sleutel" }, 403);
+        if (r.status === 408 || r.status === 504) return js({ ok: false, fout: "Automaat reageert niet" }, 504);
+        if (!r.ok) return js({ ok: false, fout: "Popitin antwoordt " + r.status }, 502);
+        return js({ ok: true });
+      }
       // 10.118: gegevens van het apparaat zoals het dashboard ze leest: één zoekvraag (POST /api/entitiesQuery/find, alleen lezen, vaste opbouw op de server). 403 = 10 min niet opnieuw proberen.
       const AT = ["fout_codes", "fout_count", "fout_last_code", "fout_last_message", "inname_status", "luikje_status", "pers_status", "uitworp_status", "metric_last_luikje_ts", "metric_last_pers_ts", "metric_last_uitworp_ts", "payment_phase", "payment_count_total", "payment_can_count", "payment_small_count", "payment_large_count", "metric_fill_percent", "payment_total_eur"], AA = ["active", "lastActivityTime", "lastConnectTime", "lastDisconnectTime", "pi_active_plmt"];
       const apQ = async () => { const d = ents.find((e) => e.t === "DEVICE"), kz = "q|" + kk, oud = KAS.get(kz); if (!d) return { s: 0 }; if (oud && Date.now() - oud.t < 6e5) return { s: oud.s };

@@ -114,7 +114,7 @@ function shell() {
   document.body.classList.remove('inlog', 'vast'); $('#kop').classList.remove('hide'); $('nav.tabs').classList.remove('hide');
   if (!$('#view')) $('#app').innerHTML = '<div id="view"></div>';
   document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => navKlik(b.dataset.t)); const hb = $('#hulpB'); if (hb) hb.onclick = hulp;
- $('#belB').onclick = () => ga('taken'); $('#terugB').onclick = () => { if (ui.tab === 'eerder' && ui.eTerug) return ga(ui.eTerug); if (ui.tab === 'meer' && ui.meerG) { ui.meerG = KANTOOR_G.includes(ui.meerG) ? 'kantoor' : null; return render(); } if (ui.tab === 'tafels' && ui.tafel) { ui.tafel = null; return render(); } if (ui.tab === 'acties') return ga('plekken'); if (ui.tab === 'beheer') { ui.meerG = BSUB_GROEP[ui.bsub] || 'data'; ui.bsub = null; return ga('meer'); } ga(MEER_SUB.includes(ui.tab) ? (ui.tab === 'mwedit' ? 'medewerkers' : 'meer') : 'home'); };
+ $('#belB').onclick = () => THTDEEL ? thtBel() : ga('taken'); $('#terugB').onclick = () => { if (ui.tab === 'eerder' && ui.eTerug) return ga(ui.eTerug); if (ui.tab === 'meer' && ui.meerG) { ui.meerG = KANTOOR_G.includes(ui.meerG) ? 'kantoor' : null; return render(); } if (ui.tab === 'tafels' && ui.tafel) { ui.tafel = null; return render(); } if (ui.tab === 'acties') return ga('plekken'); if (ui.tab === 'beheer') { ui.meerG = BSUB_GROEP[ui.bsub] || 'data'; ui.bsub = null; return ga('meer'); } ga(MEER_SUB.includes(ui.tab) ? (ui.tab === 'mwedit' ? 'medewerkers' : 'meer') : 'home'); };
   $('#wieB').onclick = () => { if (OEFEN) return toast('Stop eerst met oefenen'); if (INAPP) return naarWA('wissel'); inlogScherm(); };
   $('.koplogo').src = logoSrc(); setSync(); oefenBalk();
 }

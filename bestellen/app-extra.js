@@ -87,7 +87,7 @@ function belItemsBasis() {
   out.push(...boBel());
   return out;
 }
-function belTel() { const el = $('#belN'); if (!el) return; let n = 0; try { n = belItems().filter(belInfo).length; } catch (e) { } el.textContent = n > 9 ? '9+' : n; el.classList.toggle('hide', !n); }
+function belTel() { const el = $('#belN'); if (!el) return; let n = 0; try { if (THTDEEL) { const t = thtTel(); n = t.over + t.nu + t.leeg + t.pak; } else n = belItems().filter(belInfo).length; } catch (e) { } el.textContent = n > 9 ? '9+' : n; el.classList.toggle('hide', !n); }
 /* ---------- uitleg ---------- */
 function renderUitleg() {
   const km = kantoorMag(), bs = mag('bestellen') || mag('afvinken'), basis = ['home', 'tellen', 'taken', 'meer', 'scannen', 'eigen'], ww = ['Tellen', 'Schap leeg', 'Derving', 'Oefenen', 'Overdracht', 'Advies'];

@@ -194,7 +194,7 @@ function belItems() {
   for (const od of BESTEL_OD) { if (od === 'gm' || !mag('o_' + od) || !mag('tellen')) continue; const cur = besteldag(od).cur; if (!cur || cur.besteldag !== C.today()) continue; const t = telKeuze(od, cur); if (t.open.length) out.push({ ic: '🔢', t: `${odNaam(od)}: tel ${t.open.length} artikelen`, sub: 'Dan wordt het advies beter', ga: od, jij: true }); }
   // 2.25: medewerkers bij wie de pincode na veel fouten geblokkeerd is (mogelijk iemand die probeert te raden)
   if (mag('team') && (window.__pinBlok || []).length) out.unshift({ ic: '⚠️', t: `Pincode geblokkeerd: ${window.__pinBlok.map(x => esc(x.naam)).join(', ')}`, sub: 'Na herhaald foute pogingen. Was jij dit niet, praat erover met het team.', ga: 'team' });
-  if (thtMag()) { const t = thtTel(), n = t.over + t.nu + t.pak; if (n) out.push({ ic: '📅', t: `THT: ${n} ${n === 1 ? 'artikel' : 'artikelen'} afprijzen of weghalen`, sub: t.over ? `${t.over} al over de datum` : 'Binnen het minimum aantal dagen', ga: 'tht', jij: true }); }
+  if (thtMag()) { const t = thtTel(), n = t.over + t.nu + t.pak; if (n) out.push({ ic: '📅', t: `THT: ${n} ${n === 1 ? 'artikel' : 'artikelen'} controleren`, sub: t.over ? `${t.over} over de datum` : 'Afprijzen of multipack nakijken', ga: 'tht', jij: true }); }
   if (updTonen() && ls.get('cba-gezien-' + wieSleutel()) !== VERSIE) out.unshift({ ic: '✨', t: `Nieuw in versie ${VERSIE}`, sub: 'Wat er veranderd is', fn: toonNieuws });
   for (const r of openTaken()) out.unshift({ ic: r.soort === 'bericht' ? '✉️' : '☑️', t: r.tekst, sub: r.soort === 'bericht' ? `Bericht van ${r.wie || ''}` : `Taak van ${r.wie || ''}`, ga: 'taken', jij: true, taak: true });
   return out;
