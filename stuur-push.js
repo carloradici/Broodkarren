@@ -288,6 +288,9 @@ Deno.serve(async (req) => {
             const L = (await tb("/api/plugins/telemetry/ENTITY_VIEW/" + pl.id.id + "/values/timeseries")) || {};
             const k = Object.keys(L).find((x) => !/^kpi_|master_change|_live_faults$/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, "")) && /^live_fill$|bib|vul/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, ""))), v = k ? parseFloat(L[k]?.[0]?.value) : NaN;
             if (!isNaN(v)) {
+              if (v >= 80 && !verstuurd.rvmh) nieuw.push("rvmh"); // 11.32: legen = van ≥80% naar ≤10% → moment in rvarchief.lg (app telt stuks vanaf dan)
+              else if (v <= 10 && verstuurd.rvmh) { delete verstuurd.rvmh; nieuw.push("rvm-geleegd"); const AR = haal("rvarchief"); AR.lg = [...(Array.isArray(AR.lg) ? AR.lg : []), { ts: Date.now() }].slice(-60); AR._rev = (Number(AR._rev) || 0) + 1;
+                await sb.from("app_data").upsert(winkel.id ? { winkel: winkel.id, sleutel: "rvarchief", waarde: AR } : { sleutel: "rvarchief", waarde: AR }, { onConflict: winkel.id ? "winkel,sleutel" : "sleutel" }); }
               if (v < 50 && (verstuurd.rvm80 || verstuurd.rvm95)) { delete verstuurd.rvm80; delete verstuurd.rvm95; nieuw.push("rvm-leeg"); }
               const m = (t) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-bak", url: "./#rvm", aan: "rvm", soort: "rvm-bak" });
               if (v >= 95 && !verstuurd.rvm95) { m(`Bak is ${Math.round(v)}% vol – bijna helemaal vol, nu legen`); nieuw.push("rvm95", "rvm80"); }
@@ -400,7 +403,7 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
   if (open > 0 && last && nu - last > 15 * 6e4 && !verstuurd["rvq:" + last]) { r(`💶 ${eur(open)} staat al ${Math.round((nu - last) / 6e4)} min open zonder afrekening – is er een klant vastgelopen?`, "rvm-slim", "rvm-slim"); nieuw.push("rvq:" + last); }
   if (online && uur >= 10 && uur < 19 && last && nu - last > 3 * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
   // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
-  const nieuwV = ((archief || {}).v || 0) < 4, A = { v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
+  const nieuwV = ((archief || {}).v || 0) < 4, A = { ...(archief || {}), v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
   const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
     for (const p of pls.slice(0, 6)) { const B = "/api/plugins/telemetry/ENTITY_VIEW/" + p.id.id, ks = await tb(B + "/keys/timeseries").catch(() => []), e = (ks || []).find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), f = (ks || []).find((k) => /_live_faults$/.test(k));
       const h = async (k) => k ? ((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(van), endTs: String(tot), limit: "50000", agg: "NONE", orderBy: "ASC" })).catch(() => ({})))[k] || []) : [];
