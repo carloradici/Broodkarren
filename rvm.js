@@ -38,12 +38,13 @@ export function start(createClient) {
         if (!ents.length && L[0].fout) throw L[0].fout;
         KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
-      if (doe === "codes") { // 11.30: codelijst uit het dashboard van Popitin (mail Mendel 4-12); omschrijving per code
-        const r = await fetch(TB + "/api/dashboard/6b0dbdd0-d2f1-11f1-a4d4-bf613d4f8cee", { headers: { "X-Authorization": "ApiKey " + key.trim() }, redirect: "manual", signal: AbortSignal.timeout(15000) }).catch(() => null);
-        if (!r || !r.ok) return js({ ok: false, fout: "Codelijst niet bereikbaar (" + (r?.status || "geen antwoord") + ")" }, 502);
-        const t = (await r.text()).replace(/\\[nrt]/g, " ").replace(/\\"/g, '"').replace(/<[^>]+>/g, " | ").replace(/&nbsp;/g, " ").replace(/"(?:text|name|naam|label|description|omschrijving|message|title|value|desc|tekst)"\s*:/gi, ":"), C = {}, re = /\b((?:IS|IW|IB|IL|IX|PM|I|P|H|L|M|E|U|B)\d{2})\b[\s"|:,=\-–]+([^"|{}\[\]<>]{4,140})/g; let m;
-        while ((m = re.exec(t))) { const c = m[1], x = m[2].trim().replace(/\s+/g, " "); if (!C[c] && /[a-z]{3}/i.test(x) && !/^\d/.test(x)) C[c] = x.slice(0, 140); }
-        return js({ ok: true, codes: C, n: Object.keys(C).length, voorbeeld: Object.keys(C).length ? "" : t.slice(0, 800) });
+      if (doe === "codes") { // 11.34: codes + tekst uit de geschiedenis van het apparaat (fout_last_code + fout_last_message, 180 dagen)
+        const d = ents.find((e) => e.t === "DEVICE"); if (!d) return js({ ok: false, fout: "Automaat niet gevonden" }, 404);
+        const r = await fetch(TB + "/api/plugins/telemetry/DEVICE/" + encodeURIComponent(d.id) + "/values/timeseries?" + new URLSearchParams({ keys: "fout_last_code,fout_last_message", startTs: String(Date.now() - 180 * 864e5), endTs: String(Date.now()), limit: "5000", agg: "NONE" }), { headers: { "X-Authorization": "ApiKey " + key.trim() }, redirect: "manual", signal: AbortSignal.timeout(15000) }).catch(() => null);
+        if (!r || !r.ok) return js({ ok: false, fout: "Codes niet bereikbaar (" + (r?.status || "geen antwoord") + ")" }, 502);
+        const j = await r.json().catch(() => ({})), M = (j.fout_last_message || []).map((x) => [+x.ts, String(x.value || "").trim()]), C = {};
+        for (const x of j.fout_last_code || []) { const c = String(x.value || "").trim().toUpperCase(); if (!/^[A-Z0-9_-]{2,12}$/.test(c) || C[c]) continue; const m = M.filter((y) => Math.abs(y[0] - x.ts) < 5000).sort((a, b) => Math.abs(a[0] - x.ts) - Math.abs(b[0] - x.ts))[0]?.[1]; if (m) C[c] = m.replace(new RegExp("^" + c + "\\s*[-:–]?\\s*", "i"), "").slice(0, 160); }
+        return js({ ok: true, codes: C, n: Object.keys(C).length });
       }
       if (doe === "cmd") { // 11.28: bak leeg / herstarten via Popitin RPC (mail Mendel 4-12); alleen beheerder of recht rvm_cmd, met persoonsbewijs; max 1 opdracht per 20 s
         const M = { bak: "set_bin_empty", herstart: "restart_app" }[String(body.opdracht || "")]; if (!M) return js({ ok: false, fout: "Ongeldige opdracht" }, 400);
