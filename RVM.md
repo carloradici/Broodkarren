@@ -63,3 +63,4 @@ Lees dit alleen bij werk aan het deel Statiegeld (app-rvm.js, rvm.js, rvm-live.j
 - 11.34: codelijst bouwt zichzelf op: rvm.js doe 'codes' = DEVICE-telemetrie fout_last_code + fout_last_message (180 d, gekoppeld op ts ±5 s); app haalt 1x per dag stil (localStorage broodkarren-rvcodesT, bij openen Live), rvNL vertaalt eenvoudig naar Nederlands, eigen uitleg (eigen) gaat voor, oude 'module'-teksten gewist; knop 📥 weg. Meer › 🌐 Popitin-dashboard (rvdash, alleen beheerder) = link naar dashboard.popitin.nl in Safari, geen wachtwoord in de app.
 - 11.35: codelijst ophalen telt pas als het gelukt is (anders melding en volgende keer opnieuw).
 - 11.36: Popitin geeft 403 op de apparaat-telemetrie (fout_last_message): app stopt een week, regel in Codes. Mendel gemaild 5-12 (toegang of lijst).
+- 11.37: Meldingen instellen (rvmeldi): drempels bak/batterij/signaal/stil/open saldo en per code melden/wachten/opgelost; server stuur-push leest rvlog.m.
