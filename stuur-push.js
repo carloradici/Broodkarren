@@ -314,7 +314,7 @@ Deno.serve(async (req) => {
               if (weg && !verstuurd.rvmoff) { ms(`📴 Geen signaal sinds ${new Date(hb).toLocaleTimeString("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit" })} – staat de automaat aan en heeft hij bereik?`, "offline"); nieuw.push("rvmoff"); }
               else if (!weg && verstuurd.rvmoff) { delete verstuurd.rvmoff; ms("✅ Weer online", "offline"); nieuw.push("rvm-on"); } }
             { const RL = haal("rvlog") || {}, nu = Date.now(), dg = rvDag(nu), u = rvUur(nu), n = Array.isArray(RL.ds) && RL.ds.length ? RL.ds.length : 4, D = (RL.d || {})[dg] || {}; // 11.17: dagstart om 10:00 nog niet af (optie)
-              if (RL.o?.ds && u >= 10 && u < 19 && Object.keys(D).length < n && !verstuurd["rvds:" + dg]) { berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: `☀️ De dagstart bij de automaat is nog niet afgevinkt (${Object.keys(D).length}/${n})`, tag: "rvm-ds", url: "./#rvm", aan: "rvm", soort: "rvm-slim" }); nieuw.push("rvds:" + dg); } }
+              if (RL.o?.ds && rvOpen(RM, nu) && Object.keys(D).length < n && !verstuurd["rvds:" + dg]) { berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: `☀️ De dagstart bij de automaat is nog niet afgevinkt (${Object.keys(D).length}/${n})`, tag: "rvm-ds", url: "./#rvm", aan: "rvm", soort: "rvm-slim" }); nieuw.push("rvds:" + dg); } }
             await rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel, archief: haal("rvarchief"), RM, gn });
           }
         } catch (e) { console.log("rvm controle mislukt", String(e?.message || e)); }
@@ -388,6 +388,7 @@ const AMS = "Europe/Amsterdam", rvDag = (t) => new Date(t).toLocaleDateString("s
 const rvWerkt = (uren, uid) => { const n = Date.now(), d = rvDag(n), hm = new Date(n).toLocaleTimeString("en-GB", { timeZone: AMS, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); return Object.values((uren || {}).rooster || {}).some((r) => r && r.uid === uid && r.d === d && String(r.van) <= hm && String(r.tot) >= hm); };
 const rvWd = (t) => new Date(t).toLocaleDateString("en-GB", { timeZone: AMS, weekday: "short" });
 // 10.136: ook offline (gaten in hartslag > 30 min: o [[startminuut, min]], omin), stil door volle bak (bin, min) en geweigerd (rej) per dag; f = [code, uur, min, startminuut]
+const rvOpen = (RM, t) => { const o = ((RM || {}).ot || {})[new Date(rvDag(t) + "T12:00:00Z").getUTCDay()] || [], g = (x, d) => { const y = Number(x); return x != null && y >= 0 && y <= 24 ? y : d; }, h = rvMin(t) / 60; return !o[2] && h >= g(o[0], 8) && h < g(o[1], 19); }; // 11.38: openingstijden per dag (rvlog.m.ot)
 const rvMin = (t) => rvUur(t) * 60 + new Date(t).getUTCMinutes();
 function rvKpiDag(serie) { const D = {}, g = {}; for (const x of serie.sort((a, b) => a.ts - b.ts)) (g[rvDag(x.ts)] ||= []).push(Number(x.value) || 0); let vorig = null;
   for (const k of Object.keys(g).sort()) { const v = g[k], mn = Math.min(...v), mx = Math.max(...v); D[k] = Math.max(0, vorig != null && vorig <= mn ? mx - vorig : vorig == null ? mx - mn : mx); vorig = v[v.length - 1]; } return D; }
@@ -408,7 +409,7 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
   // open saldo: geld staat open zonder afrekening (> 15 min na de laatste inworp)
   const ek = Object.keys(L).find((x) => /^popitin_placement_[0-9a-f]+$/i.test(x)), last = ek ? Number(L[ek]?.[0]?.ts) || 0 : 0, ck = Object.keys(L).find((x) => /_live_credit_cents$/.test(x)), open = ck ? Number(L[ck]?.[0]?.value) || 0 : 0, online = hb && nu - hb < 30 * 6e4;
   if (open > 0 && last && nu - last > gn(RM.open, 15, 5, 240) * 6e4 && !verstuurd["rvq:" + last]) { r(`💶 ${eur(open)} staat al ${Math.round((nu - last) / 6e4)} min open zonder afrekening – is er een klant vastgelopen?`, "rvm-slim", "rvm-slim"); nieuw.push("rvq:" + last); }
-  if (online && uur >= 10 && uur < 19 && last && nu - last > gn(RM.stil, 3, 1, 9) * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
+  if (online && rvOpen(RM, nu) && last && nu - last > gn(RM.stil, 3, 1, 9) * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
   // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
   const nieuwV = ((archief || {}).v || 0) < 4, A = { ...(archief || {}), v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
   const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
