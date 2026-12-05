@@ -65,13 +65,13 @@ Deno.serve(async (req) => {
       winkels = (wr.data || []).filter((w) => !w.slot && functies(w).has("push")).filter((w) => !body.winkel || w.id === body.winkel).filter((w) => !mijn || mijn.has(w.id))
         .map((w) => ({ id: w.id, naam: w.naam, meer: perOnd[w.ondernemer] > 1 }));
     }
-    let n = 0;
+    let n = 0, aangemeld = 0, teMelden = 0, mis = 0; // 11.35: eerlijke reden als er niets verstuurd is
     const perWinkel = [];
     for (const winkel of winkels) {
       try { const x = await doeWinkel(winkel); n += x; perWinkel.push({ verstuurd: x }); }
       catch (e) { console.log("winkel mislukt", winkel.naam, e); perWinkel.push({ fout: true }); }
     }
-    return antwoord({ ok: true, verstuurd: n, mislukt: perWinkel.filter((x) => x.fout).length || undefined, reden: n ? undefined : (winkels.length ? "geen toestellen aangemeld" : "pushmeldingen zitten niet in het pakket van deze winkel") });
+    return antwoord({ ok: true, verstuurd: n, mislukt: perWinkel.filter((x) => x.fout).length || undefined, reden: n ? undefined : !winkels.length ? "pushmeldingen zitten niet in het pakket van deze winkel" : !aangemeld ? "geen toestellen aangemeld" : !teMelden ? "niets te melden" : mis ? `afleveren mislukt (${mis}×)` : "niemand wil deze melding (uitgezet)" });
 
     async function doeWinkel(winkel) {
       const metW = (q) => winkel.id ? q.eq("winkel", winkel.id) : q;
@@ -86,6 +86,7 @@ Deno.serve(async (req) => {
       const magLevering = (uid) => { const g = gebr.find((x) => x.id === uid); return !!g && (g.rol === "admin" || (g.actief !== false && !!(g.rechten || {}).vinken)); };
       const teamToestellen = (team.subs || []).filter((t) => magLevering(t.uid));
       if (!toestellen.length && !(team.subs || []).length) return 0;
+      aangemeld++;
 
       const verstuurd = { ...(plog.verstuurd || {}) };
       const nieuw = [];
@@ -319,6 +320,7 @@ Deno.serve(async (req) => {
       const uitB = push.uit || {}, profs = haal("profielen");
       const soortVan = (tag) => { const t = String(tag || ""); return t.startsWith("her-") ? "chat-her" : t === "levering" ? "levering" : t === "week" ? "week" : t.startsWith("tb-") ? t : t.startsWith("uitb-") ? "uit-bh" : t.startsWith("uit-") ? "uitklok" : t.startsWith("cl-") ? "checklist" : ""; };
       const magNaar = (t, soort) => { if (!soort) return true; if (toestellen.includes(t)) return !uitB[soort]; return !(((profs[t.uid] || {}).pushUit) || {})[soort]; }; // aanmeldingen die niet meer bestaan (app verwijderd, nieuwe telefoon)
+      teMelden += berichten.length;
       for (const b of berichten) {
         const wil = (uid) => !!(profs[uid] || {}).updates;
         const isBh = (uid) => gebr.some((g) => g.id === uid && g.rol === "admin"); // 10.71: updatemelding alleen naar beheerders
@@ -332,7 +334,7 @@ Deno.serve(async (req) => {
           if (gezien.has(t.endpoint)) continue; gezien.add(t.endpoint);
           if (!body.test && !magNaar(t, srt)) continue;
           try { await webpush.sendNotification({ endpoint: t.endpoint, keys: t.keys }, JSON.stringify({ titel: winkel.meer ? `${b.titel} – ${winkel.naam}` : b.titel, tekst: b.tekst, tag: b.tag, url: b.url }), { TTL: 3600 }); n++; }
-          catch (e) { console.log("push mislukt", e?.statusCode || e); if (e?.statusCode === 404 || e?.statusCode === 410) dood.add(t.endpoint); }
+          catch (e) { mis++; console.log("push mislukt", e?.statusCode || e); if (e?.statusCode === 404 || e?.statusCode === 410) dood.add(t.endpoint); }
         }
       }
       if (dood.size) {
