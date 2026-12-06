@@ -280,7 +280,7 @@ document.addEventListener('click',async e=>{
   case'gweg':if(!kanBeheren())return;if(!verwStap){verwStap=true;b.textContent='Tik nogmaals om te verwijderen';return}
     log(`Medewerker ${bewerk.naam} verwijderd`);S.gebruikers=S.gebruikers.filter(x=>x.id!==bewerk.id);bewaar();sluit();render();return;
   case'tab':{if(v==='plan'&&tab!=='plan')planKeuze=planKeyVoor(iso());const zelfde=tab===v&&!(v==='meer'&&sub)&&!(v==='uren'&&urenView!=='klok');terugL=[];plekBewaar();tab=v;if(v==='meer')sub=null;if(v==='uren')urenView='klok';ovenModus=false;render();plekTerug(zelfde);return}
-  case'sub':if(v&&v!==sub)terugL.push({tab,sub});else if(!v)terugL=[];if(deel!=='brood'&&tab==='home'&&v)tab='meer';if(deel==='kantoor'&&v==='kantoor'){tab='home';sub=null;terugL=[];render();return}if(v==='backup')bkLijst=null;if(v==='aanbieder')aanb=null;if(v==='winkels'||v==='winkel')wkInfo=null;plekBewaar();sub=v||null;render();plekTerug(!!sub);return;
+  case'sub':if(v&&v!==sub)terugL.push({tab,sub});else if(!v)terugL=[];if(deel!=='brood'&&tab==='home'&&v)tab='meer';if(v==='karvolg'&&tab!=='meer')tab='meer';if(deel==='kantoor'&&v==='kantoor'){tab='home';sub=null;terugL=[];render();return}if(v==='backup')bkLijst=null;if(v==='aanbieder')aanb=null;if(v==='winkels'||v==='winkel')wkInfo=null;plekBewaar();sub=v||null;render();plekTerug(!!sub);return;
   case'sub2':plekBewaar();tab='meer';sub=v;render();plekTerug(true);return;
   case'moment':moment=v;ovenKeuze={};render();return;
   case'datum':datum=plusDagen(datum,+v);volgVandaag=datum===standaardDatum();ovenKeuze={};ovenModus=ovenModus&&datum<=iso();render();return;
