@@ -29,7 +29,7 @@ addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f|
   else if(wa==='actie'&&['updatecheck','ontkoppel','uitloggen'].includes(v)){if(v==='uitloggen'){deel='';tab='home';sub=null;render()}const b=document.createElement('button');b.dataset.a=v;b.hidden=true;document.body.append(b);b.click();if(v==='ontkoppel')b.click();b.remove()} /* 11.06: Dit toestel in Bestellen */
   else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
-const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','programmas','plu','nieuw','export']);
+const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','karvolg','programmas','plu','nieuw','export']);
 function delen(){if(!ik())return[];const d=[];if((isAdmin()||mag('besteladvies'))&&heeft('bestellen'))d.push('bestellen');if((isAdmin()||mag('ba_tht'))&&heeft('tht'))d.push('tht');d.push('brood');if(isAdmin())d.push('kantoor','instellingen');if(mag('rvm')&&heeft('statiegeld'))d.push('statiegeld');return d}
 /* 11.08: melding of push opent het deel waar het scherm bij hoort (op de keuzepagina of in Bestellen bleef hij anders staan) */
 function deelNaar(v){if(deelKies()&&deel!=='bestellen')return;const d=delen(),o=(L.deel||{})[ik()?.id];deel=(KANTOOR.has(v)||['tebetalen','vuretour','vtretour','dragers'].includes(v))&&d.includes('kantoor')?'kantoor':ALGEMEEN.has(v)&&o&&o!=='bestellen'&&d.includes(o)?o:'brood'}

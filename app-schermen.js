@@ -42,7 +42,7 @@ function planHtml(){
   let h=`<div class="kop"><div class="koprij"><h1>Invullen</h1>${info('invullen')}</div><p>${afw?'Afwijkende dag: aantallen voor alleen deze datum.':volgtMa?'Leeg = zelfde als maandag (grijs). 0 = niet klaarzetten.':'Aantal stuks per soort. Lege dagen volgen maandag.'}</p></div>
     <div class="planbalk"><select class="veld" id="planSelect">${planOpties()}</select></div>`+(()=>{const d=afw?planKeuze.slice(4):[...Array(10)].map((_,i)=>plusDagen(iso(),i)).find(x=>dagKey(x)===planKeuze);return d&&weerVan(d)?`<div class="weerlabel">${esc(datumTekst(d))}</div>`+weerRegel(d):''})()+momentSegment();
   const adv=adviesLijst();
-  h+=`<div class="acties">${adv.length?`<button class="knop" data-a="allesadvies">Alles op advies (${adv.length})</button>`:''}${afw?'':`<button class="knop rand" data-a="kopieer">Kopieer naar…</button>`}</div>
+  h+=`<div class="acties">${adv.length?`<button class="knop" data-a="allesadvies">Alles op advies (${adv.length})</button>`:''}${afw?'':`<button class="knop rand" data-a="kopieer">Kopieer naar…</button>`}${mag('soorten')?'<button class="knop rand" data-a="sub" data-v="karvolg">↕️ Volgorde</button>':''}</div>
     <label class="schakel" style="margin:6px 16px 0;color:var(--tekst);font-weight:400;border:0">Soorten met 0 verbergen<input type="checkbox" id="verberg0" ${L.verberg0?'checked':''}></label>`;
   if(!S.soorten.length)return h+`<p class="leeg">Er zijn nog geen broodsoorten.</p>`;
   let verborgen=0;
@@ -216,6 +216,7 @@ function meerHtml(){
   if(sub==='bestel'&&(mag('bestellen')||mag('voorraad')))return terug+bestelHtml();
   if(sub==='afwijkend'&&mag('afwijkend'))return terug+afwijkendHtml();
   if(sub==='soorten'&&(mag('soorten')||mag('karren')))return terug+soortenHtml();
+  if(sub==='karvolg'&&mag('soorten'))return terug+karVolgHtml();
   if(sub==='log'&&isAdmin())return terug+logHtml();
   if(sub==='team'&&isAdmin()&&kanBeheren())return terug+teamHtml();
   if(sub==='ontdooi'&&mag('vinken'))return terug+ontdooiHtml();
@@ -243,7 +244,7 @@ function meerHtml(){
   const om=ongelezenM(),items=[...(isAdmin()?[['berichten',`Chat${o?` <span class="telbol">${o}</span>`:''}`,'Gesprekken met medewerkers',()=>true]]:[['berichten',`Chat${om?` <span class="telbol">${om}</span>`:''}`,'Vraag of melding aan de beheerder, en antwoorden',()=>true]]),
     ['afsluiten','Dag afsluiten','Checklist voor het eind van de dag',()=>mag('derving')],['materiaal','Materiaal','Verpakking bijna op? Meld het hier',()=>true],['notities','Notities','Alle dagnotities terugzoeken',()=>true],['dervlijsten','Dervinglijsten','Opgeslagen derving om in de kassa te zetten',()=>mag('derving')],['ontdooi','Ontdooien zoet','Wat moet er uit de vriezer',()=>mag('vinken')],['pakbonnen','Pakbonnen','Leveringen terugzoeken: pakbon, geteld, verschil',()=>mag('vinken')],['rapport','Weekrapport','Derving per soort per week',()=>mag('rapport')],...(isAdmin()?[['dervingeuro','💶 Derving in euro’s','12 weken, per soort en advies voor de opzet',()=>true]]:[]),
     ['bestel','Deegbestelling en voorraad','Voorraad tellen en dozen bestellen',()=>mag('bestellen')||mag('voorraad')],['afwijkend','Afwijkende dagen','Feestdagen, gesloten dagen',()=>mag('afwijkend')],
-    ['soorten','Broodsoorten en instellingen','Soorten, karren, bakmomenten, oven',()=>mag('soorten')||mag('karren')],['programmas',"Bakprogramma's","Programma's koppelen aan producten",()=>mag('soorten')],['team','Medewerkers en rechten','Accounts beheren',()=>isAdmin()&&kanBeheren(),isAdmin()?'Alleen op je eigen telefoon':null],
+    ['soorten','Broodsoorten en instellingen','Soorten, karren, bakmomenten, oven',()=>mag('soorten')||mag('karren')],['karvolg','↕️ Volgorde op de kar','Soorten per kar omhoog of omlaag zetten',()=>mag('soorten')],['programmas',"Bakprogramma's","Programma's koppelen aan producten",()=>mag('soorten')],['team','Medewerkers en rechten','Accounts beheren',()=>isAdmin()&&kanBeheren(),isAdmin()?'Alleen op je eigen telefoon':null],
     ['gedaan','Vandaag gedaan','Per persoon wat er is gedaan',()=>isAdmin()],['log','Logboek','Wie deed wat en wanneer',()=>isAdmin()],
     ['bestelboeken','📘 Bestelboeken','Eigen bestelboeken uit het bestelboek van de leverancier',()=>bbMag()],['nieuw','Nieuwe producten','Verkoop van nieuwe producten volgen',()=>mag('export')],['export','Exporteren naar Excel','Planning, derving of weekrapport',()=>mag('export')],['plu','PLU-lijst','PLU-nummers opzoeken',()=>true],['instellingen','App-instellingen','Weergave en persoonlijke keuzes',()=>true],['uitleg','Uitleg','Hoe werkt de app?',()=>true]];
   if(meerAlg||deel==='instellingen'&&tab==='home')return meerLijstHtml(items);
@@ -582,3 +583,12 @@ function verkleinFoto(file){
 function verschuif(r){const a=S.soorten,i=a.findIndex(x=>x.id===bewerk.id);if(i<0)return;let j=i+r;
   while(j>=0&&j<a.length&&a[j].kar!==a[i].kar)j+=r;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];bewaar();render()}
 
+
+/* 11.42: Volgorde op de kar (sub 'karvolg'): S.soorten-volgorde binnen een kar met ↑ ↓ ⇈ (kv: op|neer|top) */
+function karVolgHtml(){let h=`<div class="kop"><div class="koprij"><h1>Volgorde op de kar</h1>${info('karvolg')}</div><p>Zo staan de soorten op Invullen, Klaarzetten, Derving en de printlijst. Geldt voor iedereen.</p></div>${L.volgorde==='az'?'<p class="hulp" style="margin:10px 20px">Jij hebt A–Z aan staan: jij ziet de lijsten alfabetisch. Anderen zien deze volgorde.</p>':''}`;
+  for(const nr of karNrs()){const l=S.soorten.filter(s=>effKar(s)===nr);if(!l.length)continue;
+    h+=`<div class="sectie"><div class="karkop"><b>${esc(karNaam(nr))}</b><span>${l.length} soorten</span></div>${l.map((s,i)=>`<div class="rij" style="display:flex;align-items:center;gap:6px;padding:6px 10px"><span class="sub" style="min-width:22px">${i+1}</span><span class="groei naam" style="font-size:16px">${esc(s.naam)}</span><button class="knop rand klein" style="min-width:46px;min-height:42px;padding:0;font-size:18px" data-a="kv" data-v="top:${s.id}" ${i?'':'disabled'}>⇈</button><button class="knop rand klein" style="min-width:46px;min-height:42px;padding:0;font-size:18px" data-a="kv" data-v="op:${s.id}" ${i?'':'disabled'}>↑</button><button class="knop rand klein" style="min-width:46px;min-height:42px;padding:0;font-size:18px" data-a="kv" data-v="neer:${s.id}" ${i<l.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>`}
+  return h}
+function karVolg(v){const[w,id]=v.split(':'),a=S.soorten,i=a.findIndex(x=>x.id===id);if(i<0)return;const k=effKar(a[i]),zk=a.map((x,j)=>effKar(x)===k?j:-1).filter(j=>j>=0),p=zk.indexOf(i);
+  const doel=w==='top'?zk[0]:w==='op'?zk[p-1]:zk[p+1];if(doel==null)return;const[s]=a.splice(i,1);a.splice(w==='neer'?doel:doel,0,s);
+  const y=scrollY;bewaar();render();scrollTo(0,y)}

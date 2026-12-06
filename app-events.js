@@ -603,6 +603,7 @@ document.addEventListener('click',async e=>{
   case'opslaan':soortOpslaan();return;
   case'fotoweg':if(bewerk){bewerk.foto=null;document.getElementById('fotoVoorbeeld').innerHTML='<span>Geen foto</span>'}return;
   case'kies':bewerk.kar=+v;document.querySelectorAll('#chips .chip').forEach(c=>c.classList.toggle('aan',c.dataset.v===v));return;
+  case'kv':if(mag('soorten'))karVolg(v);return;
   case'omhoog':verschuif(-1);return;
   case'omlaag':verschuif(1);return;
   case'weg':if(bewerk?.soort!=='brood')return;if(!verwStap){verwStap=true;b.textContent='Tik nogmaals om te verwijderen';return}
