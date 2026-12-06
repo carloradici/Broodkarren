@@ -69,6 +69,7 @@ Updates: bij openen meteen bijwerken (updBijOpen), bijwerkscherm, na update inge
 - Testversie in Claude (artifact "Brood Opzet") is één los HTML-bestand: neem index.html zonder CSP-meta, zet style.css in een `<style>`, supabase via het CDN, en vervang laden.js door één `<script>` met `APP_VERSIE`/`APP_BOUW` + alle bestanden uit `LADEN` achter elkaar.
 - Test met CSP aan: geen meldingen "Content Security Policy" in de console (alle schermen, pdf, Excel, QR, scannen).
 - Testen lokaal: `python3 -m http.server`, dan `http://localhost:8000/` (laadt niet via file://). "Zonder koppeling gebruiken" geeft een lokale testwinkel.
+- Elk nieuw of aangepast scherm: schermafbeelding op 390 px breed (iPhone), in donker en licht, en zelf bekijken vóór oplevering (niet alleen of de code werkt). Bij een pdf: de pdf openen en bekijken. (Afspraak Carlo 6-12-2026, na scheve vinkjes in 11.38.)
 - Rapporteer alleen de uitkomst.
 
 ## Opleveren
