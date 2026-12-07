@@ -70,6 +70,7 @@ Updates: bij openen meteen bijwerken (updBijOpen), bijwerkscherm, na update inge
 - Test met CSP aan: geen meldingen "Content Security Policy" in de console (alle schermen, pdf, Excel, QR, scannen).
 - Testen lokaal: `python3 -m http.server`, dan `http://localhost:8000/` (laadt niet via file://). "Zonder koppeling gebruiken" geeft een lokale testwinkel.
 - Elk nieuw of aangepast scherm: schermafbeelding op 390 px breed (iPhone), in donker en licht, en zelf bekijken vóór oplevering (niet alleen of de code werkt). Bij een pdf: de pdf openen en bekijken. (Afspraak Carlo 6-12-2026, na scheve vinkjes in 11.38.)
+- Bij elke wijziging in `bestellen/`: alle bestanden uit bestellen/laden.js (LADEN) samen in de IIFE plakken en `node --check`, én `/bestellen/` laden zonder `pageerror`. Nooit een `//`-opmerking midden in een regel code zetten (regels zijn vaak één lange functie): gebruik `/* */`. (11.39 brak Bestellen en THT tot 11.47.)
 - Rapporteer alleen de uitkomst.
 
 ## Opleveren
