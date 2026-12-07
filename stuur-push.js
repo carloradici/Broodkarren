@@ -284,7 +284,7 @@ Deno.serve(async (req) => {
       if (TBK && !body.test && body.soort !== "update" && (!VASTW || winkel.id === VASTW)) {
         try {
           const tb = async (p) => { const r = await fetch("https://dashboard.popitin.nl" + p, { method: "GET", headers: { "X-Authorization": "ApiKey " + TBK.trim() }, redirect: "manual" }); if (!r.ok) throw new Error("popitin " + r.status); return await r.json(); };
-          const pl = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))).sort((a, b) => String(b.name || "").localeCompare(String(a.name || "")))[0];
+          const pl = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))).sort((a, b) => String(b.name || "").localeCompare(String(a.name || "")))[0];
           if (pl) {
             const L = (await tb("/api/plugins/telemetry/ENTITY_VIEW/" + pl.id.id + "/values/timeseries")) || {};
             const k = Object.keys(L).find((x) => !/^kpi_|master_change|_live_faults$/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, "")) && /^live_fill$|bib|vul/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, ""))), v = k ? parseFloat(L[k]?.[0]?.value) : NaN;
@@ -412,8 +412,8 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
   if (online && rvOpen(RM, nu) && last && nu - last > gn(RM.stil, 3, 1, 9) * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
   // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
   const nieuwV = ((archief || {}).v || 0) < 4, A = { ...(archief || {}), v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
-  const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
-    for (const p of pls.slice(0, 6)) { const B = "/api/plugins/telemetry/ENTITY_VIEW/" + p.id.id, ks = await tb(B + "/keys/timeseries").catch(() => []), e = (ks || []).find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), f = (ks || []).find((k) => /_live_faults$/.test(k));
+  const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
+    for (const p of pls.slice(0, 20)) { const B = "/api/plugins/telemetry/ENTITY_VIEW/" + p.id.id, ks = await tb(B + "/keys/timeseries").catch(() => []), e = (ks || []).find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), f = (ks || []).find((k) => /_live_faults$/.test(k));
       const h = async (k) => k ? ((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(van), endTs: String(tot), limit: "50000", agg: "NONE", orderBy: "ASC" })).catch(() => ({})))[k] || []) : [];
       const zk = (re) => (ks || []).find((k) => re.test(k)), hk = zk(/_live_heartbeat$/);
       ev.push(...await h(e)); fl.push(...await h(f)); bin.push(...await h(zk(/_kpi_down_bin_min$/))); rej.push(...await h(zk(/_kpi_rejected$/)));

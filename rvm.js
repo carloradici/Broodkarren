@@ -32,7 +32,7 @@ export function start(createClient) {
       const pak = async (paden, t) => { let fout = null; for (const p of paden) { try { return { l: ((await tb(p, "lijst")) || {}).data || [], t }; } catch (e) { fout = e; } } return { l: [], t, fout }; };
         const pg = "?pageSize=100&page=0"; L = await Promise.all([
         pak(["/api/user/devices" + pg, ...(cid ? ["/api/customer/" + cid + "/devices" + pg] : ["/api/tenant/devices" + pg])], "DEVICE"),
-        pak(["/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0", ...(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg])], "ENTITY_VIEW"), // 10.103: plaatsingen (Popitin, mail Mendel 30-11)
+        pak(["/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", ...(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg])], "ENTITY_VIEW"), // 10.103: plaatsingen (Popitin, mail Mendel 30-11)
         pak(cid ? ["/api/customer/" + cid + "/assets" + pg] : ["/api/tenant/assets" + pg], "ASSET")]);
         ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
         if (!ents.length && L[0].fout) throw L[0].fout;
@@ -97,7 +97,7 @@ export function start(createClient) {
       if (doe === "storingen") {
         const nu = Date.now(), van = Number(q.get("van")); if (!(van > nu - 32 * 864e5 && van < nu)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
         const T = (e, p, s) => tb("/api/plugins/telemetry/" + e.t + "/" + e.id + p, s);
-        const r = await Promise.all(ents.filter((e) => e.t === "ENTITY_VIEW").slice(0, 6).map(async (pl) => { const ks = await T(pl, "/keys/timeseries", "meetwaarden").catch(() => []), K = (Array.isArray(ks) ? ks : []).filter((k) => typeof k === "string"), fl = K.find((k) => /_live_faults$/.test(k)); if (!fl) return null;
+        const r = await Promise.all(ents.filter((e) => e.t === "ENTITY_VIEW").slice(0, 20).map(async (pl) => { const ks = await T(pl, "/keys/timeseries", "meetwaarden").catch(() => []), K = (Array.isArray(ks) ? ks : []).filter((k) => typeof k === "string"), fl = K.find((k) => /_live_faults$/.test(k)); if (!fl) return null;
           // 10.139: ook scherm en storingstekst (als Popitin die meestuurt) om aan de storing te koppelen
           const sk = K.find((k) => /_live_(screen|scherm|display|ui|ui_state|view|page)$/i.test(k)), tk = K.find((k) => /_live_faults?_(text|message|msg|desc|description|reason|tekst)$/i.test(k));
           const h = await T(pl, "/values/timeseries?" + new URLSearchParams({ keys: [fl, sk, tk].filter(Boolean).join(","), startTs: String(Math.round(van)), endTs: String(nu), limit: "5000", agg: "NONE", orderBy: "ASC" }), "storingen").catch(() => ({}));

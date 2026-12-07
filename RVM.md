@@ -65,3 +65,4 @@ Lees dit alleen bij werk aan het deel Statiegeld (app-rvm.js, rvm.js, rvm-live.j
 - 11.36: Popitin geeft 403 op de apparaat-telemetrie (fout_last_message): app stopt een week, regel in Codes. Mendel gemaild 5-12 (toegang of lijst).
 - 11.37: Meldingen instellen (rvmeldi): drempels bak/batterij/signaal/stil/open saldo en per code melden/wachten/opgelost; server stuur-push leest rvlog.m.
 - 11.38: openingstijden per dag (m.ot) voor geen-inworp en dagstart; storing/bak/batterij/signaal altijd.
+- 11.45: plaatsingsblokken (entityViews popitin-placement-history) gesorteerd op createdTime DESC, storingen en archief tot 20 blokken (was 6: storingen vielen weg).

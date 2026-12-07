@@ -20,7 +20,7 @@ export function start(createClient) {
         const mijn = (await createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: "Bearer " + tk } } }).rpc("mijn_winkels")).data || [];
         if (!w || !mijn.some((x) => x.id === w) || (VAST && w !== VAST) || !key) return stop("geen-toegang");
         const H = { "X-Authorization": "ApiKey " + key };
-        const r = await fetch("https://" + TB + "/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0", { headers: H, redirect: "manual" });
+        const r = await fetch("https://" + TB + "/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", { headers: H, redirect: "manual" });
         const pl = r.ok ? ((await r.json()).data || []).filter((x) => UUID.test(String(x?.id?.id || ""))).sort((a, b) => String(b.name || "").localeCompare(String(a.name || "")))[0] : null;
         if (!pl) return stop("geen-live");
         const wacht = setTimeout(() => stop("geen-live"), 1e4);
