@@ -304,6 +304,10 @@ Deno.serve(async (req) => {
             const ms = (t, x) => berichten.push({ titel: "♻️ Statiegeld-automaat", tekst: t, tag: "rvm-" + x, url: "./#rvm", aan: "rvm", soort: "rvm-storing" });
             const fk = Object.keys(L).find((x) => /_live_faults$/.test(x)), code = fk ? String(L[fk]?.[0]?.value ?? "").trim().slice(0, 40) : null;
             const cs = code ? code.toUpperCase().split(/[^A-Z0-9_-]+/).filter(Boolean) : [], cm = (c) => (RM.c || {})[c] || {}, mc = cs.filter((c) => !cm(c).uit), wacht = Math.max(0, ...mc.map((c) => Number(cm(c).w) || 0)) * 6e4; // 11.37: per code aan/uit en pas melden na
+            { const CD = { ...haal("rvcodes") }, cc = (s) => String(s || "").toUpperCase().split(/[^A-Z0-9_-]+/).filter((c) => /^[A-Z0-9_-]{2,12}$/.test(c)), tel = (c, t) => { const o = CD[c] = { ...(CD[c] || { n: 0, ts: 0 }) }; o.n++; o.ts = Math.max(o.ts || 0, t); }; let ch = 0; // 11.51: codelijst vult zichzelf (rvcodes {CODE:{n,ts}})
+              if (!CD._v) { const D = (haal("rvarchief") || {}).d || {}; for (const dg in D) for (const x of D[dg].f || []) for (const c of cc(x[0])) tel(c, Date.parse(dg + "T12:00:00Z")); CD._v = 1; ch = 1; }
+              if (code && !verstuurd["rvmf:" + code] && !verstuurd["rvm0:" + code]) { for (const c of cc(code)) tel(c, Date.now()); ch = 1; }
+              if (ch) await sb.from("app_data").upsert(winkel.id ? { winkel: winkel.id, sleutel: "rvcodes", waarde: CD } : { sleutel: "rvcodes", waarde: CD }, { onConflict: winkel.id ? "winkel,sleutel" : "sleutel" }); }
             if (code && !verstuurd["rvmf:" + code] && !verstuurd["rvm0:" + code]) nieuw.push("rvm0:" + code);
             if (code && !verstuurd["rvmf:" + code] && !mc.length) nieuw.push("rvmf:" + code, "rvmq:" + code);
             else if (code && !verstuurd["rvmf:" + code] && Date.now() - (verstuurd["rvm0:" + code] || Date.now()) < wacht) { /* nog even wachten */ }
