@@ -1,9 +1,10 @@
 // Brood Opzet: werkt ook zonder internet. Verhoog VERSIE bij elke nieuwe versie.
-const VERSIE='broodopzet-11.49';
+const VERSIE='broodopzet-11.50';
 const OCR_CACHE = 'broodopzet-ocr-1'; // leesprogramma voor pakbon scannen (blijft bewaard tussen versies)
 const SUPA_JS = 'lib/supabase.js';
 const APP = ['style.css', 'app-basis.js', 'app-logo.js', 'app-basis2.js', 'app-facturen.js', 'app-bestelboek.js', 'app-winkels.js', 'app-planning.js', 'app-opslag.js', 'app-scherm.js', 'app-pakbon.js', 'app-meldingen.js', 'app-uren.js', 'app-betalen.js', 'app-vaste.js', 'app-rooster.js', 'app-rvm.js', 'app-chat.js', 'app-overdracht-print.js', 'app-schermen.js', 'app-events.js', 'app-delen.js', 'app-retour.js', 'app-vuretour.js', 'app-vucijfer.js', 'app-start.js'].map(f => f + '?b=' + VERSIE.split('-')[1]);
-const BESTANDEN = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', SUPA_JS, 'lib/cijfers.bin', 'laden.js?b=' + VERSIE.split('-')[1], ...APP];
+const BA_APP = ['laden.js', 'style.css', 'qrcode.min.js', 'rekenkern.js', 'app-basis.js', 'app-sync.js', 'app-login.js', 'app-home.js', 'app-deadlines.js', 'app-beheer.js', 'app-uploaden.js', 'app-pdf-print.js', 'app-extra.js', 'app-advies.js', 'app-acties.js', 'app-plekken.js', 'app-voorkoop.js', 'app-overig.js', 'app-brood.js', 'app-route.js', 'app-kantoor.js', 'app-tht.js', 'app-start.js'].map(f => 'bestellen/' + f + '?b=' + VERSIE.split('-')[1]); // 11.50: Bestellen meteen uit de kopie
+const BESTANDEN = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', SUPA_JS, 'lib/cijfers.bin', 'laden.js?b=' + VERSIE.split('-')[1], ...APP, ...BA_APP];
 self.addEventListener('install', e => {
   // 10.57: bestanden die nooit veranderen (icoontjes, manifest, Supabase-bibliotheek) overnemen uit de vorige versie
   e.waitUntil(caches.open(VERSIE).then(c => Promise.all(BESTANDEN.map(async u => { if (/lib\//.test(u)) { const r = await caches.match(u, { ignoreSearch: true }); if (r) return c.put(u, r); } return c.add(u); }))).then(() => self.skipWaiting()));
@@ -24,6 +25,8 @@ self.addEventListener('fetch', e => {
   // versiecontrole van de app: altijd vers van de server, niet bewaren
   if (url.searchParams.has('v')) { e.respondWith(fetch(e.request, { cache: 'no-store' })); return; }
   // de app zelf altijd eerst bij de server navragen (geen oude kopie uit de browsercache)
+  // 11.50: bestanden met versienummer (?b=) en bibliotheken veranderen nooit binnen een versie: eerst uit de kopie
+  if ((url.searchParams.has('b') || /\/lib\//.test(url.pathname)) && e.request.mode !== 'navigate') { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(n => { if (n.ok && n.type !== 'opaque') { const k = n.clone(); caches.open(VERSIE).then(c => c.put(e.request, k)); } return n; }))); return; }
   const vers = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html') || url.pathname.endsWith('sw.js');
   e.respondWith(
     (vers ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request)).then(r => { if (r.ok && r.type !== 'opaque') { const k = r.clone(); caches.open(VERSIE).then(c => c.put(e.request, k)); } return r; })

@@ -19,7 +19,7 @@ function render(){
   try{toonUpdateBalk()}catch(e){}
   if(rbOpen())renderRetour();if(vuOpen())renderVu();
   if(!vuHaal.ooit&&L.sessie&&betalenMag()&&delen().includes('bestellen')){vuHaal.ooit=1;setTimeout(()=>{vuLaad();vuHaal()},4000)} // 11.02: nieuwe Versunie-facturen ophalen voor de bel
-  baToon(!!L.sessie&&(deel==='bestellen'||deel==='tht')&&tab==='home'&&!sub,deel==='tht'?'tht':'');
+  baToon(!!L.sessie&&(deel==='bestellen'||deel==='tht')&&tab==='home'&&!sub,deel==='tht'?'tht':'');if(L.sessie&&!Object.keys(BA).length)baVoorladen();
   const k=m.querySelector('.kop');if(k&&!merk){k.insertAdjacentHTML('afterbegin',`<img class="koplogo" src="${logoSrc()}" alt="${esc(winkelNaam())}">${isAdmin()||ongelezenM()?(()=>{const n=belItems().length;return`<button class="belknop" data-a="bel" aria-label="Meldingen">🔔${n?`<span class="belgetal">${n}</span>`:''}</button>`})():''}${ik()&&S.gebruikers.filter(g=>g.rol==='admin'||g.actief!==false).length>1?`<button class="wisselknop ${isAdmin()||ongelezenM()?'metbel':''}" data-a="wissel">${prof().emoji||'👤'} ${esc((ik().naam||'').split(' ')[0])} ⇄</button>`:''}`);const t=m.querySelector(':scope > .terug');if(t)k.prepend(t);else if(deel&&delen().length>1)k.insertAdjacentHTML('beforeend',`<button class="deelknop" data-a="deelkies">⇄ ${DELEN[deel][1]}</button>`)}
 }
 function _render(){
