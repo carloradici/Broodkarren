@@ -232,7 +232,7 @@ function meerHtml(){
   if(sub==='rvstoringen'&&mag('rvm'))return terug+rvMet('s',rvStHtml());
   if(sub==='rvlegen'&&mag('rvm'))return terug+rvLegenHtml();
   if(sub==='rvdash'&&isAdmin())return terug+rvDashHtml();
-  if(sub==='rvmeldi'&&isAdmin())return terug+rvMeldHtml();
+  if(sub==='rvmeldi'&&isAdmin())return terug+rvMeldInstHtml();
   if(sub==='rvpilot'&&mag('rvm')&&isAdmin())return terug+rvMet('r',rvPilotHtml());
   if(sub==='rvmeld'&&mag('rvm'))return terug+rvMeldHtml();
   if(sub==='rvarchief'&&mag('rvm')&&isAdmin())return terug+rvMet('r',rvArchiefHtml());
