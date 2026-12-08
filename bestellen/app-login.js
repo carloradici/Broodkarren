@@ -53,7 +53,7 @@ async function inlogScherm(msg) {
 async function waIn(msg) { // 3.0: wie in de Winkelapp is ingelogd, is hier ook ingelogd (sessie maakt de server bij pincode/Face ID; schema ba)
   OPEN = false; mw = null; opruimen(); const w = waNu('waWinkel'); let p = null; try { p = w && await rpc('persoon', { w }); } catch (e) { }
   if (!p && !navigator.onLine) { const m = ls.get('cba-mw'); if (m && m.id === waNu('waWie') && ls.get('cba-w') === w) p = m; } // zonder internet: verder met wat op het toestel staat
-  if (!p) { loginKader('Bestellen', `<p>${esc(msg || 'Log in de Winkelapp opnieuw in met je pincode of Face ID. Daarna opent Bestellen vanzelf.')}</p><div class="form"><button class="btn" id="waOpn">Opnieuw proberen</button></div>`); $('#waOpn').onclick = () => waIn(); return; }
+  if (!p) { loginKader(THTDEEL ? 'THT-controle' : 'Bestellen', `<p>${esc(msg || `Log in de Winkelapp opnieuw in met je pincode of Face ID. Daarna opent ${THTDEEL ? 'THT-controle' : 'Bestellen'} vanzelf.`)}</p><div class="form"><button class="btn" id="waOpn">Opnieuw proberen</button></div>`); $('#waOpn').onclick = () => waIn(); return; }
   if (ls.get('cba-w') !== w) { outbox = []; await iset('outbox', []); } // andere database: oude wachtrij hoort niet meer bij deze winkel
   W = w; ls.set('cba-w', W); mw = { id: p.id, naam: p.naam }; ls.set('cba-mw', mw); VERS_IN = false; OPEN = true; start();
 }
