@@ -1,4 +1,4 @@
-# Stap 1 één database: structuur (geen gegevens) van beide Supabase-projecten uitlezen, alleen lezen.
+# Structuur (geen gegevens) van het Supabase-project Coop Winkelapp uitlezen, alleen lezen.
 # De uitkomst staat versleuteld in het logboek; alleen Claude heeft de sleutel. Met de hand starten: Actions › db-uitlezen › Run workflow.
 name: db-uitlezen
 on: workflow_dispatch
@@ -9,7 +9,6 @@ jobs:
     steps:
       - name: Uitlezen en versleutelen
         env:
-          TB: ${{ secrets.SUPABASE_TOKEN_BESTELLEN }}
           TW: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PUB: |
             -----BEGIN PUBLIC KEY-----
@@ -26,7 +25,7 @@ jobs:
         run: |
           set -u; mkdir -p uit; cd uit
           q(){ jq -n --arg q "$3" '{query:$q}' | curl -s -m 60 -X POST "https://api.supabase.com/v1/projects/$1/database/query" -H "Authorization: Bearer $2" -H 'Content-Type: application/json' -d @- > "$4.json" || echo fout > "$4.json"; }
-          for P in qgrexmttlceegavnkmkx:TB dmvutkvpnoeenybznskz:TW; do R=${P%%:*}; T=${P##*:}; T=${!T}; mkdir -p $R; cd $R
+          for P in dmvutkvpnoeenybznskz:TW; do R=${P%%:*}; T=${P##*:}; T=${!T}; mkdir -p $R; cd $R
             q $R $T "select table_schema,table_name,column_name,data_type,is_nullable,column_default from information_schema.columns where table_schema in ('public','storage') order by 1,2,ordinal_position" kolommen
             q $R $T "select conrelid::regclass::text t,conname,pg_get_constraintdef(oid) d from pg_constraint where connamespace='public'::regnamespace" constraints
             q $R $T "select tablename,indexdef from pg_indexes where schemaname='public'" indexen

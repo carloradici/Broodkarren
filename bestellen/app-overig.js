@@ -84,9 +84,6 @@ const weekSleutel = d => { const w = C.isoWeek(d); return `${w.y}-${String(w.w).
 const weekMaandag = k => { const [y, w] = k.split('-').map(Number); return C.mondayOf(y, w); };
 const nuHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const minuten = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m; };
-let buitenApp = 0;
-try { if (navigator.share) { const o = navigator.share.bind(navigator); navigator.share = async d => { buitenApp++; try { return await o(d); } finally { setTimeout(() => { buitenApp = Math.max(0, buitenApp - 1); }, 2000); } }; } } catch (e) { }
-try { const pr = window.print.bind(window); window.print = () => { buitenApp++; try { pr(); } finally { setTimeout(() => { buitenApp = Math.max(0, buitenApp - 1); }, 2000); } }; } catch (e) { }
 document.addEventListener('touchmove', e => { if (document.body.classList.contains('vast') && !(e.target.closest && e.target.closest('select'))) e.preventDefault(); }, { passive: false });
 
 /* ---------- home: zoeken, overdracht, deadline ---------- */

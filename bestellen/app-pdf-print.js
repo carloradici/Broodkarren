@@ -195,7 +195,6 @@ function belItems() {
   // 2.25: medewerkers bij wie de pincode na veel fouten geblokkeerd is (mogelijk iemand die probeert te raden)
   if (mag('team') && (window.__pinBlok || []).length) out.unshift({ ic: '⚠️', t: `Pincode geblokkeerd: ${window.__pinBlok.map(x => esc(x.naam)).join(', ')}`, sub: 'Na herhaald foute pogingen. Was jij dit niet, praat erover met het team.', ga: 'team' });
   if (thtMag()) { const t = thtTel(), n = t.over + t.nu + t.pak; if (n) out.push({ ic: '📅', t: `THT: ${n} ${n === 1 ? 'artikel' : 'artikelen'} controleren`, sub: t.over ? `${t.over} over de datum` : 'Afprijzen of multipack nakijken', ga: 'tht', jij: true }); }
-  if (updTonen() && ls.get('cba-gezien-' + wieSleutel()) !== VERSIE) out.unshift({ ic: '✨', t: `Nieuw in versie ${VERSIE}`, sub: 'Wat er veranderd is', fn: toonNieuws });
   for (const r of openTaken()) out.unshift({ ic: r.soort === 'bericht' ? '✉️' : '☑️', t: r.tekst, sub: r.soort === 'bericht' ? `Bericht van ${r.wie || ''}` : `Taak van ${r.wie || ''}`, ga: 'taken', jij: true, taak: true });
   return out;
 }
@@ -235,7 +234,7 @@ function naarBeheer(sec) { ui.bsub = sec; ga('beheer'); }
 function meerItems() {
   const kU = mag('upload'), kI = mag('instellingen'), kT = mag('team');
   const L = [
-    ['mij', 'mApp', '⚙️', INAPP ? 'Weergave Bestellen' : 'App-instellingen', 'Licht of donker, tekstgrootte, pincode', 'pincode vergrendelen uitloggen weergave thema donker licht donkere modus lettergrootte tekst groot scherm', true, () => ga('appinst')],
+    ['mij', 'mApp', '⚙️', INAPP ? 'Weergave Bestellen' : 'App-instellingen', 'Licht of donker, tekstgrootte, scannen', 'weergave thema donker licht donkere modus lettergrootte tekst groot scherm', true, () => ga('appinst')],
     ['mij', 'mMeld', '🔔', INAPP ? 'Meldingen Bestellen' : 'Pushmeldingen', 'Meldingen op dit toestel aan of uit', 'notificatie notificaties push bel herinnering melding', true, () => ga('meldingen')],
     ['snel', 'mLev', '🚚', 'Overtypen in de terminal', 'Per leverancier, met controle', 'leverancier terminal versunie van tol lijst bellen pdf printen', mag('bestellen') || mag('afvinken'), () => ga('leverancier')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mRoute', '🚶', 'Looproute', 'Bestellijst in de volgorde waarin je door de winkel loopt', 'looproute route pad paden volgorde lopen winkel stelling bestelvolgorde', mag('bestellen') || mag('afvinken'), () => ga('route')],

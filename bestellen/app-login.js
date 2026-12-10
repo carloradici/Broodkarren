@@ -23,7 +23,7 @@ const recht = mag;
 function beginner() { if (isBeheer()) return false; const m = huidigeMw(); return !!(m && m.rechten && m.rechten.beginner); }
 function isBeheer() { return eigenaar || (huidigeMw() || {}).rol === 'beheerder'; }
 function mijnNaam() { if (mw) return mw.naam; if (!eigenaar) return 'Winkel'; { const e = sess && sess.email && String(sess.email).toLowerCase(); const me = e && mwLijst().find(m => m.email && String(m.email).toLowerCase() === e); if (me) return me.naam; } if (S.inst && S.inst.beheerNaam) return S.inst.beheerNaam; const b = mwLijst().filter(m => m.rol === 'beheerder'); return b.length === 1 ? b[0].naam : 'Beheerder'; }
-function wieSleutel() { return eigenaar && !INAPP ? 'mail:' + ((sess && sess.email) || '') : mw ? 'mw:' + mw.id : 'toestel'; }
+function wieSleutel() { return mw ? 'mw:' + mw.id : 'toestel'; }
 const ini = n => String(n || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const hhmm = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const log = (wat, tekst) => write('activiteit', [{ wie: mijnNaam(), wat, tekst, dag: C.today(), ts: new Date().toISOString() }]);
@@ -31,7 +31,7 @@ const log = (wat, tekst) => write('activiteit', [{ wie: mijnNaam(), wat, tekst, 
 function loginKader(onder, inhoud, compact) {
   document.body.classList.toggle('vast', !!compact); window.scrollTo(0, 0);
   document.body.classList.add('inlog'); $('nav.tabs').classList.add('hide'); $('#kop').classList.add('hide'); ['#updBalk', '#oefenBalk'].forEach(s => $(s) && $(s).remove());
-  $('#app').innerHTML = compact ? `<div class="login compact"><img class="merklogo" src="${logoSrc()}" alt="Coop"><div class="merkregel">${KLEMBORD}<h1>Besteladvies</h1></div>${inhoud}` : `<div class="login"><img class="merklogo" src="${logoSrc()}" alt="Coop">${KLEMBORD}<h1>Besteladvies</h1><div class="ond">${onder}</div>${inhoud}<div class="versie">${esc((WINKEL && WINKEL.naam) || 'Coop Vogelenzang')} · versie ${VERSIE}</div></div>`;
+  $('#app').innerHTML = compact ? `<div class="login compact"><img class="merklogo" src="${logoSrc()}" alt="Coop"><div class="merkregel">${KLEMBORD}<h1>Bestellen</h1></div>${inhoud}` : `<div class="login"><img class="merklogo" src="${logoSrc()}" alt="Coop">${KLEMBORD}<h1>Bestellen</h1><div class="ond">${onder}</div>${inhoud}<div class="versie">${esc((WINKEL && WINKEL.naam) || 'Coop Vogelenzang')} · versie ${VERSIE}</div></div>`;
 }
 function showLogin() { // 11.15: Bestellen opent alleen nog in de Coop Winkelapp (en als demo/test)
   if (DEMO) {
@@ -62,20 +62,11 @@ function ingelogd(g) { // alleen nog de demo/test
   eigenaar = berekenEigenaar(); rol = eigenaar ? 'admin' : 'winkel';
   if (!DEMO) return start();
   S.pref = Object.assign({}, (ls.get('cba-pref-' + wieSleutel()) || {})); pasPrefToe();
-  shell(); if (!M) rebuild(); ui.tab = startTab(); render(); tourAlsNodig(); nieuwsNaStart(); setTimeout(weerHist, 2500); setTimeout(kwAutoHaal, 4000); setTimeout(boekAutoHaal, 12000); setTimeout(versAutoHaal, 6000); setTimeout(pdfOpruimen, 8000); setTimeout(boHaal, 3000);
+  shell(); if (!M) rebuild(); ui.tab = startTab(); render(); tourAlsNodig(); setTimeout(weerHist, 2500); setTimeout(kwAutoHaal, 4000); setTimeout(boekAutoHaal, 12000); setTimeout(versAutoHaal, 6000); setTimeout(pdfOpruimen, 8000); setTimeout(boHaal, 3000);
 }
-document.addEventListener('click', e => { if (e.target && e.target.matches && e.target.matches('input[type=file]')) kiestBestand = true; }, true);
-document.addEventListener('change', e => { if (e.target && e.target.matches && e.target.matches('input[type=file]')) kiestBestand = false; }, true);
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault());
-function slotMin() { const v = ls.get('cba-slot'); return v === null || v === undefined ? 10 : +v; } // 1.56: standaard 10 min
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { verborgen = Date.now(); return; }
-  const lang = verborgen && slotMin() && Date.now() - verborgen > slotMin() * 60000; verborgen = 0;
-  if (kiestBestand || buitenApp > 0 || scanStop) { kiestBestand = false; return; }
-  if (lang && OPEN && !OEFEN && !INAPP) inlogScherm();
-});
 function startDemo(r) {
   const d = window.DEMO_DATA;
   Object.assign(S, { dagen: d.dagen, kassa: d.kassa, boeken: d.boeken, acties: d.acties, agenda: d.agenda, inst: d.inst, medewerkers: DEMO_MW, winkel: { code: 'K7MX4PQ2', tot: C.add(C.today(), 30) + 'T12:00:00Z', toestellen: 2, naam: 'Coop Vogelenzang', plaats: 'Vogelenzang' }, assort: d.assort || {}, notities: {}, act: [] });
@@ -86,7 +77,6 @@ function startDemo(r) {
   rebuild(); ingelogd(DEMO_MW[r === 'admin' ? 0 : 1]);
 }
 async function start() {
-  if (!OPEN) updOpen();
   if (!INAPP && !DEMO) return loginKader('Bestellen', '<p>Bestellen zit in de Coop Winkelapp. Open de Winkelapp en kies Bestellen.</p>');
   if (!OPEN) return inlogScherm();
   shell();
@@ -101,7 +91,7 @@ async function start() {
   await sync(!had);
   if (document.body.classList.contains('inlog')) return;
   if (!M) { rebuild(); render(); }
-  tourAlsNodig(); nieuwsNaStart(); toonUpdateBalk(); setTimeout(kwAutoHaal, 4000); setTimeout(boekAutoHaal, 12000); setTimeout(versAutoHaal, 6000); setTimeout(pdfOpruimen, 8000);
+  tourAlsNodig(); setTimeout(kwAutoHaal, 4000); setTimeout(boekAutoHaal, 12000); setTimeout(versAutoHaal, 6000); setTimeout(pdfOpruimen, 8000);
 }
 // 1.65: verder waar je was (per persoon, max 12 uur)
 function plekBewaar() { if (!OPEN || !mw || !M) return; const u = {}; for (const k in ui) if (k !== 'q' && k !== 'kwWeek' && k !== 'tafelWeek' && ['string', 'number', 'boolean'].includes(typeof ui[k])) u[k] = ui[k]; ls.set('cba-plek-' + wieSleutel(), { u, y: Math.round(window.scrollY), ts: Date.now() }); }
@@ -114,11 +104,11 @@ function shell() {
   document.body.classList.remove('inlog', 'vast'); $('#kop').classList.remove('hide'); $('nav.tabs').classList.remove('hide');
   if (!$('#view')) $('#app').innerHTML = '<div id="view"></div>';
   document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => navKlik(b.dataset.t)); const hb = $('#hulpB'); if (hb) hb.onclick = hulp;
- $('#belB').onclick = () => THTDEEL ? thtBel() : ga('taken'); $('#terugB').onclick = () => { if (ui.tab === 'eerder' && ui.eTerug) return ga(ui.eTerug); if (ui.tab === 'meer' && ui.meerG) { ui.meerG = KANTOOR_G.includes(ui.meerG) ? 'kantoor' : null; return render(); } if (ui.tab === 'tafels' && ui.tafel) { ui.tafel = null; return render(); } if (ui.tab === 'acties') return ga('plekken'); if (ui.tab === 'beheer') { ui.meerG = BSUB_GROEP[ui.bsub] || 'data'; ui.bsub = null; return ga('meer'); } ga(MEER_SUB.includes(ui.tab) ? (ui.tab === 'mwedit' ? 'medewerkers' : 'meer') : 'home'); };
+ $('#belB').onclick = () => THTDEEL ? thtBel() : ga('taken'); $('#terugB').onclick = () => { if (ui.tab === 'eerder' && ui.eTerug) return ga(ui.eTerug); if (ui.tab === 'meer' && ui.meerG) { ui.meerG = KANTOOR_G.includes(ui.meerG) ? 'kantoor' : null; return render(); } if (ui.tab === 'tafels' && ui.tafel) { ui.tafel = null; return render(); } if (ui.tab === 'acties') return ga('plekken'); if (ui.tab === 'beheer') { ui.meerG = BSUB_GROEP[ui.bsub] || 'data'; ui.bsub = null; return ga('meer'); } ga(MEER_SUB.includes(ui.tab) ? 'meer' : 'home'); };
   $('#wieB').onclick = () => { if (OEFEN) return toast('Stop eerst met oefenen'); if (INAPP) return naarWA('wissel'); inlogScherm(); };
   $('.koplogo').src = logoSrc(); setSync(); oefenBalk();
 }
-const MEER_SUB = ['tafels', 'kwacties', 'rapport', 'gebruik', 'route', 'medewerkers', 'mwedit', 'winkel', 'meldingen', 'appinst', 'vandaag', 'export', 'beheer', 'uitleg', 'hoegoed', 'leverancier', 'levering', 'eerder', 'tht'];
+const MEER_SUB = ['tafels', 'kwacties', 'rapport', 'gebruik', 'route', 'meldingen', 'appinst', 'vandaag', 'export', 'beheer', 'uitleg', 'hoegoed', 'leverancier', 'levering', 'eerder', 'tht'];
 const SCROLL = {}; let scrollSleutel = '';
 function schermSleutel() { return [ui.tab, ui.bsub || '', ui.meerG || '', ui.tafel || '', ui.kwKop || '', ui.kwStap || '', ui.versStap || ''].join('|'); }
 function zoekKruis(root) { (root || document).querySelectorAll('input[type=search]:not([data-kr])').forEach(i => { i.dataset.kr = 1; const w = document.createElement('span'); w.className = 'zwrap'; const cs = getComputedStyle(i); w.style.flex = cs.flex; if (i.style.width) w.style.width = i.style.width; i.parentNode.insertBefore(w, i); w.appendChild(i); i.style.width = '100%'; const k = document.createElement('button'); k.type = 'button'; k.className = 'zkruis'; k.textContent = '✕'; k.setAttribute('aria-label', 'Wissen'); k.onclick = () => { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }; w.appendChild(k); w.classList.toggle('vol', !!i.value); }); }
@@ -128,7 +118,5 @@ addEventListener('scroll', () => { if (scrollSleutel) SCROLL[scrollSleutel] = wi
 function ga(tab) { if (tab === 'tht' && INAPP && !THTDEEL) return naarWA('deel', 'tht'); /* 11.27: THT is een eigen deel */ const u = $('#undoBalk'); if (u) u.remove(); if (tab === 'plekken') tab = ui.plekSoort === 'kop' ? 'kwacties' : 'tafels'; if (BESTEL_OD.includes(tab) && ui.tab !== tab && !window.__E2E_ALLES) { ui.modus = (ls.get('cba-modus-' + wieSleutel()) || {})[tab] || 'todo'; ui.spring = true; ui.vanScan = null; } ui.tab = tab; ui.q = ''; ui.groep = ''; ui.blijf = null; render(); }
 async function logout(stil) {
   if (!stil && !ask(sess && sess.kind === 'anon' ? 'Dit toestel ontkoppelen? Daarna is de koppelcode weer nodig.' : 'Uitloggen op dit apparaat?')) return;
-  if (!DEMO && sess && !INAPP) { const at = sess.at, pauze = new Promise(r => setTimeout(r, 3000)); // 2.29: ook op de server uitloggen
-    await Promise.race([Promise.allSettled([rpc('uitloggen', { w: W, los: sess.kind === 'anon' }), fetch(`${SB_URL}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + at } })]), pauze]); }
   sess = null; mw = null; OPEN = false; outbox = []; await wisLokaal(); setTimeout(() => location.reload(), 300);
 }

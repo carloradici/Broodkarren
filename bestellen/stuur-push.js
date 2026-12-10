@@ -1,6 +1,6 @@
 // Coop Besteladvies – pushmeldingen (Supabase Edge Function "stuur-push").
 // Wordt automatisch live gezet door .github/workflows/functies.yml (supabase/functions/stuur-push/index.ts).
-// Soorten: update (nieuwe app-versie op GitHub, per versie één keer; ook in cron), test (één toestel), boek (na upload bestelboek, alleen met geldige pincode-sessie: beheerder of recht upload), cron (elk kwartier, per winkel: besteldag per onderdeel, dag-export, in/out).
+// Soorten: test (één toestel), boek (na upload bestelboek, alleen met geldige pincode-sessie: beheerder of recht upload), cron (elk kwartier, per winkel: besteldag per onderdeel, dag-export, in/out).
 export const FUNCTIE_VERSIE = '1.31';
 const STD_SCHEMA = { vers: [{ b: 0, l: 2 }, { b: 2, l: 4 }, { b: 4, l: 0 }], kw: [{ b: 0, l: 2 }, { b: 2, l: 4 }, { b: 3, l: 0 }] };
 const ONDERDELEN = [['agf', 'AGF'], ['vers', 'Vers'], ['brood', 'Brood'], ['diep', 'Diepvries'], ['kw', 'KW']];
@@ -42,14 +42,7 @@ export async function verwerk({ sb, webpush, body, token, nu = new Date(), haal 
   // 2.25: in één stap (unieke sleutel), zodat gelijktijdige aanroepen nooit dubbel versturen
   const eenmalig = async sleutel => { const { error } = await sb.from('push_log').insert({ sleutel }); return !error; };
 
-  // 1.28: nieuwe app-versie melden. Veilig zonder sleutel: de versie komt van GitHub zelf en elke versie gaat maar één keer.
-  const updateCheck = async () => {
-    const r = await haal('https://carloradici.github.io/Broodkarren/bestellen/version.json?t=' + nu.getTime(), { cache: 'no-store' }); if (!r.ok) return null;
-    const v = String((await r.json()).versie || ''); if (!/^\d+\.\d+$/.test(v) || !(await eenmalig('update-' + v))) return null;
-    const { data: bh } = await sb.from('medewerkers').select('id,email').eq('rol', 'beheerder'); const bs = new Set((bh || []).flatMap(m => ['mw:' + m.id].concat(m.email ? ['mail:' + m.email] : []))); // 2.30: alleen beheerders (2.33: wie = mw:<id> of mail:<e-mail>)
-    await stuur((abos || []).filter(a => bs.has(a.wie) && wil(a, 'update')), { titel: '📲 Nieuwe versie', tekst: `Versie ${v} staat klaar · tik om bij te werken`, tag: 'update', url: './?update=1' }); return v;
-  };
-  if (soort === 'update') { const v = await updateCheck(); return { status: 200, versie: FUNCTIE_VERSIE, app: v, ...verstuurd }; }
+  if (soort === 'update') return { status: 200, versie: FUNCTIE_VERSIE, ...verstuurd }; /* 11.55: Bestellen heeft geen eigen versie meer */
   const sessieMw = async () => {
     if (!token || !body.winkel) return null; const { data: u } = await sb.auth.getUser(token); const user = u && u.user; if (!user) return null;
     const { data: se } = await sb.from('sessies').select('medewerker_id,tot').eq('uid', user.id).eq('winkel_id', body.winkel); const sessie = (se || []).find(x => new Date(x.tot) > nu); if (!sessie) return null;
