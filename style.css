@@ -617,5 +617,6 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .rvtegels.k3{grid-template-columns:repeat(3,1fr);gap:6px}.rvtegels.k3 .rvtegel{padding:8px;min-width:0}button.rvtegel{display:flex;flex-direction:column;justify-content:flex-start;overflow-wrap:break-word;hyphens:auto}.rvtegel.aan{border-color:var(--oranje);border-width:2px}
 
 /* 11.03: Versunie – cijferlezer en bedrag per regel */
-.vcz{background:#fff7d1!important}.vct{background:#ffe2c2!important;border-color:#f17d04!important}.vctx{color:#c25e00;font-weight:600}.vubd{font-size:.85em;opacity:.85}
+.vcz{background:#fff7d1!important;color:#2a1a0a!important}.vct{background:#ffe2c2!important;border-color:#f17d04!important;color:#2a1a0a!important}.vctx{color:#c25e00;font-weight:600}.vubd{font-size:.85em;opacity:.85}
 [data-a="kv"]:disabled{visibility:hidden}
+:is(#vuView,#rbView) input[inputmode="numeric"]:placeholder-shown{background:var(--lijn)!important;border-color:var(--lijn)!important}
