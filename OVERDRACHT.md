@@ -15,7 +15,6 @@ Vraag Carlo eerst of dit nog klopt. Daarna dit bestand weggooien of bijwerken.
 ## Open
 1. Carlo controleert 11.19/11.20 op zijn telefoon (in de demo zonder bestelboek niet volledig te testen).
 2. THT: Carlo importeert op de overstapdag de nieuwste Beep-export (THT-controle › Categorieën › 📥) en stopt dan met Beep; medewerkers recht "THT-controle" geven; functie in een pakket zetten.
-4. 11.55 (10-12-2026): oude Besteladvies opgeruimd in de repo. Carlo doet zelf nog: Supabase-project "Coop Besteladvies" (qgrexmttlceegavnkmkx) verwijderen, GitHub-geheim SUPABASE_TOKEN_BESTELLEN weg, repo Coop-Besteladvies rond 10-1-2027 archiveren, branches diagnose-push en diag2 weg.
 5. Mendel antwoordde 4-12 (verwerkt in 11.30). Open: zijn punt 4 (Popitin regelt nog iets) en punt 5 (vraag voor Bart). Codelijst ophalen nog testen door Carlo (📥 in Storingscodes).
 6. Testversie in Claude (artifact "Brood Opzet") is niet bijgewerkt sinds de THT-versies.
 - 11.39: Actie planning KW: Pdf bekijken in een kop geeft ook alle koppen (keuze cba-kwprint).
