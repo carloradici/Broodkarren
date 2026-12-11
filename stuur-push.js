@@ -394,6 +394,7 @@ const rvWd = (t) => new Date(t).toLocaleDateString("en-GB", { timeZone: AMS, wee
 // 10.136: ook offline (gaten in hartslag > 30 min: o [[startminuut, min]], omin), stil door volle bak (bin, min) en geweigerd (rej) per dag; f = [code, uur, min, startminuut]
 const rvOpen = (RM, t) => { const o = ((RM || {}).ot || {})[new Date(rvDag(t) + "T12:00:00Z").getUTCDay()] || [], g = (x, d) => { const y = Number(x); return x != null && y >= 0 && y <= 24 ? y : d; }, h = rvMin(t) / 60; return !o[2] && h >= g(o[0], 8) && h < g(o[1], 19); }; // 11.38: openingstijden per dag (rvlog.m.ot)
 const rvMin = (t) => rvUur(t) * 60 + new Date(t).getUTCMinutes();
+const rvOpenMs = (RM, a, b) => { let m = 0; for (let t = Math.max(a, b - 14 * 864e5); t < b; t += 3e5) if (rvOpen(RM, t)) m += Math.min(3e5, b - t); return m; }; /* 11.56: alleen open tijd tellen */
 function rvKpiDag(serie) { const D = {}, g = {}; for (const x of serie.sort((a, b) => a.ts - b.ts)) (g[rvDag(x.ts)] ||= []).push(Number(x.value) || 0); let vorig = null;
   for (const k of Object.keys(g).sort()) { const v = g[k], mn = Math.min(...v), mx = Math.max(...v); D[k] = Math.max(0, vorig != null && vorig <= mn ? mx - vorig : vorig == null ? mx - mn : mx); vorig = v[v.length - 1]; } return D; }
 function rvTel(ev, fl, hart = [], bin = [], rej = []) { // ev: [{ts,value}] gebeurtenissen, fl: [{ts,value}] storingscodes (oud → nieuw) → { dag: totalen }
@@ -413,7 +414,8 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
   // open saldo: geld staat open zonder afrekening (> 15 min na de laatste inworp)
   const ek = Object.keys(L).find((x) => /^popitin_placement_[0-9a-f]+$/i.test(x)), last = ek ? Number(L[ek]?.[0]?.ts) || 0 : 0, ck = Object.keys(L).find((x) => /_live_credit_cents$/.test(x)), open = ck ? Number(L[ck]?.[0]?.value) || 0 : 0, online = hb && nu - hb < 30 * 6e4;
   if (open > 0 && last && nu - last > gn(RM.open, 15, 5, 240) * 6e4 && !verstuurd["rvq:" + last]) { r(`💶 ${eur(open)} staat al ${Math.round((nu - last) / 6e4)} min open zonder afrekening – is er een klant vastgelopen?`, "rvm-slim", "rvm-slim"); nieuw.push("rvq:" + last); }
-  if (online && rvOpen(RM, nu) && last && nu - last > gn(RM.stil, 3, 1, 9) * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round((nu - last) / 36e5)} uur geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
+  const stilMs = online && last && rvOpen(RM, nu) ? rvOpenMs(RM, last, nu) : 0;
+  if (stilMs > gn(RM.stil, 3, 1, 9) * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round(stilMs / 36e5)} uur (open tijd) geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
   // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
   const nieuwV = ((archief || {}).v || 0) < 4, A = { ...(archief || {}), v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
   const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
