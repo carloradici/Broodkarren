@@ -66,3 +66,4 @@ Lees dit alleen bij werk aan het deel Statiegeld (app-rvm.js, rvm.js, rvm-live.j
 - 11.37: Meldingen instellen (rvmeldi): drempels bak/batterij/signaal/stil/open saldo en per code melden/wachten/opgelost; server stuur-push leest rvlog.m.
 - 11.38: openingstijden per dag (m.ot) voor geen-inworp en dagstart; storing/bak/batterij/signaal altijd.
 - 11.45: plaatsingsblokken (entityViews popitin-placement-history) gesorteerd op createdTime DESC, storingen en archief tot 20 blokken (was 6: storingen vielen weg).
+- 11.58: tussentelling bak: rvSess (app-rvm.js, vanuit de websocket) telt stijging live_credit_cents als stuks (15/25 ct = 1), RV.sn = bezig, RV.sT = begin; saldo omlaag (afgerekend) = 0, echte inworp-gebeurtenissen na RV.sT gaan eraf; tegel Bak vol toont tot+sn en '(+n bezig)'. Vermoeden: Popitin stuurt de inworpen pas bij afrekenen (nog niet bevestigd).
