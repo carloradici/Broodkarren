@@ -208,7 +208,7 @@ const rvW=P=>{const L=P?.live||{},W={};for(const k of Object.keys(L))W[k.replace
 const RV_LEEG0=new Date(2026,11,4,14,7).getTime();
 /* stuks ingeworpen tussen a en b: archief per uur + vandaag uit de gebeurtenissen */
 function rvStuks(a,b){const A=S.rvArchief?.d||{},n={b:0,s:0,g:0};for(const[k,x]of Object.entries(A)){if(!x.h)continue;const d0=new Date(k+'T00:00').getTime();for(const q of'bsg')(x.h[q]||[]).forEach((v,u)=>{const t=d0+u*36e5;if(t>=a&&t<b)n[q]+=v})}
-  const d0=new Date();d0.setHours(0,0,0,0);for(const e of RV.pl?.evL||[]){if(e.ts<Math.max(a,d0.getTime())||e.ts>=b)continue;const q={Blik:'b','Kleine PET':'s','Grote PET':'g'}[rvGeb(e.value).soort];if(q)n[q]++}return{...n,tot:n.b+n.s+n.g}}
+  const d0=new Date();d0.setHours(0,0,0,0);for(const e of RV.pl?.evL||[]){if(e.ts<Math.max(a,d0.getTime(),+S.rvArchief?.t||0)||e.ts>=b)continue;const q={Blik:'b','Kleine PET':'s','Grote PET':'g'}[rvGeb(e.value).soort];if(q)n[q]++}return{...n,tot:n.b+n.s+n.g}}
 function rvVulA(){const V=(RV.vul||[]).filter(x=>x&&!isNaN(x[1])).sort((a,b)=>a[0]-b[0]),f=parseFloat(rvW(RV.pl).live_fill);if(!isNaN(f))V.push([Date.now(),f]);const leeg=[];
   /* 11.32: legen = server (rvarchief.lg: van ≥80% naar ≤10%), eerste keer 4-12 14:07 (Carlo), BiB resetten in de app */const vr=t=>{const p=V.filter(x=>x[0]<=t).pop();return p?p[1]:NaN},add=(t,r)=>{if(t&&!leeg.some(x=>Math.abs(x.ts-t)<3*36e5))leeg.push({ts:t,voor:vr(t),na:0,reset:r})};
   add(RV_LEEG0);for(const x of Array.isArray(S.rvArchief?.lg)?S.rvArchief.lg:[])add(+x.ts);for(const b of Array.isArray(S.rvLog.b)?S.rvLog.b:[])if(b.o==='bak'&&b.ok)add(b.t,1);leeg.sort((a,b)=>a.ts-b.ts);

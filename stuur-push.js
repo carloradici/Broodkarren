@@ -417,7 +417,7 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
   const stilMs = online && last && rvOpen(RM, nu) ? rvOpenMs(RM, last, nu) : 0;
   if (stilMs > gn(RM.stil, 3, 1, 9) * 36e5 && !verstuurd["rvstil:" + last]) { r(`🤫 Al ${Math.round(stilMs / 36e5)} uur (open tijd) geen inworp – werkt de inname nog?`, "rvm-slim", "rvm-slim"); nieuw.push("rvstil:" + last); }
   // archief: ontbrekende dagen (max 31 terug, niet vandaag) aanvullen
-  const nieuwV = ((archief || {}).v || 0) < 4, A = { ...(archief || {}), v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || nieuwV) mis.push(dg); }
+  const nieuwV = ((archief || {}).v || 0) < 4, A = { ...(archief || {}), v: 4, d: { ...((archief || {}).d || {}) } }, mis = []; for (let i = 1; i <= 31; i++) { const dg = rvDag(nu - i * 864e5); if (!A.d[dg] || A.d[dg].vl || nieuwV) mis.push(dg); }
   const lijst = async (van, tot) => { const pls = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))); const ev = [], fl = [], hart = [], bin = [], rej = [];
     for (const p of pls.slice(0, 20)) { const B = "/api/plugins/telemetry/ENTITY_VIEW/" + p.id.id, ks = await tb(B + "/keys/timeseries").catch(() => []), e = (ks || []).find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), f = (ks || []).find((k) => /_live_faults$/.test(k));
       const h = async (k) => k ? ((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(van), endTs: String(tot), limit: "50000", agg: "NONE", orderBy: "ASC" })).catch(() => ({})))[k] || []) : [];
@@ -425,7 +425,9 @@ async function rvmExtra({ sb, tb, pl, L, hb, verstuurd, nieuw, berichten, winkel
       ev.push(...await h(e)); fl.push(...await h(f)); bin.push(...await h(zk(/_kpi_down_bin_min$/))); rej.push(...await h(zk(/_kpi_rejected$/)));
       if (hk) hart.push(...(((await tb(B + "/values/timeseries?" + new URLSearchParams({ keys: hk, startTs: String(van), endTs: String(tot), limit: "20000", agg: "COUNT", interval: "300000" })).catch(() => ({})))[hk]) || [])); }
     return rvTel(ev, fl.sort((a, b) => a.ts - b.ts), hart, bin, rej); };
-  if (mis.length) { const van = dag0(mis[mis.length - 1]), tot = dag0(vandaag), T = await lijst(van, tot);
+  /* 11.59: vandaag ook in het archief (voorlopig, vl): tijdens openingstijd elke ronde, daarna nog één keer; A.t = tot wanneer geteld */
+  const vNu = rvOpen(RM, nu) || A.vk !== vandaag;
+  if (mis.length || vNu) { const van = dag0(mis.length ? mis[mis.length - 1] : vandaag), tot = dag0(vandaag), T = await lijst(van, vNu ? nu : tot); if (vNu) { A.d[vandaag] = { ...(T[vandaag] || { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0, o: [], omin: 0, bin: 0, rej: 0, sd: 0, si: 0, sn: 0 }), vl: 1 }; A.t = nu; if (!rvOpen(RM, nu)) A.vk = vandaag; }
     for (const dg of mis) A.d[dg] = T[dg] || { k: 0, n: { b: 0, s: 0, g: 0 }, eur: 0, uit: 0, mis: 0, u: Array(24).fill(0), f: [], stmin: 0, o: [], omin: 0, bin: 0, rej: 0, sd: 0, si: 0, sn: 0 };
     const ks = Object.keys(A.d).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 400))) delete A.d[k];
     const w = { ...A, _rev: (Number((archief || {})._rev) || 0) + 1 }; await sb.from("app_data").upsert(winkel.id ? { winkel: winkel.id, sleutel: "rvarchief", waarde: w } : { sleutel: "rvarchief", waarde: w }, { onConflict: winkel.id ? "winkel,sleutel" : "sleutel" }); }
