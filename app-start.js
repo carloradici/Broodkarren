@@ -11,7 +11,7 @@ function volgHash(){const h=location.hash;if(!L.sessie||!h)return;const weg=()=>
   if(h==='#vuretour'&&betalenMag()){deelNaar('vuretour');tab='meer';sub='vuretour';weg();render()} // 11.02: pushmelding nieuwe Versunie-facturen
   if(h==='#rvm'&&mag('rvm')){deel='statiegeld';tab='home';sub=null;weg();render()}
   if(h.startsWith('#rvmeld')&&mag('rvm')){RV.mf={soort:'vast',t:'',code:decodeURIComponent(h.split(':')[1]||''),foto:null};deel='statiegeld';tab='meer';sub='rvmeld';weg();render()}
-  if(h==='#rvarchief'&&mag('rvm')){deel='statiegeld';tab='meer';sub='rvarchief';weg();render()}
+  if((h==='#rvarchief'||h==='#rvrapport')&&mag('rvm')){deel='statiegeld';tab=isAdmin()?'rapport':'home';sub=null;weg();render()}
   else if(h==='#berichten'){tab='meer';sub='berichten';weg();render()}
   else if(h==='#tebetalen'){weg();if(betalenMag()){tab='meer';sub='tebetalen';tbTab='planning';render()}}
   else if(h==='#uren'){weg();if(urenMag()){tab='uren';urenView='klok';sub=null;render()}}

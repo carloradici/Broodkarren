@@ -227,16 +227,15 @@ function meerHtml(){
   if(sub==='kassa'&&isAdmin()&&kanBeheren())return terug+kassaHtml();
   if(sub==='rvm'&&mag('rvm'))return terug+rvmHtml();
   if(sub==='rvds'&&mag('rvm'))return terug+rvDsHtml();
-  if(sub==='rvopt'&&kanBeheren())return terug+rvOptHtml();
+  if((sub==='rvinst'||sub==='rvopt'||sub==='rvmeldi')&&kanBeheren())return terug+rvInstHtml(); /* 11.60: één instellingenscherm */
+  if(sub==='rvtech'&&mag('rvm')&&isAdmin())return terug+rvmHtml();
+  if(sub==='rvpmeld'&&mag('rvm'))return terug+rvMet('s',rvPMeldHtml());
+  if((sub==='rvpilot'||sub==='rvarchief'||sub==='rvanalyse')&&mag('rvm')&&isAdmin())return terug+rvRapHtml();
   if(sub==='rvcodes'&&mag('rvm'))return terug+rvMet('s',rvCodesHtml());
   if(sub==='rvstoringen'&&mag('rvm'))return terug+rvMet('s',rvStHtml());
   if(sub==='rvlegen'&&mag('rvm'))return terug+rvLegenHtml();
   if(sub==='rvdash'&&isAdmin())return terug+rvDashHtml();
-  if(sub==='rvmeldi'&&isAdmin())return terug+rvMeldInstHtml();
-  if(sub==='rvpilot'&&mag('rvm')&&isAdmin())return terug+rvMet('r',rvPilotHtml());
   if(sub==='rvmeld'&&mag('rvm'))return terug+rvMeldHtml();
-  if(sub==='rvarchief'&&mag('rvm')&&isAdmin())return terug+rvMet('r',rvArchiefHtml());
-  if(sub==='rvanalyse'&&mag('rvm')&&isAdmin())return terug+rvMet('r',rvAnalyseHtml());
   if(sub==='prijzen'&&isAdmin()&&kanBeheren())return terug+prijzenHtml();
   if(sub==='backup'&&isAdmin()&&kanBeheren())return terug+backupHtml();
   const kt=sub==='kantoor'&&isAdmin();sub=kt?sub:null;const g=ik();
