@@ -626,3 +626,5 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .regel.rvds1{justify-content:space-between;gap:8px;border:2px solid var(--oranje);border-radius:12px;margin:6px 0 10px;padding:10px 12px}
 .rvnu .rij,.rvtijd .rij,.rvrrij{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--lijn)}.rvnu .rij:last-child,.rvtijd .rij:last-child{border-bottom:0}
 .rvnu .rij span{flex:1}.rvtt{min-width:46px;font-variant-numeric:tabular-nums;color:var(--sub,#8a7a6a);font-size:14px}.rvrrij{padding:11px 12px}.rvrrij b{white-space:nowrap}
+/* 11.63: datumrij (Vandaag/Rapporten) recht: alle knoppen even hoog */
+.rvdag .chip{min-height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}.rvdag .chip[aria-label],.rvdag>button.chip:first-child{min-width:44px;padding:0 12px;border-radius:12px}
