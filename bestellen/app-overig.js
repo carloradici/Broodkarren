@@ -148,16 +148,43 @@ function dervingInvoer(a) {
 }
 
 /* ---------- prijswijzigingen ---------- */
-function prijsLijst() {
-  const out = [];
-  for (const bron of ['vers', 'kw']) { const b = S.boeken[bron]; if (!b || !b.prijs) continue; for (const p of b.prijs) { const a = M.art[bron + ':' + p.nr]; if (!a || a.uit || assStatus(a) !== 'in') continue; if (Math.abs((S.prijsOk[a.key] || 0) - p.nieuw) < 0.004) continue; if (!mag('o_' + onderdeelVan(a))) continue; out.push({ a, oud: p.oud, nieuw: p.nieuw }); } }
+function prijsAlle(bron) { /* 11.67: alle prijswijzigingen van één bestelboek, ok = kaartje al vervangen */
+  const b = S.boeken[bron], out = []; if (!b || !b.prijs) return out;
+  for (const p of b.prijs) { const a = M.art[bron + ':' + p.nr]; if (!a || a.uit || assStatus(a) !== 'in' || !mag('o_' + onderdeelVan(a))) continue; out.push({ a, oud: p.oud, nieuw: p.nieuw, ok: Math.abs((S.prijsOk[a.key] || 0) - p.nieuw) < 0.004 }); }
   return out;
 }
+function prijsLijst() { return ['vers', 'kw'].flatMap(b => prijsAlle(b).filter(x => !x.ok)); }
 function prijsHtml() {
-  const l = prijsLijst(); if (!l.length) return '';
-  return `<div class="grp"><span>🏷️ Prijs gewijzigd</span><small>${l.length} schapkaartje${l.length === 1 ? '' : 's'} vervangen</small></div><div class="card laatste"><div class="list">${l.map(x => `<div class="it"><span style="flex:1">${esc(x.a.naam)} <span class="small">${x.a.nr} · ${odNaam(onderdeelVan(x.a))}</span><br><span class="small">${C.eur(x.oud)} → <b class="${x.nieuw > x.oud ? 'rood' : ''}">${C.eur(x.nieuw)}</b></span></span>${mag('schap') ? `<button class="btn sm" data-pok="${x.a.key}|${x.nieuw}">Kaartje vervangen</button>` : ''}</div>`).join('')}</div></div>`;
+  const n = prijsLijst().length; if (!n) return '';
+  return `<div class="grp"><span>🏷️ Prijs gewijzigd</span><small>${n} te controleren</small></div><div class="card laatste"><div class="list"><div class="it asrij" data-gaprijs><span style="flex:1">${n} schapkaartje${n === 1 ? '' : 's'} controleren<br><span class="small">Kies het bestelboek en vink af per schap</span></span><b>›</b></div></div></div>`;
 }
-function prijsEvents(v) { v.querySelectorAll('[data-pok]').forEach(b => b.onclick = () => { const [key, p] = b.dataset.pok.split('|'); const a = M.art[key]; const oud = S.prijsOk[key]; write('prijs_ok', [{ bron: a.bron, nr: a.nr, prijs: +p, door: mijnNaam() }]); log('schap', `Schapkaartje vervangen: ${a.naam}`); ongedaan('Kaartje vervangen', () => write('prijs_ok', [{ bron: a.bron, nr: a.nr, prijs: oud || 0, door: mijnNaam() }])); render(); }); }
+function prijsEvents(v) { v.querySelectorAll('[data-gaprijs]').forEach(b => b.onclick = () => ga('prijs')); }
+function prijsZet(l, aan) { /* l = [{a,nieuw}] */
+  const oud = l.map(x => ({ bron: x.a.bron, nr: x.a.nr, prijs: S.prijsOk[x.a.key] || 0, door: mijnNaam() }));
+  write('prijs_ok', l.map(x => ({ bron: x.a.bron, nr: x.a.nr, prijs: aan ? +x.nieuw : 0, door: mijnNaam() }))); return () => write('prijs_ok', oud);
+}
+function renderPrijs() {
+  const v = $('#view'), br = ['vers', 'kw'].filter(b => prijsAlle(b).length);
+  if (!br.length) { v.innerHTML = '<div class="empty">Geen prijswijzigingen.</div>'; return; }
+  if (!br.includes(ui.prijsB)) ui.prijsB = br.find(b => prijsAlle(b).some(x => !x.ok)) || br[0];
+  ui.prijsO = ui.prijsO || {}; const kan = mag('schap'), alle = prijsAlle(ui.prijsB).filter(x => !ui.prijsD || x.nieuw > x.oud), gr = {};
+  for (const x of alle) { const g = odNaam(onderdeelVan(x.a)) + ' › ' + (x.a.groep || 'Overig'); (gr[g] = gr[g] || []).push(x); }
+  let h = `<div class="chips2" style="margin:0 16px 10px">${br.map(b => { const l = prijsAlle(b), o = l.filter(x => !x.ok).length; return `<button data-pb="${b}" class="${b === ui.prijsB ? 'aan' : ''}">${b === 'vers' ? 'Vers' : 'KW'} · ${S.boeken[b].datum ? C.fmtDag(S.boeken[b].datum) : 'wk ' + S.boeken[b].week} (${o})</button>`; }).join('')}<button data-pd class="${ui.prijsD ? 'aan' : ''}">Alleen duurder</button></div>`;
+  for (const g of Object.keys(gr).sort()) {
+    const l = gr[g].sort((x, y) => x.ok - y.ok || x.a.naam.localeCompare(y.a.naam)), o = l.filter(x => !x.ok).length, open = ui.prijsO[ui.prijsB + g];
+    h += `<div class="card" style="margin-bottom:8px;padding:6px 12px"><div class="list"><div class="it" data-pg="${esc(g)}" style="border:0"><span style="flex:1"><b>${open ? '▾' : '▸'} ${esc(g)}</b><br><span class="small">${o ? o + ' van ' + l.length + ' te doen' : '✓ klaar'}</span></span>${kan && o ? `<button class="btn sm" data-pgk="${esc(g)}">✓ Hele groep klaar</button>` : ''}</div>`;
+    if (open) h += l.map(x => `<div class="it prw${x.ok ? ' ok' : ''}"><span style="flex:1">${esc(x.a.naam)} <span class="small">${esc(x.a.nr)}</span><br><span class="small">${C.eur(x.oud)} → <b class="${x.nieuw > x.oud ? 'rood' : ''}">${C.eur(x.nieuw)}</b></span></span>${kan ? `<button class="pvk${x.ok ? ' aan' : ''}" data-pvk="${x.a.key}" aria-label="Kaartje klopt">✓</button>` : ''}</div>`).join('');
+    h += '</div></div>';
+  }
+  v.innerHTML = h;
+  const vind = k => alle.find(x => x.a.key === k);
+  v.onclick = e => { const t = e.target.closest('[data-pb],[data-pd],[data-pg],[data-pgk],[data-pvk]'); if (!t) return;
+    if (t.dataset.pb) ui.prijsB = t.dataset.pb; else if (t.hasAttribute('data-pd')) ui.prijsD = !ui.prijsD;
+    else if (t.dataset.pgk) { const l = gr[t.dataset.pgk].filter(x => !x.ok); ongedaan(`${l.length} kaartjes klaar`, prijsZet(l, true)); log('schap', `Schapkaartjes vervangen: ${t.dataset.pgk} (${l.length})`); }
+    else if (t.dataset.pvk) { const x = vind(t.dataset.pvk); if (x) prijsZet([x], !x.ok); }
+    else if (t.dataset.pg) { const k = ui.prijsB + t.dataset.pg; ui.prijsO[k] = !ui.prijsO[k]; }
+    render(true); };
+}
 
 /* ---------- leverdag-check ---------- */
 function leverRegels(dag) {

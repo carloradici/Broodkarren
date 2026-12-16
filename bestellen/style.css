@@ -790,3 +790,8 @@ body.inapp header.kop.sub .terug.hide~.titelrij{justify-content:flex-start;paddi
 body.thtdeel nav.tabs,body.thtdeel #terugB{display:none!important}body.thtdeel .thtfab{bottom:calc(var(--sabottom,0px) + 24px)}body.thtdeel #view{padding-bottom:calc(var(--sabottom,0px) + 100px)}
 .thtbi{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:10px}
 .asrij{cursor:pointer;flex:1;min-width:0}
+
+/* 11.67: prijswijzigingen */
+.pvk{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--oranje);background:none;color:transparent;font-weight:800;font-size:18px}
+.pvk.aan{background:var(--groen);border-color:var(--groen);color:#fff}
+.prw.ok{opacity:.45}
