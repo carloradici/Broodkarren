@@ -92,7 +92,7 @@ async function werkBij(stil){if(updateBezig)return;updateBezig=true;bewaarNu();
       if(w)await new Promise(ok=>{const t=setTimeout(ok,3000),k=()=>{if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);ok()}};w.addEventListener('statechange',k);k()})}}catch(e){}
   location.reload()}
 let updT=0;function updBijOpen(){if(Date.now()-updT<5000)return;updT=Date.now();zoekUpdate(true).then(b=>{if(b&&kanUpdaten())werkBij()})}
-if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.update){updT=0;updBijOpen()}});
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.update){updT=0;updBijOpen()}if(e.data&&e.data.ga)gaUrl(e.data.ga)});
 async function controleerUpdate(){if(!kanUpdaten()){toast(L.modus==='lokaal'||!location.protocol.startsWith('http')?'Bijwerken kan alleen in de geïnstalleerde app':'Bijwerken lukt nu niet');return}
   if(!navigator.onLine){toast('Geen internet – probeer het straks nog eens');return}
   toast('Controleren…');const b=await zoekUpdate();if(b){if(confirm(`Versie ${b} staat klaar. Nu bijwerken?`))werkBij()}else toast(`✓ Je hebt de nieuwste versie (${APP_BOUW})`)}
@@ -667,3 +667,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(L.sessi
 window.addEventListener('pagehide',()=>{if(L.sessie&&!L.wegSinds){L.wegSinds=Date.now();bewaarL()}});
 setInterval(()=>{const was=!!L.sessie;controleerSessie();if(was&&!L.sessie){werk=null;document.getElementById('werk').classList.remove('open');sluit();render()}},60000);
 
+
+/* 11.65: melding opent in de open app zonder nieuwe geschiedenis-stap; oude stap van iOS terug = opnieuw laden */
+function gaUrl(s){try{const u=new URL(s,location.href);if(u.origin!==location.origin)return;const d=u.searchParams.get('deel');if(d)deelUrl=d;history.replaceState(null,'',location.pathname+u.hash);volgHash();render()}catch(e){}}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

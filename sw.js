@@ -1,5 +1,5 @@
 // Brood Opzet: werkt ook zonder internet. Verhoog VERSIE bij elke nieuwe versie.
-const VERSIE='broodopzet-11.64';
+const VERSIE='broodopzet-11.65';
 const OCR_CACHE = 'broodopzet-ocr-1'; // leesprogramma voor pakbon scannen (blijft bewaard tussen versies)
 const SUPA_JS = 'lib/supabase.js';
 const APP = ['style.css', 'app-basis.js', 'app-logo.js', 'app-basis2.js', 'app-facturen.js', 'app-bestelboek.js', 'app-winkels.js', 'app-planning.js', 'app-opslag.js', 'app-scherm.js', 'app-pakbon.js', 'app-meldingen.js', 'app-uren.js', 'app-betalen.js', 'app-vaste.js', 'app-rooster.js', 'app-rvm.js', 'app-chat.js', 'app-overdracht-print.js', 'app-schermen.js', 'app-events.js', 'app-delen.js', 'app-retour.js', 'app-vuretour.js', 'app-vucijfer.js', 'app-start.js'].map(f => f + '?b=' + VERSIE.split('-')[1]);
@@ -46,7 +46,7 @@ self.addEventListener('notificationclick', e => {
   const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
     const upd = /[?&]update=1/.test(url);
-    for (const c of l) { if ('focus' in c) { if (upd) return c.focus().then(f => { setTimeout(() => (f || c).postMessage({ update: 1 }), 300); }); c.navigate(url); return c.focus(); } }
+    for (const c of l) { if ('focus' in c) { if (upd) return c.focus().then(f => { setTimeout(() => (f || c).postMessage({ update: 1 }), 300); }); return c.focus().then(f => (f || c).postMessage({ ga: url })); } }
     return clients.openWindow(url);
   }));
 });
