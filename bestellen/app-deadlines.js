@@ -214,7 +214,7 @@ function kaart(a, bd, laatste) {
   if (nietGeleverd(a.key)) labels.push('<span class="lbl uit">Vorige keer niet geleverd</span>');
   if (S.leeg && S.leeg[a.key + '|' + C.today()]) labels.push('<span class="lbl uit">🚫 Vandaag leeg gemeld</span>');
   if (bd && !a.uit && telKeuze(onderdeelVan(a), bd).open.includes(a.key)) labels.push('<span class="lbl tel">Tellen</span>');
-  if (san) labels.push(`<span class="lbl uit">Gesaneerd ${r.sinds ? C.fmtDag(r.sinds).split(' ')[1] : ''} · ${esc(ini(r.door))} – niet meer bestellen</span>`);
+  if (san) labels.push(`<span class="lbl uit">${a.nieuw && r.schap_ok ? 'Niet in assortiment' : 'Gesaneerd'} ${r.sinds ? C.fmtDag(r.sinds).split(' ')[1] : ''} · ${esc(ini(r.door))} – niet meer bestellen</span>`);
   if (niet) labels.push('<span class="lbl vorige">Niet in assortiment</span>');
   if (a.check && mag('instellingen')) labels.push('<span class="lbl chk">Besteleenheid controleren</span>');
   const dagenTxt = ad.days.length ? ad.days.map(d => C.DAGEN[C.wd(d)]).join(', ') : '';
