@@ -85,12 +85,18 @@ export async function verwerk({ sb, webpush, body, token, nu = new Date(), haal 
       const schema = Object.assign({}, STD_SCHEMA, inst.schema || {}); const open = inst.open || STD_OPEN; const t = Object.assign({ bestel: '08:30', export: '10:00', inout: '11:00' }, inst.push || {});
       const { data: agenda } = await sb.from('agenda').select('*').eq('winkel_id', W);
       const gesloten = d => { const a = (agenda || []).find(x => x.dag === d); if (a && a.soort === 'gesloten') return true; const o = open[wd(d)] || ['', '']; return !o[0] && !o[1]; };
-      if (tijd >= t.bestel) for (const [o, naam] of ONDERDELEN) {
-        const sch = schema[o] || schema.vers; const r = (sch || []).find(x => x.b === wd(dag)); if (!r) continue;
-        if (!(await eenmalig(`bestel:${W}:${o}:${dag}`))) continue;
-        let L = add(dag, 1); while (wd(L) !== r.l) L = add(L, 1);
-        await stuur(wa.filter(a => wil(a, 'bestel_' + o)), { titel: `Vandaag bestellen ${naam}`, tekst: `Levering ${fmtDag(L)}. Open Besteladvies voor het advies.`, tag: 'bestel-' + o });
-        gedaan.push(W.slice(0, 4) + ':bestel_' + o);
+      { /* 11.69: één bestelmelding, een paar uur vóór de deadline van de leverancier (inst.push.uur, standaard 3); geen deadline = vaste tijd; alles al afgevinkt = geen melding */
+        const dlb = inst.deadline || {}, uur = Math.min(8, Math.max(1, +(inst.push || {}).uur || 3)), nm = minuten(tijd), lijst = [], klaar = {};
+        for (const [o, naam] of ONDERDELEN) {
+          const sch = schema[o] || schema.vers; const r = (sch || []).find(x => x.b === wd(dag)); if (!r) continue;
+          const lev = o === 'kw' ? 'vantol' : 'versunie', tt = dlb[lev] ? Math.max(0, minuten(dlb[lev]) - uur * 60) : minuten(t.bestel); if (nm < tt) continue;
+          if (klaar[lev] === undefined) { const { data: be } = await sb.from('bestellingen').select('besteld,aantal').eq('winkel_id', W).eq('besteldag', dag).in('bron', lev === 'vantol' ? ['kw'] : ['vers', 'eigen']); klaar[lev] = !(be || []).some(x => !x.besteld && +x.aantal > 0) && (be || []).some(x => x.besteld); }
+          if (klaar[lev] || !(await eenmalig(`bestel:${W}:${o}:${dag}`))) continue;
+          let L = add(dag, 1); while (wd(L) !== r.l) L = add(L, 1); lijst.push({ o, naam, L, dl: dlb[lev] }); gedaan.push(W.slice(0, 4) + ':bestel_' + o);
+        }
+        if (lijst.length) { const grp = {}; for (const a of wa) { const l = lijst.filter(x => wil(a, 'bestel_' + x.o)); if (!l.length) continue; const k = l.map(x => x.o).join(','); (grp[k] = grp[k] || { l, a: [] }).a.push(a); }
+          for (const { l, a } of Object.values(grp)) { const zelf = l.every(x => x.L === l[0].L), dls = [...new Set(l.map(x => x.dl).filter(Boolean))];
+            await stuur(a, { titel: `Vandaag bestellen: ${l.map(x => x.naam).join(', ')}`, tekst: (zelf ? `Levering ${fmtDag(l[0].L)}` : 'Levering ' + l.map(x => `${x.naam} ${fmtDag(x.L)}`).join(', ')) + (dls.length ? ` · deadline ${dls.join(' / ')}` : '') + '. Open Bestellen voor het advies.', tag: 'bestel' }); } }
       }
       if (tijd >= t.export) {
         const gister = add(dag, -1);
