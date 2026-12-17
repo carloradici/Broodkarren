@@ -73,7 +73,7 @@ async function sync(full) {
     try { const pr = await rest(wq(`voorkeuren?wie=eq.${encodeURIComponent(wieSleutel())}`)); if (pr[0] && pr[0].data) { S.pref = pr[0].data; ls.set('cba-pref', S.pref); pasPrefToe(); } } catch (e) { }
     try { await thtLaad(); } catch (e) { }
     applyOutboxLocal();
-    online = true; syncFout = ''; await saveCache().catch(e => syncFout = 'Opslaan op toestel: ' + e.message); setSync();
+    online = true; syncFout = ''; await saveCache().catch(e => syncFout = 'Opslaan op toestel: ' + e.message); setSync(); oudBHaal();
     rebuild();
     if (!mw || !mwLijst().some(m => m.id === mw.id)) { inlogScherm(); return; }
     if (!document.body.classList.contains('inlog')) render();
@@ -171,4 +171,14 @@ function schatDerving() {
     const est = Math.round(ont[key] * he - verk); if (est > 0) { M.derv[key] = est; out[key] = { besteld: C.r(ont[key] * he, 1), verkocht: C.r(verk, 1) }; }
   }
   return out;
+}
+
+/* 11.70: laatste bestelling per artikel van vóór de 3 weken (1x per dag, bewaard op het toestel) */
+let oudB = null;
+function oudBLees() { if (oudB) return oudB; try { oudB = JSON.parse(localStorage.getItem('cba-oudb') || 'null'); } catch (e) {} return oudB; }
+async function oudBHaal() {
+  const o = oudBLees(); if (DEMO || (o && o.d === C.today() && o.w === W)) return;
+  try { const r = await getAll(wq(`bestellingen?besteld=is.true&besteldag=lt.${C.add(C.today(), -21)}&select=bron,nr,besteldag,aantal&order=besteldag.desc`)), m = {};
+    for (const x of r) { const k = x.bron + ':' + x.nr; if (!m[k]) m[k] = [x.besteldag, x.aantal]; }
+    oudB = { d: C.today(), w: W, m, van: r.length ? r[r.length - 1].besteldag : null }; try { localStorage.setItem('cba-oudb', JSON.stringify(oudB)); } catch (e) {} } catch (e) { console.warn('oudb', e); }
 }

@@ -62,8 +62,10 @@ function zichtbaar(a, bd) {
 }
 /* 1.79: vorige bestelling (onderweg = levering nog niet geweest) */
 function vorigeBestel(key, bd) { let v = null; for (const k in S.bestel) if (k.startsWith(key + '|')) { const b = S.bestel[k]; if (b.besteld && (!bd || b.besteldag < bd.besteldag) && (!v || b.besteldag > v.besteldag)) v = b; } return v && Object.assign({ weg: v.lever > C.today() || (v.lever === C.today() && new Date().getHours() < 12) }, v); }
-function vorigeLbl(a, bd) { const v = vorigeBestel(a.key, bd); if (!v) return ''; const n = v.aantal !== null && v.aantal !== undefined ? ` · ${C.fmt(+v.aantal)} ${ehTxt(a, +v.aantal)}` : '';
-  return v.weg ? `<span class="lbl weg">🚚 Onderweg${n} · besteld ${C.fmtDag(v.besteldag)} · komt ${C.fmtDag(v.lever)}</span>` : `<span class="lbl info">Laatst besteld: ${C.fmtDag(v.besteldag)}${n}</span>`; }
+function vorigeLbl(a, bd) { let v = vorigeBestel(a.key, bd); const o = oudBLees(); /* 11.70: ouder dan 3 weken uit oudB */
+  if (!v) { const x = o && o.w === W && o.m[a.key]; if (x) v = { besteldag: x[0], aantal: x[1] }; else return o && o.w === W && o.van ? `<span class="lbl info">Nog nooit besteld (sinds ${C.fmtDag(o.van)})</span>` : ''; }
+  const n = v.aantal !== null && v.aantal !== undefined ? ` · ${C.fmt(+v.aantal)} ${ehTxt(a, +v.aantal)}` : '', wk = Math.floor(C.diff(v.besteldag, C.today()) / 7);
+  return v.weg ? `<span class="lbl weg">🚚 Onderweg${n} · besteld ${C.fmtDag(v.besteldag)} · komt ${C.fmtDag(v.lever)}</span>` : `<span class="lbl info">Laatst besteld: ${C.fmtDag(v.besteldag)}${wk >= 2 ? ` · ${wk} weken geleden` : ''}${n}</span>`; }
 function bestellingenVan(key) { const out = []; for (const k in S.bestel) if (k.startsWith(key + '|')) { const b = S.bestel[k]; const lc = S.lever && S.lever[key + '|' + b.lever]; out.push(lc && lc.ok === false && b.aantal !== null && b.aantal !== undefined ? Object.assign({}, b, { aantal: Math.max(0, +b.aantal - (+lc.mist || +b.aantal)) }) : b); } return out; }
 
 function lijstMenu(od, cur, arts, bdSleutel) {
