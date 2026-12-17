@@ -34,9 +34,11 @@ function schatVoorraad(key) {
   const a = M.art[key], sr = M.keys[key], vandaag = C.today(); if (!a || !sr) return null; const he = a.perHE && a.he > 0 ? a.he : 1, lev = {};
   for (const b of bestellingenVan(key)) { if (!b.lever || b.lever > vandaag || b.lever < C.add(vandaag, -21)) continue; const n = b.aantal != null && b.aantal !== '' ? +b.aantal : b.besteld ? +(b.advies || 0) : 0; if (n > 0) lev[b.lever] = (lev[b.lever] || 0) + n * he; }
   const g = S.voorraad[key], basis = g && g.dag && g.dag >= C.add(vandaag, -21) ? g : null;
-  const d0 = basis ? C.add(basis.dag, 1) : Object.keys(lev).sort()[0]; if (!d0) return null; let s = basis ? Math.max(0, +basis.aantal || 0) : 0;
-  for (let d = d0; d <= vandaag; d = C.add(d, 1)) { s += lev[d] || 0; const i = C.idx(M, d); if (d < vandaag && i >= 0 && i < M.N && M.heeftData[i]) s = Math.max(0, s - sr.v[i]); }
-  return { aantal: Math.round(s * 10) / 10, dag: vandaag, schat: true };
+  if (!basis && !Object.keys(lev).length) { /* 11.71: geen levering in 21 dagen = laatste oude bestelling (oudB, 11.70), max 120 dagen terug */
+    const o = oudBLees(), x = o && o.w === W && o.m[key]; if (x && +x[1] > 0) { const lv = C.levering(M, a.bron === 'eigen' ? 'vers' : a.bron, x[0]), L = lv ? lv.L : C.add(x[0], 3); if (L <= vandaag && L >= C.add(vandaag, -120)) lev[L] = +x[1] * he; } }
+  const d0 = basis ? C.add(basis.dag, 1) : Object.keys(lev).sort()[0]; if (!d0) return null; let s = basis ? Math.max(0, +basis.aantal || 0) : 0, gel = 0, verk = 0;
+  for (let d = d0; d <= vandaag; d = C.add(d, 1)) { s += lev[d] || 0; gel += lev[d] || 0; const i = C.idx(M, d); if (d < vandaag && i >= 0 && i < M.N && M.heeftData[i]) { verk += sr.v[i]; s = Math.max(0, s - sr.v[i]); } }
+  return { aantal: Math.round(s * 10) / 10, dag: vandaag, schat: true, gel, verk: Math.round(verk * 10) / 10, van: basis ? basis.dag : d0, geteld: !!basis };
 }
 function restant(key) {
   const l = M.actieArt && M.actieArt[key]; if (!l) return null; const vandaag = C.today(); const a = M.art[key]; if (!a) return null; const he = a.perHE && a.he > 0 ? a.he : 1;

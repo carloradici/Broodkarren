@@ -228,7 +228,7 @@ function kaart(a, bd, laatste) {
   if (ad.leegN) why += ` · ${ad.leegN}× leeg in 4 wk${ad.leegBoost ? ` (advies +${Math.round(ad.leegBoost * 100)}%)` : ''}`;
   if (ad.start) why += ' · nieuw: startadvies op basis van de groep';
   { const rv = vrVan(a.key); if (rv && rv.restant) why += ` · actie-restant wk ${rv.week} ±${C.fmt(rv.aantal)}`; }
-  if (ad.schat) why += ` · ± ${C.fmt(vrVan(a.key).aantal)} in winkel (geschat uit bestellingen en kassa)`;
+  if (ad.schat) { const vs = vrVan(a.key); why += ` · voorraad ± ${C.fmt(vs.aantal)} (geschat: ${vs.geteld ? 'geteld ' + C.fmtDag(vs.van) + ', ' : ''}${vs.gel ? C.fmt(vs.gel) + ' geleverd' + (vs.geteld ? '' : ' ' + C.fmtDag(vs.van)) + ', ' : ''}${C.fmt(vs.verk || 0)} verkocht)`; }
   if (ad.stock !== null && ad.stock !== undefined) why += ` · voorraad bij levering ±${C.fmt(Math.max(0, ad.stock))}`;
   if (ad.twijfel) why += (ad.stock === null ? ' · voorraad onbekend en maar 1 nodig: kijk even in het schap' : ' · minder dan 60% van een doos nodig: even kijken');
   else if (vr && vr.dag) why += ` · laatst geteld ${C.fmtDag(vr.dag)}: ${C.fmt(vr.aantal)}${vr.door ? ' (' + esc(ini(vr.door)) + ')' : ''}`;
