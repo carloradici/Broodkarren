@@ -173,12 +173,22 @@ function schatDerving() {
   return out;
 }
 
-/* 11.70: laatste bestelling per artikel van vóór de 3 weken (1x per dag, bewaard op het toestel) */
-let oudB = null;
+/* 11.70/11.73: per artikel de laatste bestelling (m), geleerde factor (lf), minimum (ml) en terugtest (bt); 1x per dag, bewaard op het toestel */
+let oudB = null; const LEER_VAN = '2026-12-18';
 function oudBLees() { if (oudB) return oudB; try { oudB = JSON.parse(localStorage.getItem('cba-oudb') || 'null'); } catch (e) {} return oudB; }
+function leerF(r) { const l = r.slice(-6); if (l.length < 4) return 1; const o = l.slice().sort((a, b) => a - b), med = o[Math.floor(o.length / 2)], meer = l.filter(x => x > 1.05).length, minder = l.filter(x => x < 0.95).length;
+  const f = meer >= 4 ? Math.min(2, Math.max(1, med)) : minder >= 4 ? Math.max(0.5, Math.min(1, med)) : 1; return Math.round(f * 10) / 10; }
+function minL(a) { const l = a.slice(-6); return l.length >= 4 ? Math.min(...l) : 0; }
+function leerKeten(l, van, bt) { /* l = [[dag, aantal, advies]] oplopend; advies sinds LEER_VAN bevat de factor al */
+  const r = [], a = []; for (const [d, n, ad] of l) { const f = leerF(r), ml = minL(a);
+    if (bt && d >= van && d < LEER_VAN && ad != null) { const sim = ad > 0 ? Math.max(ml, Math.round(ad * f)) : 0, o1 = Math.abs(n - ad), o2 = Math.abs(n - sim); bt.n++; if (o2 < o1) bt.b++; else if (o2 > o1) bt.s++; }
+    const fa = d < LEER_VAN ? 1 : f, rw = ad > 0 ? ad / fa : 0; if (rw > 0 && !(d >= LEER_VAN && ml && ad <= ml)) r.push(n / rw); if (n > 0) a.push(n); } /* advies 0 of door minimum bepaald = geen verhouding */
+  return [leerF(r), minL(a)];
+}
 async function oudBHaal() {
-  const o = oudBLees(); if (DEMO || (o && o.d === C.today() && o.w === W)) return;
-  try { const r = await getAll(wq(`bestellingen?besteld=is.true&besteldag=lt.${C.add(C.today(), -21)}&select=bron,nr,besteldag,aantal&order=besteldag.desc`)), m = {};
-    for (const x of r) { const k = x.bron + ':' + x.nr; if (!m[k]) m[k] = [x.besteldag, x.aantal]; }
-    oudB = { d: C.today(), w: W, m, van: r.length ? r[r.length - 1].besteldag : null }; try { localStorage.setItem('cba-oudb', JSON.stringify(oudB)); } catch (e) {} } catch (e) { console.warn('oudb', e); }
+  const o = oudBLees(); if (DEMO || (o && o.v === 3 && o.d === C.today() && o.w === W)) return;
+  try { const r = await getAll(wq(`bestellingen?besteld=is.true&besteldag=gte.${C.add(C.today(), -365)}&besteldag=lt.${C.today()}&select=bron,nr,besteldag,aantal,advies&order=besteldag.desc`)), m = {}, h = {}, lf = {}, ml = {}, bt = { n: 0, b: 0, s: 0 }, van = C.add(C.today(), -56);
+    for (const x of r) { const k = x.bron + ':' + x.nr; if (!m[k]) m[k] = [x.besteldag, x.aantal == null ? x.advies : x.aantal]; const ad = x.advies == null ? null : +x.advies; (h[k] = h[k] || []).push([x.besteldag, x.aantal == null ? (ad || 0) : +x.aantal, ad]); }
+    for (const k in h) { const [f, n] = leerKeten(h[k].reverse(), van, bt); if (f !== 1) lf[k] = f; if (n > 0) ml[k] = n; }
+    oudB = { v: 3, d: C.today(), w: W, m, lf, ml, bt, van: r.length ? r[r.length - 1].besteldag : null }; try { localStorage.setItem('cba-oudb', JSON.stringify(oudB)); } catch (e) {} } catch (e) { console.warn('oudb', e); }
 }

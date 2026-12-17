@@ -222,6 +222,8 @@ function kaart(a, bd, laatste) {
   const dagenTxt = ad.days.length ? ad.days.map(d => C.DAGEN[C.wd(d)]).join(', ') : '';
   let why = `Verwacht ${dagenTxt}: <b>${C.fmt(ad.need)} ${u}</b>`;
   if (ad.min) why += ` · min. schap ${C.fmt(ad.min)}`;
+  if (ad.lf && ad.lf !== 1) why += ` · ${ad.lf > 1 ? '📈 je bestelt meestal meer' : '📉 je bestelt meestal minder'}: advies ×${C.fmt(ad.lf)}`;
+  if (ad.mL && ad.adv === ad.mL && ad.mL > (ad.ruw || 0)) why += ` · minimaal ${C.fmt(ad.mL)} ${ehTxt(a, ad.mL)} (zo bestel je het meestal)`;
   if (ad.derv) why += M.dervSchat && M.dervSchat[a.key] ? ` · geschatte derving 4 wk ${C.fmt(ad.derv)} (besteld ${C.fmt(M.dervSchat[a.key].besteld)}, verkocht ${C.fmt(M.dervSchat[a.key].verkocht)}${ad.dervKorting ? `, advies −${Math.round(ad.dervKorting * 100)}%` : ''})` : ` · derving 4 wk ${C.fmt(ad.derv)}${ad.dervKorting ? ` (advies −${Math.round(ad.dervKorting * 100)}%)` : ''}`;
   if (ad.weer && Math.abs(ad.weer) >= 0.03) why += ` · weer: advies ${ad.weer > 0 ? '+' : '−'}${Math.round(Math.abs(ad.weer) * 100)}%`;
   if (ad.houdb) why += ` · houdbaar ${ad.houdb} ${ad.houdb === 1 ? 'dag' : 'dagen'}: alleen voor ${ad.days.map(d => C.DAGEN[C.wd(d)]).join(', ')}`;

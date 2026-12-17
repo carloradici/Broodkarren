@@ -20,7 +20,9 @@ async function renderHoeGoed() {
   const pct = (b, v2) => v2 > 0 ? Math.round((b - v2) / v2 * 100) : null;
   const cel = p => p === null ? '–' : `<span class="${Math.abs(p) > 25 ? 'rood' : Math.abs(p) <= 10 ? 'groen' : ''}">${p > 0 ? '+' : ''}${p}%</span>`;
   const weken = [...new Set(Object.values(wk).map(x => x.w))].sort((a, b) => b - a);
-  let h = `<div class="blk"><p class="small">Per week en onderdeel: wat de app adviseerde, wat er besteld is en wat er in de periode tot de volgende levering echt verkocht is (in stuks of kg). Groen = binnen 10%, rood = meer dan 25% verschil.</p></div>`;
+  const ob = oudBLees(), bt = ob && ob.w === W && ob.bt; /* 11.73: terugtest leren van eigen bestellingen */
+  let h = bt ? `<div class="blk"><h2>🧠 Leren van jouw bestellingen</h2>${bt.n >= 10 ? `<p>Over de laatste 8 weken (${bt.n} bestellingen) zat het nieuwe advies <b>${bt.b}×</b> dichter bij wat je echt bestelde en <b>${bt.s}×</b> verder weg; ${bt.n - bt.b - bt.s}× gelijk.</p>` : '<p>Nog te weinig bestellingen om te vergelijken.</p>'}<p class="small">Getest: jouw meer/minder-patroon en het gebruikelijke minimum. Zwaardere recente weken, langzame artikelen per week en feestdagen kunnen niet achteraf getest worden.</p></div>` : '';
+  h += `<div class="blk"><p class="small">Per week en onderdeel: wat de app adviseerde, wat er besteld is en wat er in de periode tot de volgende levering echt verkocht is (in stuks of kg). Groen = binnen 10%, rood = meer dan 25% verschil.</p></div>`;
   if (!weken.length) h += '<div class="empty">Komt vanzelf: na 2 weken met dag-exports en bestellingen zie je hier hoe goed het advies was.</div>';
   for (const w of weken) {
     const r = Object.values(wk).filter(x => x.w === w).sort((a, b) => BESTEL_OD.indexOf(a.od) - BESTEL_OD.indexOf(b.od));

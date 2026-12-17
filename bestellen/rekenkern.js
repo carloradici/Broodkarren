@@ -497,19 +497,25 @@ C.basis = (M, key, wd, voor, wekenOverride) => {
   const s = M.keys[key]; if (!s) return M.startBasis ? M.startBasis(key, wd) : 0; const W = wekenOverride || M.st.weken;
   const cacheK = wd + '|' + voor + '|' + W; s.bc = s.bc || {}; if (cacheK in s.bc) return s.bc[cacheK];
   let i = C.idx(M, voor) - 1; while (i >= 0 && ((C.wd(C.add(M.start, i))) !== wd)) i--;
+  const dm = C.dagGem(M, key, s, voor, W); if (dm !== null && dm < 1) return s.bc[cacheK] = dm; /* 11.73: < 1 per dag = gemiddelde per dag over alle weekdagen */
   const vals = []; let guard = 0;
   for (; i >= 0 && vals.length < W && guard < W * 3; i -= 7, guard++) {
     if (!M.heeftData[i]) continue; const d = C.add(M.start, i);
     if (s.first >= 0 && i < s.first) break;
     if (M.bijz[d] || C.actieOp(M, key, d) || (s.leeg && s.leeg.has(i))) continue;
-    vals.push(s.v[i]);
+    vals.push({ v: s.v[i], w: vals.length < 2 ? 2 : 1 }); /* 11.73: laatste 2 weken tellen dubbel */
   }
   let res;
   if (!vals.length) res = s.first >= 0 ? null : (M.startBasis ? M.startBasis(key, wd) : 0);
-  else { const v = vals.slice().sort((a, b) => a - b); const t = v.length >= 6 ? v.slice(1, -1) : v; res = t.reduce((a, b) => a + b, 0) / t.length; }
+  else { let t = vals; if (t.length >= 6) { const o = t.filter(x => x.w === 1).sort((a, b) => a.v - b.v); t = t.filter(x => x !== o[0] && x !== o[o.length - 1]); } /* hoogste/laagste alleen uit de oudere weken */ res = t.reduce((a, x) => a + x.v * x.w, 0) / t.reduce((a, x) => a + x.w, 0); }
   s.bc[cacheK] = res; return res;
 };
-C.dagFactor = (M, d) => {
+C.dagGem = (M, key, s, voor, W) => { /* 11.73: gemiddelde per dag over W weken (zonder bijzondere/actie/lege dagen) */
+  const ck = voor + '|' + W; s.dg = s.dg || {}; if (ck in s.dg) return s.dg[ck]; const i0 = C.idx(M, voor); let n = 0, som = 0;
+  for (let i = i0 - 1; i >= 0 && i >= i0 - W * 7; i--) { if (!M.heeftData[i]) continue; if (s.first >= 0 && i < s.first) break; const d = C.add(M.start, i); if (M.bijz[d] || C.actieOp(M, key, d) || (s.leeg && s.leeg.has(i))) continue; som += s.v[i]; n++; }
+  return s.dg[ck] = n >= 14 ? som / n : null;
+};
+C.dagFactor = (M, d, key) => {
   const bz = M.bijz[d]; const wd = C.wd(d); const o = M.st.open[wd] || ['', ''];
   const normUren = uren(o[0], o[1]);
   if (!bz) return 1;
@@ -517,12 +523,12 @@ C.dagFactor = (M, d) => {
   const hist = (M.effect[bz.naam] || []).filter(e => e.dag < d);
   if (hist.length) return hist.reduce((a, e) => a + e.r, 0) / hist.length;
   if (bz.soort === 'aangepast' && normUren) return Math.min(1.5, uren(bz.open, bz.dicht) / normUren);
-  return 1;
+  return key && M.feestF ? M.feestF(key) : 1; /* 11.73: nog nooit meegemaakt = extra % per afdeling */
 };
 C.verwacht = (M, key, d) => {
   const ref = d <= M.vandaag ? d : M.vandaag;
   let b = M.bo && M.bo[key] && M.bo[key][C.wd(d)] != null ? M.bo[key][C.wd(d)] : C.basis(M, key, C.wd(d), ref); if (b === null) b = 0;
-  let f = b * C.dagFactor(M, d);
+  let f = b * C.dagFactor(M, d, key);
   const p = C.actieOp(M, key, d);
   if (p) f *= C.actieUplift(M, key, p) * (p.plekF > 0 ? p.plekF : 1);
   if (M.weerFactor && d > M.vandaag) f *= M.weerFactor(key, d);
@@ -578,11 +584,11 @@ C.advies = (M, key, lv, voorraad, bestellingen) => {
     for (const b of bestellingen || []) if (b.lever > voorraad.dag && b.lever < lv.L) stock += b.aantal * he;
   }
   const min = M.min && M.min[key] > 0 ? +M.min[key] : 0;
-  const netto = stock !== null ? Math.max(0, need + min - Math.max(0, stock)) : Math.max(need, min);
-  const x = netto / he;
   const zeker = stock !== null && !(voorraad && voorraad.schat), drempel = zeker ? 0.3 : stock !== null || min ? 0.6 : 1.5; // 1.49: voorraad onbekend en maar 1 nodig → even kijken
-  let adv = x < drempel ? 0 : Math.max(1, Math.round(x)); if (!adv && stock !== null && netto >= 1) adv = 1; /* 11.71: voorraad (ook geschat) raakt op vóór de volgende levering = minstens 1 */ const boMin = M.boMin ? M.boMin(key, lv) : 0; if (boMin > adv) adv = boMin;
-  return { need, stock, netto, adv, twijfel: !adv && x >= 0.3, schat: !!(voorraad && voorraad.schat), he, min, derv, dervKorting, perHE: !!(a && a.perHE), days, kg: !!(M.keys[key] && M.keys[key].kg), weer, houdb, leegN, leegBoost, start: (!M.keys[key] || M.keys[key].first < 0) && !!M.startBasis && need > 0 };
+  const reken = nd => { const nt = stock !== null ? Math.max(0, nd + min - Math.max(0, stock)) : Math.max(nd, min), xx = nt / he; let ad = xx < drempel ? 0 : Math.max(1, Math.round(xx)); if (!ad && stock !== null && nt >= 1) ad = 1; return [nt, xx, ad]; }; /* 11.71: voorraad raakt op = minstens 1 */
+  const ruw = reken(need)[2], lf = M.leer ? M.leer(key) : 1; need *= lf; let [netto, x, adv] = reken(need); /* 11.73: geleerde factor uit jouw bestellingen */
+  const mL = !min && M.minLeer ? M.minLeer(key) : 0; if (adv > 0 && mL > adv) adv = mL; const boMin = M.boMin ? M.boMin(key, lv) : 0; if (boMin > adv) adv = boMin;
+  return { ruw, lf, mL, need, stock, netto, adv, twijfel: !adv && x >= 0.3, schat: !!(voorraad && voorraad.schat), he, min, derv, dervKorting, perHE: !!(a && a.perHE), days, kg: !!(M.keys[key] && M.keys[key].kg), weer, houdb, leegN, leegBoost, start: (!M.keys[key] || M.keys[key].first < 0) && !!M.startBasis && need > 0 };
 };
 // weekoverzicht: laatste 3 volle weken + lopende week + Gd
 C.weekTabel = (M, key) => {

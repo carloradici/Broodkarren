@@ -27,6 +27,10 @@ function naModel() {
     return sc[ck];
   };
   M.weerFactor = weerModel();
+  /* 11.73: geleerd uit eigen bestellingen (oudB) + extra % op feestdagen die nog niet eerder voorkwamen */
+  M.leer = key => { const o = oudBLees(); return (o && o.w === W && o.lf && o.lf[key]) || 1; };
+  M.minLeer = key => { const o = oudBLees(); return (o && o.w === W && o.ml && o.ml[key]) || 0; };
+  const fe = (S.inst || {}).feest || {}; M.feestF = key => { const a = M.art[key], p = a ? +fe[onderdeelVan(a)] || 0 : 0; return 1 + p / 100; };
 }
 function vrVan(key) { const v = S.voorraad[key]; const bo = boVr(key); if (bo && !(v && v.dag && v.dag >= bo.dag)) return bo; if (v && v.dag && C.diff(v.dag, C.today()) <= 7) return v; return restant(key) || schatVoorraad(key) || null; }
 /* 1.37: geschatte voorraad = leveringen via de app min kassaverkoop (vanaf de eerste levering in 21 dagen) */
