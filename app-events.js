@@ -122,7 +122,8 @@ document.addEventListener('click',async e=>{
   {const r=RECHT_ACTIE[a]||(/^bb/.test(a)&&!BB_KIJK.has(a)?'bbaanpas':null);if(r&&!mag(r)){toast('Daar heb je geen rechten voor');return}}
   if(deelActie(a,v))return;
   switch(a){
-  case'foutweg':document.getElementById('foutbalk')?.classList.remove('open');return;
+  case'bkopnieuw':bkLijst=null;bkFout='';render();return;
+      case'foutweg':document.getElementById('foutbalk')?.classList.remove('open');return;
   case'koppel':{const mail=document.getElementById('kMail').value.trim(),ww=document.getElementById('kWw').value;koppelFout='';
     if(!mail||!ww){document.getElementById('fout').textContent='Vul e-mailadres en wachtwoord in.';return}
     b.disabled=true;b.textContent='Bezig…';

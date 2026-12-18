@@ -31,7 +31,7 @@ function gmWaarde() { const cur = besteldag('gm').cur; if (!cur) return null; co
     const be = S.bestel[a.key + '|' + cur.besteldag], n = be && be.aantal !== null && be.aantal !== undefined ? +be.aantal : (C.advies(M, a.key, cur, vrVan(a.key), bestellingenVan(a.key)).adv || 0); adv += n * f; if (be && be.besteld) besteld += n * f; }
   gmC = { M, sig, t: Date.now(), r: { adv, besteld, cur } }; return gmC.r; }
 function gmBanner() { const g = gmWaarde(); if (!g) return ''; const min = GM_MIN(), p = Math.min(100, Math.round(g.adv / min * 100)), e = x => '€ ' + C.fmt(Math.round(x));
-  return `<div class="banner gmmin"><h3><span>💊 Bestelling nu ${e(g.adv)}</span><span class="small">min. ${e(min)}</span></h3><div class="gmbalk"><i style="width:${p}%"></i></div><div class="sub">${g.besteld ? `${e(g.besteld)} afgevinkt · ` : ''}${g.adv >= min ? '✓ Minimum gehaald, je kunt bestellen' : `Nog ${e(min - g.adv)} tot het minimum. Geen haast: bestel als het minimum gehaald is.`}</div></div>`; }
+  return `<div class="banner gmmin"><h3><span>💊 Bestelling nu ${e(g.adv)}</span><span class="small">min. ${e(min)}</span></h3><div class="gmbalk"><i style="width:${p}%"></i></div><div class="sub">${g.besteld ? `${e(g.besteld)} afgevinkt · ` : ''}${g.adv >= min ? '✓ Minimum gehaald, je kunt bestellen' : `Nog ${e(min - g.adv)} tot het minimum. Bestel pas als je ${e(min).replace(' ', '\u00a0')} haalt.`}</div></div>`; }
 function lijstArtikelen(od) {
   const bron = bronVan(od); const b = S.boeken[bron];
   const lijst = Object.values(M.art).filter(a => (a.eigen ? a.od === od : b && a.bron === bron && onderdeelVan(a) === od) && !(a.uit && S.schapOk.has(a.key)));

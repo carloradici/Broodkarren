@@ -33,6 +33,7 @@ export async function verwerk({ sb, webpush, body, token, nu = new Date(), haal 
     const wa = {}; for (const a of lijst) { const m = /^wa:([\w-]{1,64}):([\w-]{1,64})$/.exec(String(a.endpoint || '')); if (m) (wa[m[1]] = wa[m[1]] || new Set()).add(m[2]); }
     const sl = (globalThis.Deno && Deno.env.get('BA_SLEUTEL')) || ''; // 2.33: Besteladvies in Coop Winkelapp: de Winkelapp-server stuurt de melding door
     if (sl && bericht.tag !== 'update') for (const [w, u] of Object.entries(wa)) try { const r = await haal('https://dmvutkvpnoeenybznskz.supabase.co/functions/v1/stuur-push', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ba-sleutel': sl }, body: JSON.stringify({ soort: 'ba', w, uids: [...u], bericht }) }); const j = await r.json().catch(() => ({})); verstuurd.n += j.verstuurd || 0; } catch (e) { }
+    if (sl && Object.keys(wa).length) return; /* 11.74: via de Winkelapp ingeschreven = geen oude rechtstreekse melding meer (gaf alles dubbel) */
     for (const a of lijst) { if (!PUSH_OK.test(String(a.endpoint || '')) || !a.sub || a.sub.endpoint !== a.endpoint) continue; // 2.29: alleen echte push-diensten
       try { await webpush.sendNotification(a.sub, JSON.stringify(bericht)); verstuurd.n++; }
       catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { await sb.from('push_abos').delete().eq('endpoint', a.endpoint); verstuurd.weg++; } }
@@ -96,7 +97,7 @@ export async function verwerk({ sb, webpush, body, token, nu = new Date(), haal 
         }
         if (lijst.length) { const grp = {}; for (const a of wa) { const l = lijst.filter(x => wil(a, 'bestel_' + x.o)); if (!l.length) continue; const k = l.map(x => x.o).join(','); (grp[k] = grp[k] || { l, a: [] }).a.push(a); }
           for (const { l, a } of Object.values(grp)) { const zelf = l.every(x => x.L === l[0].L), dls = [...new Set(l.map(x => x.dl).filter(Boolean))];
-            await stuur(a, { titel: `Vandaag bestellen: ${l.map(x => x.naam).join(', ')}`, tekst: (zelf ? `Levering ${fmtDag(l[0].L)}` : 'Levering ' + l.map(x => `${x.naam} ${fmtDag(x.L)}`).join(', ')) + (dls.length ? ` · deadline ${dls.join(' / ')}` : '') + '. Open Bestellen voor het advies.', tag: 'bestel' }); } }
+            await stuur(a, { titel: '🛒 Vandaag bestellen', tekst: l.map(x => x.naam).join(', ') + ' · ' + (zelf ? `levering ${fmtDag(l[0].L)}` : l.map(x => `${x.naam} ${fmtDag(x.L)}`).join(', ')) + (dls.length ? ` · deadline ${dls.join(' / ')}` : '') + '.', tag: 'bestel' }); } }
       }
       if (tijd >= t.export) {
         const gister = add(dag, -1);
@@ -137,7 +138,7 @@ export async function verwerk({ sb, webpush, body, token, nu = new Date(), haal 
         const min = {}; for (const c of tc || []) min[c.naam] = c.dagen ?? 7; const d0 = new Date(dag + 'T12:00:00Z'); let over = 0, nu = 0;
         if (te) tr = (await thtQ('ean,cat,tht,af')).data; const st = {}; for (const r of tr || []) { const d = Math.round((new Date(r.tht + 'T12:00:00Z') - d0) / 864e5); st[r.ean] = d < 0 ? 'o' : d <= (min[r.cat] ?? 7) ? (r.af ? 'a' : 'n') : 'k'; if (st[r.ean] === 'o') over++; else if (st[r.ean] === 'n') nu++; } for (const r of tr || []) if (st[r.ean] === 'k' && r.bij && (st[r.bij] === 'o' || st[r.bij] === 'n')) nu++; /* 11.25: multipack controleren */
         const ok = a => (mw || []).some(m => 'mw:' + m.id === a.wie && (m.rol === 'beheerder' || (m.rechten || {}).tht));
-        if (over + nu) { await stuur(wa.filter(a => wil(a, 'tht') && ok(a)), { titel: `THT: ${over + nu} artikelen`, tekst: `${over + nu} artikelen controleren: ` + (over ? `${over} over de datum` : '') + (over && nu ? ', ' : '') + (nu ? `${nu} afprijzen of multipack nakijken` : '') + '. Open THT-controle in Bestellen.', tag: 'tht' }); gedaan.push(W.slice(0, 4) + ':tht'); }
+        if (over + nu) { await stuur(wa.filter(a => wil(a, 'tht') && ok(a)), { titel: `THT: ${over + nu} artikelen`, tekst: `${over + nu} artikelen controleren: ` + (over ? `${over} over de datum` : '') + (over && nu ? ', ' : '') + (nu ? `${nu} afprijzen of multipack nakijken` : '') + '. Open THT-controle.', tag: 'tht' }); gedaan.push(W.slice(0, 4) + ':tht'); }
       }
       const dl = inst.deadline || {}; const regels = (inst.dlRegels || []).filter(r => r && r.t && (r.groepen || []).length);
       let grp = null; const groepen = async () => { if (grp) return grp; grp = {}; const [{ data: bk }, { data: eg }] = await Promise.all([sb.from('boeken').select('bron,artikelen').eq('winkel_id', W), sb.from('eigen_artikelen').select('id,data').eq('winkel_id', W)]); for (const b of bk || []) for (const a of b.artikelen || []) grp[b.bron + ':' + a.nr] = a.groep || ''; for (const e of eg || []) grp['eigen:' + e.id] = (e.data && e.data.groep) || 'Eigen artikelen'; return grp; };

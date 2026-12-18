@@ -35,7 +35,7 @@ function bestelAdvies(){const uit=[];
     uit.push({s,w,n:ds.length,gl,gd,pct,advies,soort})}
   return uit}
 function bestelAdviesHtml(){const a=bestelAdvies(),met=a.filter(x=>x.advies);
-  let h=`<div class="kop"><div class="koprij"><h1>Bestel-advies</h1></div><p>Per weekdag, op basis van de levering en de derving van de laatste 4 weken. Alleen vers brood.</p></div>`;
+  let h=`<div class="kop"><div class="koprij"><h1>Besteladvies</h1></div><p>Per weekdag, op basis van de levering en de derving van de laatste 4 weken. Alleen vers brood.</p></div>`;
   if(!a.length)return h+'<p class="leeg">Nog te weinig gegevens. Na een paar weken leveringen en derving verschijnt hier advies.</p>';
   h+=met.length?`<div class="kaartje"><h3>Advies</h3>${met.map(x=>`<div class="sub"><b>${esc(x.s.naam)}</b> op ${WDL[x.w]}: <span class="${x.soort==='minder'?'hoog':'goed'}">${esc(x.advies)}</span> <span class="hulp" style="margin:0">(gem. ${fmt(Math.round(x.gd*10)/10)} over van ${fmt(Math.round(x.gl*10)/10)}, ${Math.round(x.pct)}%)</span></div>`).join('')}</div>`:'<div class="kaartje"><h3>✓ Geen aanpassingen</h3><div class="sub">De derving is overal laag.</div></div>';
   for(const s of S.soorten.filter(x=>x.type==='vers'&&x.naam.trim())){const rs=a.filter(x=>x.s.id===s.id);if(!rs.length)continue;
@@ -55,16 +55,16 @@ function weekoverzichtHtml(){if(!woWeek)woWeek=plusDagen(maandag(iso()),-7);cons
    ${top.length?`<div class="kaartje"><h3>Meeste derving</h3>${top.map((x,i)=>`<div class="sub">${i+1}. <b>${esc(x.s.naam)}</b>: ${fmt(x.o)} over${x.pct!=null?` (${Math.round(x.pct)}%)`:''}${metPrijs?` · ${euro2(x.e)}`:''}</div>`).join('')}</div>`:''}
    <div class="kaartje"><h3>Levering ↔ pakbon</h3>${c.versch.length?c.versch.map(v=>`<div class="sub"><b>${esc(datumTekst(v.d))}</b>: ${v.l.map(x=>`${esc(S.soorten.find(s=>s.id===x.id)?.naam||'?')} ${x.n<x.pb?'−':'+'}${Math.abs(x.n-x.pb)}`).join(', ')}</div>`).join(''):'<div class="sub">✓ Geen verschillen deze week.</div>'}
     ${pat.length?`<div class="sub" style="margin-top:8px"><b>Vaker te weinig:</b> ${pat.map(x=>`${esc(x.s.naam)} (${x.keer} van ${x.mee})`).join(', ')}</div>`:''}</div>
-   <div class="kaartje"><h3>Bestel-advies</h3>${adv.length?adv.slice(0,6).map(x=>`<div class="sub"><b>${esc(x.s.naam)}</b> op ${WDL[x.w]}: ${esc(x.advies)}</div>`).join('')+`<div class="knoppen" style="justify-content:flex-start;padding:0;margin-top:8px"><button class="knop rand klein" data-a="sub" data-v="besteladvies">Alles bekijken</button></div>`:'<div class="sub">✓ Geen aanpassingen nodig.</div>'}</div>
+   <div class="kaartje"><h3>Besteladvies</h3>${adv.length?adv.slice(0,6).map(x=>`<div class="sub"><b>${esc(x.s.naam)}</b> op ${WDL[x.w]}: ${esc(x.advies)}</div>`).join('')+`<div class="knoppen" style="justify-content:flex-start;padding:0;margin-top:8px"><button class="knop rand klein" data-a="sub" data-v="besteladvies">Alles bekijken</button></div>`:'<div class="sub">✓ Geen aanpassingen nodig.</div>'}</div>
    ${metPrijs||!heeft('euro')?'':`<p class="hulp" style="margin:12px 20px">Tip: vul de inkoopprijzen in (Beheer → Inkoopprijzen), dan zie je de derving ook in euro's.</p>`}`}
 /* ---- back-up op de server ---- */
 let bkLijst=null,bkFout='';
-async function laadBackups(){bkFout='';try{bkLijst=db?.backups?await db.backups():[]}catch(e){bkLijst=[];bkFout=/app_data_backup|relation|schema cache|does not exist/i.test(e?.message||'')?'nog-niet':String(e?.message||e)}render()}
+async function laadBackups(){bkFout='';try{bkLijst=db?.backups?await Promise.race([db.backups(),new Promise((_,n)=>setTimeout(()=>n(new Error('Geen verbinding met de server. Controleer internet.')),10000))]):[]}catch(e){bkLijst=[];bkFout=/app_data_backup|relation|schema cache|does not exist/i.test(e?.message||'')?'nog-niet':String(e?.message||e)}render()}
 function backupHtml(){if(bkLijst===null){laadBackups();return`<div class="kop"><div class="koprij"><h1>Back-up</h1></div></div><p class="leeg">Back-ups ophalen…</p>`}
   let h=`<div class="kop"><div class="koprij"><h1>Back-up</h1></div><p>Elke nacht maakt de server een kopie van alle gegevens. De laatste 30 dagen worden bewaard.</p></div>`;
   if(L.modus==='lokaal')return h+'<p class="leeg">Dit toestel is niet gekoppeld, dus er is geen server-back-up.</p>';
   if(bkFout==='nog-niet')return h+'<div class="kaartje waarschuw"><b>Nog niet ingesteld</b><div class="sub">Plak eenmalig het SQL-stukje uit de uitleg van deze update in Supabase (SQL Editor). Daarna staat hier elke dag een back-up.</div></div>';
-  if(bkFout)return h+`<div class="kaartje waarschuw"><b>Ophalen lukte niet</b><div class="sub">${esc(bkFout)}</div></div>`;
+  if(bkFout)return h+`<div class="kaartje waarschuw"><b>Ophalen lukte niet</b><div class="sub">${esc(bkFout)}</div><button class="knop rand" style="margin-top:10px" data-a="bkopnieuw">Opnieuw proberen</button></div>`;
   if(!bkLijst.length)return h+'<p class="leeg">Nog geen back-ups. De eerste wordt vannacht gemaakt.</p>';
   return h+`<div class="kaartje"><h3>✓ Laatste back-up: ${esc(dagNaamLang(bkLijst[0]))}</h3><div class="sub">${bkLijst.length} ${bkLijst.length===1?'back-up':'back-ups'} beschikbaar.</div></div>
    <div class="sectie">${bkLijst.map(d=>`<div class="rij inv"><div class="groei"><div class="naam">${esc(dagNaamLang(d))}</div><div class="sub">gemaakt in de nacht</div></div><button class="knop rand klein" data-a="bkterug" data-v="${d}">Terugzetten</button></div>`).join('')}</div>

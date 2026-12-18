@@ -164,8 +164,8 @@ function homeKlaar(){try{const d=iso(),sec=maakLijst(d,moment),vers=versRegels(d
 function homeHtml(){const uur=new Date().getHours(),groet=uur<12?'Goedemorgen':uur<18?'Goedemiddag':'Goedenavond',naam=(ik()?.naam||'').split(' ')[0],t=[];
   {const{n,k}=homeKlaar();t.push(['tab','lijst','🥖','Klaarzetten',n?(k===n?'✓ Alles klaar':`nog ${n-k} te gaan`):'Niets klaar te zetten',n&&k<n])}
   if(mag('invullen'))t.push(['tab','plan','📝','Invullen','Planning en bestellen',false]);
-  if(mag('derving')){const od=S.soorten.filter(s=>s.type==='vers'&&s.naam.trim()&&gezetOverDatum(iso(),s)>0).length,klaar=!!S.historie[iso()];
-    t.push(['tab','derving','🗑','Derving',klaar?'✓ Lijst van vandaag opgeslagen':od?`${od} over datum vandaag`:'Derving invullen',!klaar&&od>0])}
+  if(mag('derving')){const od=S.soorten.filter(s=>s.type==='vers'&&s.naam.trim()&&gezetOverDatum(iso(),s)>0).length,d=iso(),gz=S.soorten.filter(s=>opgezetTotaal(d,s)>0),gt=gz.filter(s=>S.derving[d]?.[s.id]!=null).length,klaar=gz.length>0&&gt===gz.length; /* 11.74: zelfde telling als Dag afsluiten */
+    t.push(['tab','derving','🗑','Derving',klaar?'✓ Alles geteld':gt?`${gt} van ${gz.length} geteld`:od?`${od} over datum vandaag`:'Derving invullen',!klaar&&od>0])}
   if(urenMag()){const n=urenNu().length;t.push(['tab','uren','⏱','Uren',n?`${n} aan het werk`:'Niemand ingeklokt',false])}
   {const[st,wl]=clHomeStatus();t.push(['tab','check','✅','Checklists',st,wl])}
   {const o=chatTotaal();t.push(['sub2','berichten','💬','Chat',o?`${o} ongelezen`:'Team en beheerder',o>0])}

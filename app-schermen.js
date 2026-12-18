@@ -226,8 +226,8 @@ function meerHtml(){
   if(sub==='besteladvies'&&isAdmin()&&kanBeheren())return terug+bestelAdviesHtml();
   if(sub==='kassa'&&isAdmin()&&kanBeheren())return terug+kassaHtml();
   if(sub==='rvm'&&mag('rvm'))return terug+rvmHtml();
-  if(sub==='rvds'&&mag('rvm'))return terug+rvDsHtml();
-  if((sub==='rvinst'||sub==='rvopt'||sub==='rvmeldi')&&kanBeheren())return terug+rvInstHtml(); /* 11.60: één instellingenscherm */
+  if(sub==='rvds'&&rvInstMag())return terug+rvDsHtml();
+  if((sub==='rvinst'||sub==='rvopt'||sub==='rvmeldi')&&rvInstMag())return terug+rvInstHtml(); /* 11.60: één instellingenscherm */
   if(sub==='rvtech'&&mag('rvm')&&isAdmin())return terug+rvmHtml();
   if(sub==='rvpmeld'&&mag('rvm'))return terug+rvMet('s',rvPMeldHtml());
   if((sub==='rvpilot'||sub==='rvarchief'||sub==='rvanalyse')&&mag('rvm')&&isAdmin())return terug+rvRapHtml();
@@ -240,12 +240,12 @@ function meerHtml(){
   if(sub==='backup'&&isAdmin()&&kanBeheren())return terug+backupHtml();
   const kt=sub==='kantoor'&&isAdmin();sub=kt?sub:null;const g=ik();
   const o=ongelezen();
-  const om=ongelezenM(),items=[...(isAdmin()?[['berichten',`Chat${o?` <span class="telbol">${o}</span>`:''}`,'Gesprekken met medewerkers',()=>true]]:[['berichten',`Chat${om?` <span class="telbol">${om}</span>`:''}`,'Vraag of melding aan de beheerder, en antwoorden',()=>true]]),
-    ['afsluiten','Dag afsluiten','Checklist voor het eind van de dag',()=>mag('derving')],['materiaal','Materiaal','Verpakking bijna op? Meld het hier',()=>true],['notities','Notities','Alle dagnotities terugzoeken',()=>true],['dervlijsten','Dervinglijsten','Opgeslagen derving om in de kassa te zetten',()=>mag('derving')],['ontdooi','Ontdooien zoet','Wat moet er uit de vriezer',()=>mag('vinken')],['pakbonnen','Pakbonnen','Leveringen terugzoeken: pakbon, geteld, verschil',()=>mag('vinken')],['rapport','Weekrapport','Derving per soort per week',()=>mag('rapport')],...(isAdmin()?[['dervingeuro','💶 Derving in euro’s','12 weken, per soort en advies voor de opzet',()=>true]]:[]),
+  const om=ongelezenM(),items=[...(isAdmin()?[['berichten',`💬 Chat${o?` <span class="telbol">${o}</span>`:''}`,'Gesprekken met medewerkers',()=>true]]:[['berichten',`💬 Chat${om?` <span class="telbol">${om}</span>`:''}`,'Vraag of melding aan de beheerder, en antwoorden',()=>true]]),
+    ['afsluiten','Dag afsluiten','Checklist voor het eind van de dag',()=>mag('derving')],['materiaal','Materiaal','Verpakking bijna op? Meld het hier',()=>true],['notities','📝 Notities','Alle dagnotities terugzoeken',()=>true],['dervlijsten','Dervinglijsten','Opgeslagen derving om in de kassa te zetten',()=>mag('derving')],['ontdooi','Ontdooien zoet','Wat moet er uit de vriezer',()=>mag('vinken')],['pakbonnen','Pakbonnen','Leveringen terugzoeken: pakbon, geteld, verschil',()=>mag('vinken')],['rapport','📈 Weekrapport','Derving per soort per week',()=>mag('rapport')],...(isAdmin()?[['dervingeuro','💶 Derving in euro’s','12 weken, per soort en advies voor de opzet',()=>true]]:[]),
     ['bestel','Deegbestelling en voorraad','Voorraad tellen en dozen bestellen',()=>mag('bestellen')||mag('voorraad')],['afwijkend','Afwijkende dagen','Feestdagen, gesloten dagen',()=>mag('afwijkend')],
     ['soorten','Broodsoorten en instellingen','Soorten, karren, bakmomenten, oven',()=>mag('soorten')||mag('karren')],['karvolg','↕️ Volgorde op de kar','Soorten per kar omhoog of omlaag zetten',()=>mag('soorten')],['programmas',"Bakprogramma's","Programma's koppelen aan producten",()=>mag('soorten')],['team','Medewerkers en rechten','Accounts beheren',()=>isAdmin()&&kanBeheren(),isAdmin()?'Alleen op je eigen telefoon':null],
     ['gedaan','Vandaag gedaan','Per persoon wat er is gedaan',()=>isAdmin()],['log','Logboek','Wie deed wat en wanneer',()=>isAdmin()],
-    ['bestelboeken','📘 Bestelboeken','Eigen bestelboeken uit het bestelboek van de leverancier',()=>bbMag()],['nieuw','Nieuwe producten','Verkoop van nieuwe producten volgen',()=>mag('export')],['export','Exporteren naar Excel','Planning, derving of weekrapport',()=>mag('export')],['plu','PLU-lijst','PLU-nummers opzoeken',()=>true],['instellingen','App-instellingen','Weergave en persoonlijke keuzes',()=>true],['uitleg','Uitleg','Hoe werkt de app?',()=>true]];
+    ['bestelboeken','📘 Bestelboeken','Eigen bestelboeken uit het bestelboek van de leverancier',()=>bbMag()],['nieuw','🆕 Nieuwe producten','Verkoop van nieuwe producten volgen',()=>mag('export')],['export','📤 Exporteren naar Excel','Planning, derving of weekrapport',()=>mag('export')],['plu','PLU-lijst','PLU-nummers opzoeken',()=>true],['instellingen','⚙️ App-instellingen','Weergave en persoonlijke keuzes',()=>true],['uitleg','❓ Uitleg','Hoe werkt de app?',()=>true]];
   if(meerAlg||deel==='instellingen'&&tab==='home')return meerLijstHtml(items);
   if(kt)return`${terug}<div class="kop"><div class="koprij"><h1>🗂 Kantoor</h1>${info('kantoor')}</div><p>Alleen voor jou. Medewerkers zien dit niet.</p></div>${meerLijstHtml(items,true)}`;
   return`<div class="kop"><div class="koprij"><h1>Meer</h1>${info('meer')}</div><p>Ingelogd als <b>${esc(g.naam)}</b> (${g.rol==='admin'?'beheerder':'medewerker'})</p></div>
@@ -314,7 +314,7 @@ function afwijkendHtml(){
   return`<div class="kop"><div class="koprij"><h1>Afwijkende dagen</h1>${info('afwijkend')}</div><p>Een eigen planning voor één datum, zoals een feestdag of een dag dat jullie dicht zijn.</p></div>
    <div class="kaartje"><h3>Nieuwe afwijkende dag</h3><label style="margin-top:6px">Datum</label><input class="veld" type="date" id="afwDatum" min="${t}" value="${esc(afwForm.datum)}">
    <label>Naam</label><input class="veld" id="afwNaam" placeholder="Bijv. 1e Kerstdag" maxlength="40" value="${esc(afwForm.naam)}">
-   <label>Beginnen met</label><div class="chips"><button class="chip ${afwForm.start==='kopie'?'aan':''}" data-a="afwstart" data-v="kopie">Kopie van gewone planning</button><button class="chip ${afwForm.start==='nul'?'aan':''}" data-a="afwstart" data-v="nul">Alles op 0 (gesloten)</button></div>
+   <label>Beginnen met</label><div class="chips"><button class="chip ${afwForm.start==='kopie'?'aan':''}" data-a="afwstart" data-v="kopie">Kopie van gewone planning</button><button class="chip ${afwForm.start==='nul'?'aan':''}" data-a="afwstart" data-v="nul">Gesloten (alles 0)</button></div>
    <div class="fout" id="fout"></div>
    <div class="knoppen" style="justify-content:flex-start;padding:0"><button class="knop" data-a="afwtoevoegen">Toevoegen</button></div></div>
    ${lijst.length?`<div class="sectie">${lijst.map(d=>{const leeg=!Object.values(S.afwijkend[d].plan||{}).some(m=>Object.values(m||{}).some(x=>x>0));
@@ -376,7 +376,7 @@ function soortenHtml(){const K=mag('karren'),So=mag('soorten');
 }
 function logHtml(){
   const per={};for(const l of Object.values(S.log).sort((a,b)=>b.t-a.t).slice(0,300)){const d=iso(new Date(l.t));(per[d]=per[d]||[]).push(l)}
-  return`<div class="kop"><h1>Logboek</h1><p>Laatste 300 acties van alle toestellen, nieuwste eerst.</p></div>`+(Object.keys(per).length?`<div class="sectie">${Object.entries(per).map(([d,ls])=>`<div class="daglabel">${esc(datumTekst(d))}</div>${ls.map(l=>`<div class="logregel">${esc(l.tekst)}<div class="wie">${esc(l.wie)}, ${tijdTekst(l.t)}</div></div>`).join('')}`).join('')}</div>`:`<p class="leeg">Nog geen acties.</p>`);
+  return`<div class="kop"><h1>Logboek</h1><p>Laatste 300 handelingen van alle toestellen, nieuwste eerst.</p></div>`+(Object.keys(per).length?`<div class="sectie">${Object.entries(per).map(([d,ls])=>`<div class="daglabel">${esc(datumTekst(d))}</div>${ls.map(l=>`<div class="logregel">${esc(l.tekst)}<div class="wie">${esc(l.wie)}, ${tijdTekst(l.t)}</div></div>`).join('')}`).join('')}</div>`:`<p class="leeg">Nog geen acties.</p>`);
 }
 function teamHtml(){
   const ms=S.gebruikers.filter(x=>x.rol!=='admin');

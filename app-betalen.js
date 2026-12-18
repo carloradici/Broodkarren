@@ -52,9 +52,11 @@ function tbLijstHtml(){const alle=tbTab==='open'?tbOpen():tbBetaald(),l=tbLijst(
 function tbFilterHtml(){const st=tbTab==='open'?[['alle','Alles'],['laat','Te laat'],['incasso','Incasso'],['deels','Deels betaald'],['notitie','Met notitie']]:[['alle','Alles'],['incasso','Incasso'],['notitie','Met notitie']];
   if(!st.some(x=>x[0]===tbF.st))tbF.st='alle';const so=TB_SORT.filter(x=>tbTab==='betaald'||x[0]!=='betd');
   return`<div class="tbchips">${st.map(([k,l])=>`<button class="tbchip ${tbF.st===k?'aan':''}" data-tb="fst" data-v="${k}">${l}</button>`).join('')}</div>
-   <div class="tbfilters"><label>Sorteren<select class="veld" id="tbSortSel">${so.map(([k,l])=>`<option value="${k}" ${tbSort()===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <details class="tbmeer" id="tbMeer" ${tbMeerOpen||tbF.lev||tbF.van||tbF.tot?'open':''}><summary>Sorteren en filteren${tbF.lev||tbF.van||tbF.tot?' · aan':''}</summary><div class="tbfilters"><label>Sorteren<select class="veld" id="tbSortSel">${so.map(([k,l])=>`<option value="${k}" ${tbSort()===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <label>Leverancier<select class="veld" id="tbLevSel"><option value="">Alle leveranciers</option>${tbLeveranciers().map(l=>`<option ${tbF.lev.toLowerCase()===l.toLowerCase()?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
-    <div class="minmax"><div><label>Factuurdatum van</label><input class="veld" type="date" id="tbFvan" value="${esc(tbF.van)}"></div><div><label>tot en met</label><input class="veld" type="date" id="tbFtot" value="${esc(tbF.tot)}"></div></div></div>`}
+    <div class="minmax"><div><label>Factuurdatum van</label><input class="veld" type="date" id="tbFvan" value="${esc(tbF.van)}"></div><div><label>tot en met</label><input class="veld" type="date" id="tbFtot" value="${esc(tbF.tot)}"></div></div></div></details>`}
+/* 11.74: filters ingeklapt */
+let tbMeerOpen=false;document.addEventListener('toggle',e=>{if(e.target.id==='tbMeer')tbMeerOpen=e.target.open},true);
 function betalenHtml(){if(!betalenMag())return'';const o=tbOpen(),b=tbBetaald(),tot=o.reduce((t,x)=>t+tbRest(x),0),laat=o.filter(tbTeLaat),inc=o.filter(tbInc);
   let h=`<div class="kop"><div class="koprij"><h1>Te betalen</h1><div class="kopeind"><button class="info" data-a="haalbij" aria-label="Vernieuwen">⟳</button>${info('tebetalen')}</div></div><p>Je inkoopfacturen. Alleen voor jou zichtbaar.</p></div>
    <div class="segment"><button data-tb="tab" data-v="open" class="${tbTab==='open'?'aan':''}">Open (${o.length})</button><button data-tb="tab" data-v="planning" class="${tbTab==='planning'?'aan':''}">Planning</button><button data-tb="tab" data-v="betaald" class="${tbTab==='betaald'?'aan':''}">Betaald (${b.length})</button></div>`;

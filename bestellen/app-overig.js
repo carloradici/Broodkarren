@@ -167,7 +167,7 @@ function prijsZet(l, aan) { /* l = [{a,nieuw}] */
 }
 function renderPrijs() {
   const v = $('#view'), br = ['vers', 'kw'].filter(b => prijsAlle(b).length);
-  if (!br.length) { v.innerHTML = '<div class="empty">Geen prijswijzigingen.</div>'; return; }
+  if (!br.length) { v.innerHTML = '<div class="empty">Geen prijswijzigingen. Na het uploaden van een nieuw bestelboek zie je hier welke schapkaartjes je moet vervangen.</div>'; return; }
   if (!br.includes(ui.prijsB)) ui.prijsB = br.find(b => prijsAlle(b).some(x => !x.ok)) || br[0];
   ui.prijsO = ui.prijsO || {}; const kan = mag('schap'), alle = prijsAlle(ui.prijsB).filter(x => !ui.prijsD || x.nieuw > x.oud), gr = {};
   for (const x of alle) { const g = odNaam(onderdeelVan(x.a)) + ' › ' + (x.a.groep || 'Overig'); (gr[g] = gr[g] || []).push(x); }
@@ -206,7 +206,7 @@ function renderLevering() {
   const dag = ui.levCheck; const l = dag ? leverRegels(dag) : [];
   const ok = l.filter(x => x.chk && x.chk.ok).length, mist = l.filter(x => x.chk && x.chk.ok === false);
   let h = `<div class="bar"><div class="chips">${dagen.map(d => `<button class="chip ${d === dag ? 'on' : ''}" data-lc="${d}"><b>Levering ${C.fmtDag(d)}</b></button>`).join('')}</div>${l.length ? `<div class="voortgang"><span>${ok} binnen · ${mist.length} mist</span><b>${l.length - ok - mist.length ? `nog ${l.length - ok - mist.length} te controleren` : '✓ alles gecontroleerd'}</b></div>` : ''}</div>`;
-  if (!dag) h += '<div class="empty">Geen leveringen rond vandaag.</div>';
+  if (!dag) h += '<div class="empty">Geen leveringen rond vandaag. Op de dag van een levering vink je hier af wat er binnenkomt.</div>';
   let lev = null;
   for (const x of l) {
     const lv = levVan(x.a); if (lv !== lev) { const open = l.filter(y => levVan(y.a) === lv && !y.chk).length; h += `${lev ? '</div></div>' : ''}<div class="blk"><h2 style="display:flex;justify-content:space-between;align-items:center">${LEV_NAAM[lv]}${open ? `<button class="btn sm" data-lalle="${lv}">✓ Rest klopt (${open})</button>` : ''}</h2><div class="list">`; lev = lv; }
@@ -420,14 +420,14 @@ function renderEerder() {
     if (q && !nm.toLowerCase().includes(q) && !key.includes(q)) continue; (dagen[b.besteldag] = dagen[b.besteldag] || []).push({ a, nm, b, o });
   }
   const ds = Object.keys(dagen).sort().reverse(), om = x => x.b.besteld_om || '';
-  let h = `<div class="bar"><input id="eQ" type="search" placeholder="🔍 Zoek artikel of nummer" value="${esc(ui.eQ || '')}"><div class="chips">${[['', 'Alles']].concat(Object.entries(OD_NM)).map(([k, t]) => `<button class="chip ${k === od ? 'on' : ''}" data-eod="${k}">${t}</button>`).join('')}</div></div>`;
+  let h = `<div class="bar"><input id="eQ" type="search" placeholder="🔍 Zoek artikel of nummer" value="${esc(ui.eQ || '')}"><div class="chips wrapchips">${[['', 'Alles']].concat(Object.entries(OD_NM)).map(([k, t]) => `<button class="chip ${k === od ? 'on' : ''}" data-eod="${k}">${t}</button>`).join('')}</div></div>`;
   if (!ds.length) h += `<div class="empty">${q ? 'Dit artikel is in deze periode niet besteld.' : 'Geen bestellingen gevonden.'}</div>`;
   for (const d of ds) { const l = dagen[d].sort((x, y) => om(x) > om(y) ? -1 : 1), open = q || ui.eOpen[d];
     h += `<div class="card eerdag"><button class="eerkop" data-ed="${d}"><b>${open ? '▾' : '▸'} ${C.DAGNAAM[C.wd(d)]} ${C.fmtDag(d).split(' ')[1]}</b><span class="small">levering ${[...new Set(l.map(x => x.b.lever).filter(Boolean))].sort().map(C.fmtDag).join(', ') || '?'} · ${l.length} artikel${l.length === 1 ? '' : 'en'}</span></button>`;
     if (open) h += l.map(x => `<div class="eerrij"><div><b>${esc(x.nm)}</b><div class="small">${x.a ? esc(x.a.nr) + ' · ' : ''}${OD_NM[x.o] || ''}${x.b.besteld_door ? ' · ' + esc(x.b.besteld_door) : ''} ${hhmm(x.b.besteld_om)}</div></div><b>${x.b.aantal !== null && x.b.aantal !== undefined ? C.fmt(+x.b.aantal) + (x.a ? ' ' + ehTxt(x.a, +x.b.aantal) : '') : '–'}</b></div>`).join('');
     h += '</div>'; }
   const van = eerderVan || C.add(C.today(), -21);
-  h += `<p class="small" style="text-align:center">Vanaf ${C.fmtDag(van)}</p><button class="btn sec" id="eOud" style="width:100%">Ouder laden (3 weken)</button>`;
+  h += `<p class="small" style="text-align:center">Vanaf ${C.fmtDag(van)}</p><button class="btn sec" id="eOud" style="width:calc(100% - 32px);margin:0 16px 16px">Ouder laden (3 weken)</button>`;
   v.innerHTML = h;
   const qi = $('#eQ'); qi.oninput = () => { ui.eQ = qi.value.trim(); clearTimeout(qi._t); qi._t = setTimeout(() => { renderEerder(); const n = $('#eQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   v.querySelectorAll('[data-eod]').forEach(b => b.onclick = () => { ui.eOd = b.dataset.eod; renderEerder(); });

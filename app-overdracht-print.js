@@ -173,7 +173,7 @@ function exportHtml(){laadXlsx().catch(()=>{});const v=window._export;
   return`<div class="kop"><div class="koprij"><h1>Exporteren</h1>${info('export')}</div><p>Als Excel-bestand, via het deelmenu.</p></div>
    <div class="kaartje"><h3>Wat</h3><div class="segment" style="margin:8px 0 0">${[['derving','Derving'],['rapport','Weekrapport'],['planning','Planning']].map(([k,l])=>`<button data-a="expsoort" data-v="${k}" class="${exportSoort===k?'aan':''}">${l}</button>`).join('')}</div>
    ${exportSoort==='planning'?'':`<h3 style="margin-top:14px">Periode</h3><div class="segment" style="margin:8px 0 0">${[['week','Deze week'],['vorige','Vorige week'],['4w','4 weken'],['maand','Deze maand']].map(([k,l])=>`<button data-a="expper" data-v="${k}" class="${exportPeriode===k?'aan':''}">${l}</button>`).join('')}</div>`}</div>
-   <div class="knoppen"><button class="knop ${v?'rand':''}" data-a="exportvoorbeeld">Voorbeeld maken</button>${v?`<button class="knop" data-a="exportdeel">Openen of delen</button>`:''}</div>
+   <div class="knoppen"><button class="knop ${v?'rand':''}" data-a="exportvoorbeeld">Excel maken</button>${v?`<button class="knop" data-a="exportdeel">Openen of delen</button>`:''}</div>
    <p class="hulp" style="margin:10px 20px;text-align:center" id="expStatus"></p>
    ${v?`<div class="kaartje"><h3>${esc(v.bestand)}</h3><div class="sub">${v.rij.length-1} ${v.rij.length-1===1?'regel':'regels'}${v.rij.length>21?', hieronder de eerste 20':''}</div>
      <div class="tabelwrap" style="margin-top:8px"><table class="tabel exptabel">${v.rij.slice(0,21).map((r,i)=>`<tr>${r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>

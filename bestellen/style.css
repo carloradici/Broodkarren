@@ -755,7 +755,7 @@ html.inapp .titelrij{justify-content:space-between}html.inapp .titelrij h1{flex:
 html.inapp{background:#f17d04;overscroll-behavior-y:none}html.inapp body{background:var(--achter);overscroll-behavior-y:none}
 
 /* 10.123: subpagina zonder terugknop (bv. KW): titel en ? links, naam en bel rechts zonder overlap */
-body.inapp header.kop.sub .terug.hide~.titelrij{justify-content:flex-start;padding-right:min(240px,58%);min-height:52px}body.inapp header.kop.sub .terug.hide~.titelrij h1{flex:0 1 auto}
+body.inapp header.kop.sub .terug.hide~.titelrij{justify-content:flex-start;padding-right:150px;min-height:52px}body.inapp header.kop.sub .terug.hide~.titelrij h1{flex:0 1 auto}
 
 /* 11.17: THT-controle (rijen zoals Beep) */
 .thtrij{display:flex;gap:12px;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--lijn,#eee);background:none;text-align:left;color:var(--tekst);font:inherit;align-items:center}
@@ -795,3 +795,9 @@ body.thtdeel nav.tabs,body.thtdeel #terugB{display:none!important}body.thtdeel .
 .pvk{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--oranje);background:none;color:transparent;font-weight:800;font-size:18px}
 .pvk.aan{background:var(--groen);border-color:var(--groen);color:#fff}
 .prw.ok{opacity:.45}
+
+/* 11.74: lange afdelingsnaam breekt netjes af (Genees-middelen) */
+.lijstknop{text-align:center;line-height:1.15;overflow-wrap:break-word;hyphens:manual}
+.kopinfo{position:relative}.kopinfo::after{content:"";position:absolute;inset:-9px}
+.kwseg{margin:8px 16px 0}
+.wrapchips{flex-wrap:wrap;overflow:visible}.wrapchips .chip{flex:0 0 auto;min-width:0;width:auto}

@@ -58,7 +58,7 @@ function kop() {
   belTel();
   const gNaam = g => '‹ ' + ((MEER_GROEPEN.find(x => x[0] === g) || [])[2] || 'Meer');
   $('#terugB').textContent = ui.tab === 'prijs' ? '‹ Assortiment' : ui.tab === 'acties' ? '‹ Actie planning' : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' : ui.tab === 'meer' ? (KANTOOR_G.includes(ui.meerG) ? '‹ Beheer Bestellen' : '‹ Meer') : ui.tab === 'beheer' ? gNaam(BSUB_GROEP[ui.bsub] || 'data') : MEER_SUB.includes(ui.tab) && ui.meerG ? gNaam(ui.meerG) : ui.tab === 'eerder' && ui.eTerug ? '‹ ' + OD_NM[ui.eTerug] : ui.tab === 'tafels' && ui.tafel ? '‹ Alle tafels' :  MEER_SUB.includes(ui.tab) ? '‹ Meer' : '‹ Home';
-  $('#kopT').textContent = t[0]; if (BESTEL_OD.includes(ui.tab)) $('#kopS').innerHTML = lijstKopTekst(ui.tab, t[1]); else $('#kopS').textContent = t[1];
+  $('#kopT').textContent = t[0]; $('#kopT').style.fontSize = t[0].length > 12 ? '19px' : ''; /* 11.74: lange titel schuift niet onder de ?-knop */ if (BESTEL_OD.includes(ui.tab)) $('#kopS').innerHTML = lijstKopTekst(ui.tab, t[1]); else $('#kopS').textContent = t[1];
   const wb = $('#wieB'); wb.classList.toggle('hide', !INAPP || !mw); if (mw) wb.textContent = `👤 ${String(mw.naam).split(' ')[0]} ⇄`;
   $('.koplogo').src = logoSrc();
 }
@@ -104,7 +104,7 @@ function feestdagVoorstel() {
 }
 function renderHome() {
   const v = $('#view'), lijsten = BESTEL_OD.filter(od => mag('o_' + od));
-  v.innerHTML = takenHomeHtml() + homeZoekHtml() + (lijsten.length ? `<div class="blk alleLijsten"><h2>Alle lijsten</h2><div class="lijstgrid">${lijsten.map(od => `<button class="lijstknop" data-ga="${od}"><span>${(ONDERDELEN.find(o => o[0] === od) || [])[2] || '🛒'}</span>${esc(odNaam(od))}</button>`).join('')}</div></div>` : '') + (kantoorMag() ? feestdagVoorstel() : '') + (thtMag() && !INAPP ? (t => `<div class="blk"><button class="lijstknop" data-ga="tht" style="width:100%"><span>📅</span>THT-controle${t.over + t.nu + t.leeg + t.pak ? ` · <b class="rood">${t.over + t.nu + t.leeg + t.pak} controleren</b>` : ''}</button></div>`)(thtTel()) : '');
+  v.innerHTML = takenHomeHtml() + homeZoekHtml() + (lijsten.length ? `<div class="blk alleLijsten"><h2>Alle lijsten</h2><div class="lijstgrid">${lijsten.map(od => `<button class="lijstknop" data-ga="${od}"><span>${(ONDERDELEN.find(o => o[0] === od) || [])[2] || '🛒'}</span>${esc(odNaam(od)).replace('smiddelen', 's&shy;middelen')}</button>`).join('')}</div></div>` : '') + (kantoorMag() ? feestdagVoorstel() : '') + (thtMag() && !INAPP ? (t => `<div class="blk"><button class="lijstknop" data-ga="tht" style="width:100%"><span>📅</span>THT-controle${t.over + t.nu + t.leeg + t.pak ? ` · <b class="rood">${t.over + t.nu + t.leeg + t.pak} controleren</b>` : ''}</button></div>`)(thtTel()) : '');
   v.querySelectorAll('.lijstknop').forEach(b => b.onclick = () => ga(b.dataset.ga));
   homeEvents(v); takenHomeEvents(v);
   v.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { const d = b.dataset.fd, s = b.dataset.s, bz = M.bijz[d]; const row = { dag: d, naam: bz.naam, soort: s, open: s === 'aangepast' ? (M.st.open[C.wd(d)][0] || '08:00') : null, dicht: s === 'aangepast' ? '16:00' : null }; saveAgenda(row).then(() => { if (s === 'aangepast') toast('Pas de tijden aan onder Beheer → Feestdagen', 4000); }); });
