@@ -138,11 +138,16 @@ function dervingHtml(){
   h+=(vol||Object.keys(S.notities[d]||{}).length?notitiesHtml(d):'')+(ooit?`<div style="margin:6px 16px 0"><input class="veld" id="dervZoek" type="search" placeholder="🔍 Zoeken" autocomplete="off" value="${esc(dervZoek)}">${vol?volgChips():''}</div>`:'')
     +(rijen||(ooit?'<p class="leeg">Niets gevonden.</p>':`<p class="leeg">Er is op deze dag niets klaargezet.</p>`))
     +(mag('derving')?`<div class="knoppen"><button class="knop rand" data-a="dervextra">+ Andere soort</button></div><p class="hulp" style="text-align:center;margin-top:0">Voor iets wat vandaag niet op de lijst stond, bijv. pecanbroodjes van maandag.</p>`:'');
+  if(d===iso())h+=dervTop5();
   const n=Object.keys(con).length;
   if(mag('derving'))h+=`<div class="knoppen"><button class="knop rand klein" data-a="dnul">Niet ingevulde soorten op 0</button></div>`;
   if(n)h+=`<div class="ovenbalk"><div><b>${n} ${n===1?'product':'producten'}</b> ingevuld, nog niet opgeslagen</div><div class="rijtje"><button class="knop rand" data-a="dannuleer">Wissen</button><button class="knop" style="margin-left:auto" data-a="dopslaan">Lijst opslaan</button></div></div>`;
   return h;
 }
+/* 11.75: top 5 derving van de laatste 7 dagen, met tip bij ≥ 20% */
+function dervTop5(){const t={};for(let i=0;i<7;i++){const d=plusDagen(iso(),-i);for(const[id,n]of Object.entries(S.derving[d]||{})){if(!(+n))continue;const s=S.soorten.find(x=>x.id===id);if(!s)continue;const o=t[id]=t[id]||{s,n:0,g:0,dg:0};o.n+=+n;o.g+=opgezetTotaal(d,s)||0;o.dg++}}
+  const L=Object.values(t).sort((a,b)=>b.n-a.n).slice(0,5);if(!L.length)return'';
+  return`<div class="sectie"><div class="karkop"><b>Top 5 derving · laatste 7 dagen</b></div>${L.map(x=>{const p=x.g?Math.round(x.n/x.g*100):0,m=Math.max(1,Math.round(x.n/x.dg*0.7));return`<div class="rij inv"><div class="groei"><div class="naam">${esc(x.s.naam)}</div><div class="sub">${fmt(x.n)} weg${x.g?` van ${fmt(x.g)} klaargezet (${p}%)`:''}${p>=20?` · <b>tip: zet ± ${fmt(m)} minder per dag</b>`:''}</div></div></div>`}).join('')}</div>`}
 function lijstSamenvatting(r){const n=Object.keys(r.items).length,st=Object.values(r.items).reduce((t,x)=>t+conceptTot(x),0);return`${n} ${n===1?'product':'producten'}, ${fmt(st)} stuks`}
 function lijstRij(d,r){return`<div class="rij"><button class="regel ${r.kassa?'verwerkt':''}" data-a="kassa" data-v="${esc(r.id)}" data-d="${d}"><div class="groei"><div class="naam">${r.t?tijdTekst(r.t):'Eerder ingevuld'}</div><div class="sub">${esc(r.wie)} · ${lijstSamenvatting(r)}</div></div>${r.kassa?`<span class="st schap">✓ kassa</span>`:`<span class="st aangepast">open</span>`}<span class="pijl">›</span></button></div>`}
 function openDagLijsten(d){const l=regLijst(d);
@@ -234,6 +239,7 @@ function meerHtml(){
   if(sub==='rvcodes'&&mag('rvm'))return terug+rvMet('s',rvCodesHtml());
   if(sub==='rvstoringen'&&mag('rvm'))return terug+rvMet('s',rvStHtml());
   if(sub==='rvlegen'&&mag('rvm'))return terug+rvLegenHtml();
+  if(sub==='rvboek'&&mag('rvm'))return terug+rvBoekHtml();
   if(sub==='rvdash'&&isAdmin())return terug+rvDashHtml();
   if(sub==='rvmeld'&&mag('rvm'))return terug+rvMeldHtml();
   if(sub==='prijzen'&&isAdmin()&&kanBeheren())return terug+prijzenHtml();

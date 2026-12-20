@@ -84,8 +84,29 @@ function belItemsBasis() {
   const pr = prijsLijst().length; if (pr) out.push({ ic: '🏷️', t: `${pr} schapkaartje${pr === 1 ? '' : 's'} controleren`, sub: 'Prijs gewijzigd in het bestelboek', ga: 'prijs' });
   const lv = leverRegels(C.today()); const lvOpen = lv.filter(x => !x.chk).length; if (lvOpen) out.push({ ic: '📦', t: 'Levering van vandaag controleren', sub: `Nog ${lvOpen} van ${lv.length} af te vinken`, ga: 'levering' });
   const tt = tafelTelling(); if (tt.ombouw && tt.open) out.push({ ic: '🗂️', t: 'Actietafels ombouwen', sub: `${tt.klaar} van ${tt.totaal} klaar`, ga: 'tafels' });
+  extraBel(out, vandaag);
   out.push(...boBel());
   return out;
+}
+/* 11.75: vaste artikelen vergeten, folder zonder bestelling, levering op een feestdag */
+function extraBel(out, vandaag) {
+  if (!M || !(mag('bestellen') || mag('afvinken'))) return;
+  const wk = {}, g = C.add(vandaag, -28), namen = l => l.slice(0, 3).map(a => a.naam).join(', ') + (l.length > 3 ? ' …' : '');
+  for (const k in S.bestel) { const b = S.bestel[k]; if (!b || !(b.besteld || b.aantal > 0)) continue; const [key, d] = k.split('|'); if (d < g || d >= vandaag) continue; (wk[key] = wk[key] || new Set()).add(C.isoWeek(d).w); }
+  const bronnen = new Set();
+  for (const od of BESTEL_OD) {
+    if (od === 'gm' || !mag('o_' + od)) continue; bronnen.add(bronVan(od)); const cur = besteldag(od).cur; if (!cur || cur.besteldag !== vandaag) continue;
+    const arts = lijstArtikelen(od).filter(a => assStatus(a) === 'in' && !a.uit), nb = a => { const b = S.bestel[a.key + '|' + cur.besteldag]; return !(b && (b.besteld || b.aantal > 0)); };
+    const verg = arts.filter(a => wk[a.key] && wk[a.key].size >= 3 && nb(a));
+    if (verg.length) out.push({ ic: '🔁', t: `${odNaam(od)}: ${verg.length} ${verg.length === 1 ? 'vast artikel' : 'vaste artikelen'} nog niet besteld`, sub: 'Elke week besteld: ' + namen(verg), ga: od, extra: 1 });
+    const fo = arts.filter(a => (M.actieArt[a.key] || []).some(p => p.folder && p.zon >= cur.L && p.mon < (cur.L2 || C.add(cur.L, 7))) && nb(a));
+    if (fo.length) out.push({ ic: '📰', t: `${odNaam(od)}: ${fo.length} folderartikel${fo.length === 1 ? '' : 'en'} zonder bestelling`, sub: namen(fo), ga: od, extra: 1 });
+  }
+  const gezien = new Set();
+  for (const bron of bronnen) for (const lv of C.besteldagen(M, bron, 4) || []) {
+    if (!lv || lv.besteldag > C.add(vandaag, 7)) continue; const f = [lv.besteldag, lv.L].map(d => M.bijz[d]).find(x => x && !x.voor && !/avond|oudejaars/i.test(x.naam || '') && (!x.eigen || x.soort === 'gesloten'));
+    if (f && !gezien.has(bron + f.naam) && gezien.add(bron + f.naam)) out.push({ ic: '🎄', t: `${{ vers: 'Versunie', kw: 'Van Tol' }[bron] || bron}: ${f.naam} valt op een besteldag of leverdag`, sub: `Bestellen ${C.fmtDag(lv.besteldag)}, levering ${C.fmtDag(lv.L)} · vraag na of dit verandert`, ga: mag('instellingen') ? 'beheer' : 'home', bsub: 'dagen' });
+  }
 }
 function belTel() { const el = $('#belN'); if (!el) return; let n = 0; try { if (THTDEEL) { const t = thtTel(); n = t.over + t.nu + t.leeg + t.pak; } else n = belItems().filter(belInfo).length; } catch (e) { } el.textContent = n > 9 ? '9+' : n; el.classList.toggle('hide', !n); }
 /* ---------- uitleg ---------- */

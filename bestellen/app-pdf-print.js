@@ -137,7 +137,7 @@ function dlTekst(od) {
   const r = minuten(t) - minuten(nuHHMM()); return r < 0 ? '<span class="rood">deadline voorbij</span>' : r <= 60 ? `<span class="rood">nog ${r} min</span>` : 'vóór ' + esc(t);
 }
 function takenRijen(auto) {
-  const best = auto.filter(x => BESTEL_OD.includes(x.ga) && x.ic !== '🔢'), tel = auto.filter(x => x.ic === '🔢'), rest = auto.filter(x => !best.includes(x) && !tel.includes(x));
+  const best = auto.filter(x => BESTEL_OD.includes(x.ga) && x.ic !== '🔢' && !x.extra), tel = auto.filter(x => x.ic === '🔢'), rest = auto.filter(x => !best.includes(x) && !tel.includes(x));
   const rij = (ic, t, sub, attr) => `<button class="belrij" ${attr}><span class="ic">${ic}</span><span><b>${esc(t)}</b><small>${sub}</small></span><span class="pijl">›</span></button>`;
   const nTel = tel.reduce((s, x) => s + (+(x.t.match(/tel (\d+)/) || [])[1] || 0), 0);
   return best.map(x => x.ga === 'gm' ? rij(x.ic, x.t, esc(x.sub), `data-ga="gm" data-tka="${auto.indexOf(x)}"`) : rij(x.ic, `${odNaam(x.ga)} bestellen`, [x.laat ? '<span class="rood">te laat</span>' : dlTekst(x.ga), x.n ? `${x.n} artikel${x.n === 1 ? '' : 'en'}` : ''].filter(Boolean).join(' · '), `data-ga="${x.ga}" data-tka="${auto.indexOf(x)}"`)).join('')
@@ -239,6 +239,7 @@ function meerItems() {
     ['snel', 'mLev', '🚚', 'Overtypen in de terminal', 'Per leverancier, met controle', 'leverancier terminal versunie van tol lijst bellen pdf printen', mag('bestellen') || mag('afvinken'), () => ga('leverancier')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mRoute', '🚶', 'Looproute', 'Bestellijst in de volgorde waarin je door de winkel loopt', 'looproute route pad paden volgorde lopen winkel stelling bestelvolgorde', mag('bestellen') || mag('afvinken'), () => ga('route')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mEer', '📜', 'Eerdere bestellingen', 'Terugkijken wat er per besteldag besteld is', 'eerder vorige bestellingen geschiedenis historie besteld terugkijken', mag('bestellen') || mag('afvinken'), () => { ui.eTerug = null; ga('eerder'); }],
+    [kantoorMag() ? 'bestellen' : 'snel', 'mVop', '📉', 'Vaak op', 'Artikelen die de laatste 4 weken vaak leeg waren', 'vaak op leeg uitverkocht tekort minimum schap leeg', mag('bestellen') || mag('afvinken'), () => ga('vaakop')],
     ['snel', 'mTht', '📅', 'THT-controle', 'Houdbaarheid controleren, afprijzen en weghalen', 'tht houdbaarheid houdbaar datum over de datum afprijzen beep vervaldatum', thtMag() && !INAPP, () => ga('tht')],
     ['snel', 'mLc', '📦', 'Leverdag-check', 'Afvinken bij het uitpakken, ontbrekende artikelen doorgeven', 'levering controle uitpakken ontbreekt niet geleverd', true, () => ga('levering')],
     ['bestellen', 'mRap', '📊', 'Rapporten', 'Vorige week, hoe goed het advies was, acties terugblik', 'week overzicht samenvatting vorige week derving weggooien resultaat hoe goed advies controle terugblik rapport', kantoorMag(), () => ga('rapport')],

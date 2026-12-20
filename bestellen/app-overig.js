@@ -437,3 +437,16 @@ function renderEerder() {
       rows.forEach(r => eerderOud[r.bron + ':' + r.nr + '|' + r.besteldag] = Object.assign({}, r, { aantal: r.aantal === null ? null : +r.aantal })); eerderVan = v2; toast(rows.length ? `${rows.length} bestellingen erbij` : 'Geen oudere bestellingen gevonden'); }
     catch (er) { toast('Ophalen mislukt'); } renderEerder(); };
 }
+
+/* 11.75: Vaak op = schap leeg gemeld (M.leegN) of dagen zonder verkoop bij een artikel dat normaal ≥ 2 per dag verkoopt */
+function renderVaakOp() {
+  const v = $('#view'), van = C.add(C.today(), -28), i0 = Math.max(0, C.idx(M, van)), i1 = Math.min(M.N, C.idx(M, C.today())), LN = M.leegN || {}, L = [];
+  for (const a of Object.values(M.art)) {
+    const od = onderdeelVan(a), k = M.keys[a.key]; if (!mag('o_' + od) || assStatus(a) !== 'in' || a.uit) continue;
+    let s = 0, n = 0, nul = 0; if (k) for (let i = i0; i < i1; i++) { if (!M.heeftData[i]) continue; n++; s += k.v[i]; if (!k.v[i]) nul++; }
+    const lg = LN[a.key] || 0, nl = n && s / n >= 2 ? nul : 0; if (lg >= 2 || nl >= 3) L.push({ a, od, lg, nl, sc: lg * 2 + nl });
+  }
+  L.sort((x, y) => y.sc - x.sc);
+  v.innerHTML = `<div class="blk"><p class="small" style="margin:0">De laatste 4 weken vaak op: als leeg gemeld, of dagen zonder verkoop terwijl het normaal goed loopt. Tik op een artikel om meer te bestellen of een minimum in te stellen.</p></div>` + (L.length ? `<div class="blk lijstblok"><div class="list">${L.slice(0, 80).map(x => `<div class="it" data-open="${x.od}|${esc(x.a.nr)}" style="cursor:pointer;padding:12px 16px"><div style="flex:1"><b>${esc(x.a.naam)}</b><div class="small">${esc(odNaam(x.od))} · ${[x.lg ? x.lg + '× leeg gemeld' : '', x.nl ? x.nl + ' dagen niets verkocht' : ''].filter(Boolean).join(' · ')}</div></div><span class="small">›</span></div>`).join('')}</div></div>` : '<div class="empty">Geen artikelen die vaak op waren. Mooi!</div>');
+  v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const [od, nr] = b.dataset.open.split('|'); ui.tab = od; ui.q = nr; ui.fAlles = true; render(); window.scrollTo(0, 0); });
+}

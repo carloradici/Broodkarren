@@ -547,3 +547,17 @@ function rvWieAuto(c){if(RV_POP.includes(c))return'p';if(/^(IB|PM)/.test(c))retu
 const rvWie=c=>{c=String(c||'').toUpperCase();const w=(isObj(rvM().c)?rvM().c:{})[c]?.wie;return/^[kmp]$/.test(w)?w:rvWieAuto(c)},rvKlant=c=>{const l=rvCs(c);return l.length>0&&l.every(y=>rvWie(y)==='k')};
 function rvEcht(x){const f=(x.f||[]).filter(y=>!rvKlant(y[0]));return f.length===(x.f||[]).length?{...x,fk:0}:{...x,f,fk:(x.f||[]).length-f.length,stmin:f.reduce((a,y)=>a+(+y[2]||0),0)}}
 function rvStBegin(fl){let t=Date.now();for(const x of(RV.pl?.fltL||[]).slice().sort((a,b)=>b.ts-a.ts)){if(String(x.value||'').trim()!==fl)break;t=+x.ts}return t}
+
+/* 11.75: onderhoudsboek = alles wat aan de automaat gebeurde (90 dagen), uit de bestaande logboeken */
+function rvBoekHtml(){if(!RV.pl&&!RV.gestart)rvUitCache();const E=[],g=Date.now()-90*864e5,lg=S.rvLog||{},O=x=>isObj(x)?x:{},add=(ts,ic,t,s)=>{if(ts>g)E.push({ts,ic,t,s})},nm=k=>(RV_PS.find(x=>x[0]===k)||[])[2]||k||'';
+  try{for(const x of rvVulA().leeg)if(x.ts)add(x.ts,'🗑',x.reset?'BiB gereset':'Bak geleegd',O(lg.l)[x.ts]?.t||'')}catch(e){}
+  for(const x of Array.isArray(lg.b)?lg.b:[])if(x)add(x.t,x.o==='herstart'?'🔁':'🗑',(x.o==='herstart'?'Herstart vanuit de app':'Bak leeg vanuit de app')+(x.ok?'':' (mislukt)'),x.wie||'');
+  for(const x of Object.values(O(lg.p)))if(isObj(x))add(x.ts,'📷','Probleem: '+nm(x.soort),[x.t,x.wie,x.st==='opgelost'?'✓ opgelost':''].filter(Boolean).join(' · '));
+  for(const x of Object.values(O(lg.s)))if(isObj(x))add(x.ts,'🧽','Schoongemaakt',x.wie||'');
+  for(const x of Object.values(O(lg.v)))if(isObj(x))add(x.ts,'🔧','Maatregel',[x.t,x.wie].filter(Boolean).join(' · '));
+  for(const[k,x]of Object.entries(O(lg.n))){if(!isObj(x))continue;const i=k.lastIndexOf(':'),t0=x.ts||+k.slice(0,i)||Date.parse(k.slice(0,i));add(t0,'📝','Notitie bij storing '+(k.slice(i+1)||''),[x.t,x.wie].filter(Boolean).join(' · '))}
+  E.sort((a,b)=>b.ts-a.ts);let dag='',h=`<div class="kop"><div class="koprij"><h1>📒 Onderhoudsboek</h1>${info('rvboek')}</div><p>Alles wat er aan de automaat gebeurde, de laatste 90 dagen.</p></div>`;
+  if(!E.length)return h+'<p class="leeg">Nog niets vastgelegd. Bak legen, herstarts, meldingen en schoonmaak komen hier vanzelf.</p>';
+  h+='<div class="sectie">';for(const x of E){const d=iso(new Date(x.ts));if(d!==dag){dag=d;h+=`<div class="karkop"><b>${esc(dagNaamLang(d))}</b></div>`}
+    h+=`<div class="rij inv"><span style="font-size:20px;width:28px;text-align:center">${x.ic}</span><div class="groei"><div class="naam">${esc(x.t)}</div><div class="sub">${tijdTekst(x.ts)}${x.s?' · '+esc(x.s):''}</div></div></div>`}
+  return h+'</div>'}
