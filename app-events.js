@@ -122,7 +122,8 @@ document.addEventListener('click',async e=>{
   {const r=RECHT_ACTIE[a]||(/^bb/.test(a)&&!BB_KIJK.has(a)?'bbaanpas':null);if(r&&!mag(r)){toast('Daar heb je geen rechten voor');return}}
   if(deelActie(a,v))return;
   switch(a){
-  case'dervdoel':{const v=Math.round(+document.getElementById('dervDoelIn')?.value||0);S.dervDoel=v>0?v:0;bewaar();render();toast(v>0?`Doel: € ${v} per maand`:'Doel gewist');return}
+  case'vdg':{const x=(window.__vdg||[])[+v];if(!x||!delen().includes(x.dl))return;deel=x.dl;terugL=[];if(x.a==='tab'){tab=x.v;sub=null}else if(x.a==='sub2'){tab='meer';sub=x.v}else{tab='home';sub=null}render();return}
+      case'dervdoel':{const v=Math.round(+document.getElementById('dervDoelIn')?.value||0);S.dervDoel=v>0?v:0;bewaar();render();toast(v>0?`Doel: € ${v} per maand`:'Doel gewist');return}
       case'bkopnieuw':bkLijst=null;bkFout='';render();return;
       case'foutweg':document.getElementById('foutbalk')?.classList.remove('open');return;
   case'koppel':{const mail=document.getElementById('kMail').value.trim(),ww=document.getElementById('kWw').value;koppelFout='';

@@ -31,7 +31,7 @@ addEventListener('message',e=>{const f=baEl&&baEl.querySelector('iframe');if(!f|
   else if(wa==='actie'&&['updatecheck','ontkoppel','uitloggen'].includes(v)){if(v==='uitloggen'){deel='';tab='home';sub=null;render()}const b=document.createElement('button');b.dataset.a=v;b.hidden=true;document.body.append(b);b.click();if(v==='ontkoppel')b.click();b.remove()} /* 11.06: Dit toestel in Bestellen */
   else if(wa==='tab'&&['check','meer'].includes(v)){terugL=[];tab=v;sub=null;render()}});
 /* alleen in Brood: deze onderdelen horen niet in Meer van Bestellen of Kantoor */
-const BROOD_MEER=new Set(['afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','karvolg','programmas','plu','nieuw','export']);
+const BROOD_MEER=new Set(['afprijs','afsluiten','materiaal','dervlijsten','ontdooi','pakbonnen','rapport','bestel','afwijkend','soorten','karvolg','programmas','plu','nieuw','export']);
 function delen(){if(!ik())return[];const d=[];if((isAdmin()||mag('besteladvies'))&&heeft('bestellen'))d.push('bestellen');if((isAdmin()||mag('ba_tht'))&&heeft('tht'))d.push('tht');d.push('brood');if(isAdmin())d.push('kantoor','instellingen');if(mag('rvm')&&heeft('statiegeld'))d.push('statiegeld');return d}
 /* 11.08: melding of push opent het deel waar het scherm bij hoort (op de keuzepagina of in Bestellen bleef hij anders staan) */
 function deelNaar(v){if(deelKies()&&deel!=='bestellen')return;const d=delen(),o=(L.deel||{})[ik()?.id];deel=(KANTOOR.has(v)||['tebetalen','vuretour','vtretour','dragers'].includes(v))&&d.includes('kantoor')?'kantoor':ALGEMEEN.has(v)&&o&&o!=='bestellen'&&d.includes(o)?o:'brood'}
@@ -50,8 +50,21 @@ function terugKnop(){const p=terugDoel(),n=p.sub==='kantoor'?'Kantoor':p.sub?'Te
 function kiesHtml(){const g=ik(),u=new Date().getHours(),groet=u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond',{n,k}=homeKlaar();
   const ondt={bestellen:'Besteladvies: advies, bestellen, tellen en acties',tht:'Houdbaarheid controleren en afprijzen',brood:n?(k===n?'✓ Alles klaargezet':`Nog ${n-k} klaar te zetten`):'Klaarzetten, derving en taken',kantoor:'Facturen, uren, rooster en rapporten',statiegeld:rvTegelTekst(),instellingen:'Medewerkers, winkels, toestellen en beheer'};
   return`<div class="kop"><div class="koprij"><h1>${groet} ${esc((g.naam||'').split(' ')[0])}</h1>${info('delen')}</div><p>Waar ga je mee aan de slag?</p></div>
-  <div class="deeltegels">${delen().map(d=>`<button class="deeltegel deel-${d}" ${d==='statiegeld'&&rvStatus()?.rood?'style="border-color:var(--rood)"':''} data-a="deel" data-v="${d}"><span class="deelic">${DELEN[d][0]}</span><span class="groei"><b>${DELEN[d][1]}</b><span class="sub">${esc(ondt[d]).replace(/\n/g,'<br>')}</span></span><span class="pijl">›</span></button>`).join('')}</div>
+  ${vandaagBlok(vandaagRegels(),1)}<div class="deeltegels">${delen().map(d=>`<button class="deeltegel deel-${d}" ${d==='statiegeld'&&rvStatus()?.rood?'style="border-color:var(--rood)"':''} data-a="deel" data-v="${d}"><span class="deelic">${DELEN[d][0]}</span><span class="groei"><b>${DELEN[d][1]}</b><span class="sub">${esc(ondt[d]).replace(/\n/g,'<br>')}</span></span><span class="pijl">›</span></button>`).join('')}</div>
   <p class="sub" style="text-align:center;margin:6px 20px">Wisselen kan altijd met de knop bovenin.</p>`}
+/* 11.76: Vandaag = wat er vandaag openstaat in alle delen (Bestellen/THT via het frame: __cba.vandaag) */
+function vandaagRegels(){const R=[],d=delen(),add=(dl,ic,t,s,a,v)=>R.push({dl,ic,t,s,a,v});
+  if(d.includes('brood')){const t=homeBasisTegels();for(const k of['lijst','derving','check','chat'])if(t[k]&&t[k].wl)add('brood',t[k].ic,t[k].l,t[k].s,t[k].a,t[k].v);
+    if(mag('derving')&&new Date().getHours()>=16){const ap=afprijsLijst();if(ap.length)add('brood','🏷️','Afprijzen',`${ap.length} ${ap.length===1?'soort':'soorten'}, ± ${fmt(ap.reduce((t,x)=>t+x.n,0))} stuks`,'sub2','afprijs')}}
+  for(const[m,dl]of[['','bestellen'],['tht','tht']]){if(!d.includes(dl))continue;let w=null;for(const k of[m,''])try{w=w||BA[k]?.querySelector('iframe')?.contentWindow?.__cba}catch(e){}
+    const l=w&&w.vandaag?w.vandaag(dl):null;if(l)for(const x of l)if(!(dl==='bestellen'&&d.includes('tht')&&/THT/.test(x.t)))add(dl,x.ic,x.t,x.sub||'','deel',dl);else if(!w)add(dl,DELEN[dl][0],DELEN[dl][1],'Open dit deel om te zien wat er openstaat','deel',dl)}
+  if(d.includes('statiegeld')&&rvStatus()?.rood)add('statiegeld','♻️','Statiegeld',rvTegelTekst(),'deel','statiegeld');
+  if(d.includes('kantoor')&&betalenMag()){const n=tbAlle().filter(tbTeLaat).length;if(n)add('kantoor','💶','Te betalen',`${n} ${n===1?'factuur':'facturen'} te laat`,'sub2','tebetalen')}
+  return R}
+function vandaagBlok(R,kort){window.__vdg=R;const nm={brood:'Brood',bestellen:'Bestellen',tht:'THT',statiegeld:'Statiegeld',kantoor:'Kantoor'};
+  if(!R.length)return`<div class="kaartje"><div class="naam">✓ Alles gedaan voor vandaag</div></div>`;
+  return`<div class="sectie">${kort?'<div class="karkop"><b>📋 Vandaag</b></div>':''}${R.map((x,i)=>`<button class="rij inv" data-a="vdg" data-v="${i}" style="width:100%;text-align:left;background:none;color:inherit;font:inherit;border:0;border-bottom:1px solid var(--lijn)"><span style="font-size:22px;width:30px;text-align:center">${x.ic}</span><div class="groei"><div class="naam">${esc(x.t)}</div><div class="sub">${esc(nm[x.dl]||'')}${x.s?' · '+esc(x.s):''}</div></div><span class="pijl">›</span></button>`).join('')}</div>`}
+function vandaagHtml(){return`<div class="kop"><div class="koprij"><h1>📋 Vandaag</h1>${info('vandaag')}</div><p>Wat er vandaag nog openstaat, uit alle delen.</p></div>${vandaagBlok(vandaagRegels())}`}
 function bestellenHomeHtml(){return`<div class="kop"><div class="koprij"><h1>${deel==='tht'?'📅 THT-controle':'🛒 Bestellen'}</h1>${info('bestellen')}</div><p>Bestellen wordt geladen…</p></div>`}
 function kantoorHomeHtml(){const s=sub;sub='kantoor';try{return meerHtml().replace(/^<button class="terug"[^>]*>[^<]*<\/button>/,'')}finally{sub=s}}
 function deelActie(a,v){
