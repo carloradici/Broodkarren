@@ -257,7 +257,7 @@ function kaart(a, bd, laatste) {
   <div class="kaartmeer">${prijsInfo ? `<div class="lbls">${prijsInfo}</div>` : ''}<div class="meta">${routeChip(a)}${a.cons ? 'prijs ' + C.eur(a.cons) : ''}${mag('inkoop') && a.ink ? ' · inkoop ' + C.eur(a.ink) : ''}${a.bst && a.bst !== '0' && !a.eigen ? ' · bestelnr ' + esc(a.bst) : ''}</div>
   ${k ? tbl : '<div class="hint">Nog geen verkoop van dit artikel.</div>'}
   ${!(a.uit || san || niet) ? `<div class="why">${why}</div>${rB ? `<button class="minlink" data-min="1">Min. schap: ${M.min[a.key] ? C.fmt(M.min[a.key]) + ' ' + u : 'niet ingesteld'} ✎</button>` : ''}` : ''}
-  <div class="kaartvoet">${rT && !telT && !a.uit ? '<button class="link" data-telnu="1">🔢 Tellen</button>' : ''}<button class="link" data-not="1">📝 Notitie</button>${mag('tellen') && !a.uit ? '<button class="link" data-derv="1">🗑️ Derving</button><button class="link" data-leeg="1">🚫 Schap leeg</button>' : ''}</div>${assKnop ? `<div class="kaartvoet san">${assKnop}</div>` : ''}</div></div>`;
+  <div class="kaartvoet">${rT && !telT && !a.uit ? '<button class="link" data-telnu="1">🔢 Tellen</button>' : ''}<button class="link" data-not="1">📝 Notitie</button><button class="link" data-sf="1">📷 Schapfoto${(S.notities['sf:' + a.key] || {}).tekst ? ' ✓' : ''}</button>${mag('tellen') && !a.uit ? '<button class="link" data-derv="1">🗑️ Derving</button><button class="link" data-leeg="1">🚫 Schap leeg</button>' : ''}</div>${assKnop ? `<div class="kaartvoet san">${assKnop}</div>` : ''}</div></div>`;
 }
 async function onKaartKlik(e) {
   const card = e.target.closest('.card'); if (!card) return; const key = card.dataset.k; const a = M.art[key]; const { cur } = besteldag(onderdeelVan(a));
@@ -268,6 +268,7 @@ async function onKaartKlik(e) {
   if (e.target.dataset.telnu !== undefined) { (ui.telK = ui.telK || new Set()).add(card.dataset.k); return render(true); }
   if (e.target.dataset.neem !== undefined) { const inp = card.querySelector('[data-in="b"]'); inp.value = inp.dataset.adv; return opslaan(card, 'b', inp.value); }
   if (e.target.dataset.not !== undefined) return notitieBewerk('a:' + key, a.naam);
+  if (e.target.dataset.sf !== undefined) return schapFoto(a);
   if (e.target.dataset.min !== undefined) return minBewerk(a);
   if (e.target.dataset.derv !== undefined) return dervingInvoer(a);
   if (e.target.dataset.leeg !== undefined) return leegMelden(a);

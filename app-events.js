@@ -123,7 +123,9 @@ document.addEventListener('click',async e=>{
   if(deelActie(a,v))return;
   switch(a){
   case'klt':case'klb':case'klk':case'klok':klKlik(a,v);return;
-      case'vdg':{const x=(window.__vdg||[])[+v];if(!x||!delen().includes(x.dl))return;deel=x.dl;terugL=[];if(x.a==='tab'){tab=x.v;sub=null}else if(x.a==='sub2'){tab='meer';sub=x.v}else{tab='home';sub=null}render();return}
+      case'proefstart':{const s=S.soorten.find(x=>x.id===document.getElementById('proefS')?.value);if(s){s.proef=iso();bewaar();render();toast(s.naam+' staat in de proef')}return}
+      case'proefstop':{const s=S.soorten.find(x=>x.id===v);if(s){delete s.proef;bewaar();render()}return}
+      case'vdg':{const x=(window.__vdg||[])[+v];if(!x||!delen().includes(x.dl))return;deel=x.dl;terugL=[];if(x.a==='ba'){tab='home';sub=null;render();setTimeout(()=>{try{BA['']?.querySelector('iframe')?.contentWindow?.__cba?.open(x.v)}catch(e){}},400);return}if(x.a==='tab'){tab=x.v;sub=null}else if(x.a==='sub2'){tab='meer';sub=x.v}else{tab='home';sub=null}render();return}
       case'dervdoel':{const v=Math.round(+document.getElementById('dervDoelIn')?.value||0);S.dervDoel=v>0?v:0;bewaar();render();toast(v>0?`Doel: € ${v} per maand`:'Doel gewist');return}
       case'bkopnieuw':bkLijst=null;bkFout='';render();return;
       case'foutweg':document.getElementById('foutbalk')?.classList.remove('open');return;

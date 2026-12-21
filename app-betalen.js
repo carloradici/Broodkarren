@@ -66,11 +66,11 @@ function betalenHtml(){if(!betalenMag())return'';const o=tbOpen(),b=tbBetaald(),
   else if(tbTab==='planning')return h+tbPlanHtml();
   else{const mnd=iso().slice(0,7);h+=`<div class="kaartje tbtotaal"><div class="tbgroot">${fEuro(b.filter(x=>String(x.betaald).slice(0,7)===mnd).reduce((t,x)=>t+tbTotaal(x),0))}</div><div class="sub">betaald deze maand · ${b.length} betaalde facturen in totaal</div></div>`}
   h+=`<div class="zoekbalk"><input class="veld" id="tbZoek" type="search" placeholder="Zoek op factuurnummer, leverancier of bedrag" value="${esc(tbZoek)}" autocomplete="off"></div>${tbFilterHtml()}
-   <div class="knoppen" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;padding-top:0">${tbTab==='open'?`<button class="knop" data-tb="nieuw">+ Factuur</button><button class="knop" data-tb="scan">📷 Scan factuur</button><button class="knop rand" data-tb="opdracht">📲 Delen vanuit Mail</button>`:''}<button class="knop rand" data-tb="excel">📊 Excel</button><button class="knop rand" data-tb="inlezen">📥 Excel inlezen</button></div>${S.betalen?.sjab?.data?`<p class="hulp" style="margin:0 18px 8px">📊 Excel gebruikt jouw bestand ${esc(S.betalen.sjab.naam||'')}${tbFilterAan()?' · alleen de getoonde facturen':''}.</p>`:''}
+   <div class="knoppen" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;padding-top:0">${tbTab==='open'?`<button class="knop" data-tb="nieuw">+ Factuur</button><button class="knop" data-tb="scan">📷 Scan factuur</button><button class="knop rand" data-tb="bon">🧾 Bonnetje</button><button class="knop rand" data-tb="opdracht">📲 Delen vanuit Mail</button>`:''}<button class="knop rand" data-tb="excel">📊 Excel</button><button class="knop rand" data-tb="inlezen">📥 Excel inlezen</button></div>${S.betalen?.sjab?.data?`<p class="hulp" style="margin:0 18px 8px">📊 Excel gebruikt jouw bestand ${esc(S.betalen.sjab.naam||'')}${tbFilterAan()?' · alleen de getoonde facturen':''}.</p>`:''}
    <div id="tbLijst">${tbLijstHtml()}</div>`;
   return h}
 /* ---------- 10.17 planning, scannen, bijlagen ---------- */
-let tbScanBijl=null,tbScanKlaar=false,tbScanPdf=null,tbScanN=1;
+let tbScanBijl=null,tbScanKlaar=false,tbScanPdf=null,tbScanN=1,tbBon=false; /* 11.79: tbBon = kassabon, meteen betaald */
 const tbDat=x=>x.plan||x.verval||'';
 function tbPlanHtml(){const o=tbOpen(),vd=iso(),w1=plusDagen(maandag(vd),7),w2=plusDagen(w1,7),inst=isObj(S.betalen?.inst)?S.betalen.inst:{};
   const gr=[['Te laat',x=>tbDat(x)&&tbDat(x)<vd],['Deze week',x=>tbDat(x)>=vd&&tbDat(x)<w1],['Volgende week',x=>tbDat(x)>=w1&&tbDat(x)<w2],['Later',x=>tbDat(x)>=w2],['Zonder datum',x=>!tbDat(x)]];
@@ -134,7 +134,7 @@ function tbLeesFactuur(t,eind){t=String(t||'').replace(/\r/g,'');const low=t.toL
 async function tbScan(file){toast('Factuur lezen… even geduld');try{const c=await tbCanvas(file);let tekst=c.tekst;
     if(tekst.replace(/\s/g,'').length<40&&c.canvas){toast('Tekst herkennen…');tekst=await tbOcr(c.canvas)}
     {const w=vlWeekstaat(tekst);if(vlWeekstaatZet(w)){bewaar();toast('Weekstaat ook verwerkt in Vaste lasten');if(Object.keys(w.re||{}).length)vlRetourImg(file).catch(console.warn)}}tbScanBijl=c.canvas?tbVerklein(c.canvas):null;tbScanPdf=c.pdf||null;tbScanN=c.n||1;const v=tbLeesFactuur(tekst,c.eind),gev=['lev','nr','fdat','tot'].filter(k=>v[k]).length;
-    const pre={};for(const k of['lev','nr','fdat','verval','tot'])if(v[k]!=null&&v[k]!=='')pre[k]=v[k];tbFormulier(null,pre);toast(gev===4?'Gelezen: controleer de gegevens':`${gev} van 4 gegevens gelezen: vul de rest aan`)}
+    const pre={};for(const k of['lev','nr','fdat','verval','tot'])if(v[k]!=null&&v[k]!=='')pre[k]=v[k];if(tbBon){pre.lev=pre.lev||'Kassabon';pre.fdat=pre.fdat||iso();pre.nr=pre.nr||'BON-'+pre.fdat.replace(/-/g,'')+'-'+String(Date.now()).slice(-4);delete pre.verval}tbFormulier(null,pre);toast(gev===4?'Gelezen: controleer de gegevens':`${gev} van 4 gegevens gelezen: vul de rest aan`)}
   catch(z){console.warn(z);toast('Lezen lukte niet: vul de factuur zelf in');tbScanBijl=null;tbFormulier(null)}}
 function tbToonBijl(src){if(!src)return;if(/^data:application\/pdf/.test(src)){tbToonPdf(src);return}let ov=document.getElementById('tbBijlOv');if(!ov){ov=document.createElement('div');ov.id='tbBijlOv';ov.setAttribute('role','dialog');document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target.closest('[data-tbsluit]')||e.target===ov)ov.classList.remove('open')})}
   ov.innerHTML=`<div class="tbbijlbalk"><b>Factuur</b><span class="tbbijlhulp">tik om in te zoomen</span><button data-tbsluit="1" class="knop wit klein">Sluiten</button></div><div class="tbbijlvak"><img src="${src}" alt="Factuur"></div>`;ov.classList.add('open');
@@ -318,7 +318,7 @@ function tbImportDoe(){const f=tbSchrijf(),nu=iso(),ts=Date.now();let n=0;
 document.addEventListener('click',e=>{const el=e.target.closest('[data-tb]');if(!el||el.tagName==='INPUT')return;if(!betalenMag())return;L.laatsteActie=Date.now();const c=el.dataset.tb,v=el.dataset.v||'',f=tbSchrijf(),x=f[v];
   try{switch(c){
   case'tab':tbTab=v;tbStap=null;render();return;
-  case'nieuw':tbFormulier(null);setTimeout(()=>{const i=document.getElementById('tbLev');if(i&&!document.activeElement?.matches('#paneel input'))i.focus()},250);return;
+  case'nieuw':tbBon=false;tbFormulier(null);setTimeout(()=>{const i=document.getElementById('tbLev');if(i&&!document.activeElement?.matches('#paneel input'))i.focus()},250);return;
   case'bewerk':if(x)tbFormulier(x);return;
   case'bewaar':{const lev=tbVal('tbLev'),nr=tbVal('tbNr'),fd=tbVal('tbFd'),vv=tbVal('tbVv'),tot=fCent(leesBedrag(tbVal('tbTot'))),incAan=document.getElementById('tbIncAan').checked,incK=fCent(leesBedrag(tbVal('tbIncK')));
     if(!lev)return tbFout('Vul de leverancier in.');if(!nr)return tbFout('Vul het factuurnummer in.');if(!fd)return tbFout('Vul de factuurdatum in.');if(!(tot>0))return tbFout('Vul het factuurtotaal in.');if(vv&&vv<fd)return tbFout('De vervaldatum ligt voor de factuurdatum.');
@@ -327,6 +327,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-tb]');if(
     if(dub&&tbStap!=='dubok'){tbDubToon(dub,!x);return}tbStap=null;
     const id=x?v:urenId(),y=x||(f[id]={id,bet:{},t:Date.now()});
     Object.assign(y,{lev:lev.slice(0,60),nr:nr.slice(0,40),fdat:fd,verval:vv||null,plan:tbVal('tbPlan')||null,tot,not:tbVal('tbNot').slice(0,200)});
+    if(!x&&tbBon){y.bet[urenId()]={b:tot,d:fd,vol:1};y.bon=1}tbBon=false;
     if(!x&&tbScanKlaar&&(tbScanPdf||tbScanBijl)){S.tbBijl[id]=tbScanPdf||tbScanBijl}tbScanBijl=null;tbScanPdf=null;tbScanKlaar=false;if(!x&&tbInActief){S.tbIn[tbInActief]=null;tbInActief=null}
     if(incAan)y.inc={bureau:tbVal('tbIncB').slice(0,60),kosten:incK,t:y.inc?.t||Date.now()};else y.inc=null;
     if(y.betaald&&tbRest(y)>0)y.betaald=null;else if(!y.betaald&&Object.keys(y.bet).length&&tbRest(y)===0)y.betaald=Object.values(y.bet).map(p=>p.d).sort().pop();
@@ -352,7 +353,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-tb]');if(
     tbScanBijl=null;tbScanPdf=null;tbScanKlaar=false;tbStap=null;if(tbInActief){S.tbIn[tbInActief]=null;tbInActief=null}
     bewaar();sluit();render();toast('✓ Samengevoegd met bestaande factuur');return}
   case'dubok':{tbStap='dubok';const d=document.getElementById('tbDubVak');if(d)d.innerHTML='';toast('Tik op Bewaren om toch toe te voegen');return}
-  case'scan':tbInActief=null;tbKiesBestand(f2=>tbScan(f2));return;
+  case'scan':tbInActief=null;tbBon=false;tbKiesBestand(f2=>tbScan(f2));return;
+  case'bon':tbInActief=null;tbBon=true;tbKiesBestand(f2=>tbScan(f2));return;
   case'inverwerk':{const d=S.tbIn?.[v];if(!d)return;tbInActief=v;try{tbScan(tbDataFile(d,'factuur-'+v))}catch(z){toast('Dit bestand lukte niet')}return}
   case'inweg':{if(tbStap!=='inweg:'+v){tbStap='inweg:'+v;render();setTimeout(()=>{if(tbStap==='inweg:'+v){tbStap=null;render()}},5000);return}tbStap=null;S.tbIn[v]=null;bewaar();render();toast('Weggegooid');return}
   case'inzien':tbToonBijl(S.tbIn?.[v]);return;
