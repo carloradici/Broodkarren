@@ -116,7 +116,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-cl]');if(
 /* ================= 10.27 kassaverkoop uit Coop Besteladvies ================= */
 function kaalPlu(p){return String(p??'').trim().replace(/^0+(?=\d)/,'')}
 var KV=(()=>{try{const o=localStorage.getItem('bo-kassa');if(o){localStorage.setItem('broodkarren-kassa',o);localStorage.removeItem('bo-kassa')}return JSON.parse(localStorage.getItem('broodkarren-kassa')||'null')}catch(e){return null}})();
-function kassaVan(d,s){const p=kaalPlu(s.plu);if(!p||!KV||!KV.dagen||!KV.dagen[d])return null;return KV.dagen[d][p]??0}
+function kassaVan(d,s){const p=kaalPlu(s.plu);if(!p||!KV||!KV.dagen||!KV.dagen[d])return null;const h=kaalPlu(s.pluHalf),k=KV.dagen[d];return(k[p]??0)+(h&&h!==p?(k[h]??0)/2:0)} /* 11.80: halve broden tellen als half mee */
 async function kassaHaal(forceer){if(!S||OEFEN||L.modus==='lokaal'||!WINKEL)return;if(!forceer&&KV&&Date.now()-KV.t<3*36e5)return;
   const plus=[...new Set(S.soorten.map(s=>kaalPlu(s.plu)).filter(Boolean))];if(!plus.length){if(forceer)throw new Error('Vul eerst de PLU in bij de soorten');return}
   try{let tk='';try{tk=(await db?.sessie?.())?.access_token||''}catch(e){}if(!tk)throw new Error('Toestel is niet gekoppeld');
