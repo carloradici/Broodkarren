@@ -195,6 +195,7 @@ function meerHtml(){
   if(sub==='abonnement'&&isEigenaar()&&isAdmin())return terug+abonnementHtml();
   if(sub==='facturen'&&facturenMag())return terug+facturenHtml();
   if(sub==='tebetalen'&&betalenMag())return terug+betalenHtml();
+  if(sub==='klanten'&&betalenMag())return terug+klantenHtml();
   if(sub==='vaste'&&betalenMag())return terug+vasteHtml();
   if(sub==='hometeam'&&isAdmin())return terug+homeTeamHtml();
   if(sub==='menuind'&&isAdmin())return terug+menuIndHtml();

@@ -239,6 +239,7 @@ function meerItems() {
     ['snel', 'mLev', '🚚', 'Overtypen in de terminal', 'Per leverancier, met controle', 'leverancier terminal versunie van tol lijst bellen pdf printen', mag('bestellen') || mag('afvinken'), () => ga('leverancier')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mRoute', '🚶', 'Looproute', 'Bestellijst in de volgorde waarin je door de winkel loopt', 'looproute route pad paden volgorde lopen winkel stelling bestelvolgorde', mag('bestellen') || mag('afvinken'), () => ga('route')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mEer', '📜', 'Eerdere bestellingen', 'Terugkijken wat er per besteldag besteld is', 'eerder vorige bestellingen geschiedenis historie besteld terugkijken', mag('bestellen') || mag('afvinken'), () => { ui.eTerug = null; ga('eerder'); }],
+    ['snel', 'mLr', '🚫', 'Lege-schapronde', 'Scan lege schappen achter elkaar', 'leeg schap ronde scannen op uitverkocht', true, () => ga('leegronde')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mVop', '📉', 'Vaak op', 'Artikelen die de laatste 4 weken vaak leeg waren', 'vaak op leeg uitverkocht tekort minimum schap leeg', mag('bestellen') || mag('afvinken'), () => ga('vaakop')],
     ['snel', 'mTht', '📅', 'THT-controle', 'Houdbaarheid controleren, afprijzen en weghalen', 'tht houdbaarheid houdbaar datum over de datum afprijzen beep vervaldatum', thtMag() && !INAPP, () => ga('tht')],
     ['snel', 'mLc', '📦', 'Leverdag-check', 'Scannen of afvinken bij het uitpakken, afwijkingen en factuur', 'levering controle uitpakken ontbreekt niet geleverd', true, () => ga('levering')],
