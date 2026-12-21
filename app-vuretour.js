@@ -69,20 +69,22 @@ async function vuLeesPdf(buf) { const pdf = await (await rbPdf()).getDocument({ 
       else if (pb && (m = t.match(/^(?:(\d{3,5})\s+)?(\d{6})\s+(.+?)\s+(-?\d+)\s+(?:ST|KT|KR)\b.*\sN$/)) && !/^fles\b/i.test(m[3])) { const [, bn, art, oms] = m, n = +m[4];
         let a = VU_RT.has(bn) ? bn : VU_C[bn] || (/^9990\d\d$/.test(art) ? '9977' : null), rt = VU_RT.has(bn) ? 1 : 0, tk = '';
         if (!a) { a = vuSoort(oms); rt = /\bRET/i.test(oms) ? 1 : 0; tk = (bn || art) + ' ' + oms.replace(/\s+(HEE\w*|RET\w*)$/i, ''); }
-        if (a) f.r.push(tk ? [pb, pd, a, n, rt, tk] : [pb, pd, a, n, rt]); else (f.onb = f.onb || []).push([pb, pd, (bn || art) + ' ' + oms, n]); } }
+        if (a) f.r.push(tk ? [pb, pd, a, n, rt, tk] : [pb, pd, a, n, rt]); else (f.onb = f.onb || []).push([pb, pd, (bn || art) + ' ' + oms, n]); }
+      /* 11.77: artikelregels (btw-code niet N) voor de controle bij Levering in Bestellen */
+      else if (pb && (m = t.match(/^(?:\d{3,5}\s+)?(\d{6})\s+(.+?)\s+(-?\d+)\s+[A-Z]{2}(?:\s+-?[\d.]+,\d{2,4})+\s+[A-MO-Z]$/))) { const o = (f.a = f.a || []).find(x => x[0] === pd && x[1] === m[1]); if (o) o[2] += +m[3]; else f.a.push([pd, m[1], +m[3], m[2].slice(0, 40)]); } }
     pg.cleanup(); }
   return f; }
 const vuGetal = s => +String(s).replace(/\./g, '').replace(',', '.') || 0;
-const vuFactZet = (nr, f) => { VU.fact[nr] = { d: f.d || '', cr: f.cr ? 1 : 0, v: 3, r: f.vu ? f.r : [], eg: f.eg || 0, ...(f.et !== undefined ? { et: f.et } : {}), ...(f.vu && f.onb ? { onb: f.onb } : {}) }; };
+const vuFactZet = (nr, f) => { VU.fact[nr] = { d: f.d || '', cr: f.cr ? 1 : 0, v: 4, r: f.vu ? f.r : [], ...(f.vu && f.a ? { a: f.a } : {}), eg: f.eg || 0, ...(f.et !== undefined ? { et: f.et } : {}), ...(f.vu && f.onb ? { onb: f.onb } : {}) }; };
 /* facturen waarvan de gelezen emballage niet gelijk is aan het totaal onderaan (zonder totaal: alleen als er wel emballage gelezen is) */
 const vuNietCompleet = () => Object.entries(VU.fact).filter(([, f]) => f && f.v >= 3 && Math.abs((f.et ?? 0) - (f.eg || 0)) > 0.005);
 async function vuFactIn(files) { let n = 0, al = 0, geen = 0; toast('Facturen lezen…');
-  for (const fl of files) try { const f = await vuLeesPdf(await fl.arrayBuffer()); if (!f.vu || !f.nr) geen++; else if (VU.fact[f.nr] && VU.fact[f.nr].v === 3) al++; else { vuFactZet(f.nr, f); n++; } } catch (e) { geen++; }
+  for (const fl of files) try { const f = await vuLeesPdf(await fl.arrayBuffer()); if (!f.vu || !f.nr) geen++; else if (VU.fact[f.nr] && VU.fact[f.nr].v >= 4) al++; else { vuFactZet(f.nr, f); n++; } } catch (e) { geen++; }
   if (n) { vuKoppel(vuPakbon()); vuBewaar(); } toast(`${n ? `✓ ${n} ${n === 1 ? 'factuur' : 'facturen'} ingelezen` : 'Niets nieuws'}${al ? ` · ${al} al ingelezen` : ''}${geen ? ` · ${geen} geen factuur van Versunie` : ''}`, 5000); if (vuOpen()) renderVu(); }
 /* facturen die de nachtelijke taak uit facturen@ in de afgeschermde opslag zette */
 async function vuHaal(hand) { if (vuHaal.bezig || rbLokaal() || !navigator.onLine || !db?.retourUrl) return hand && toast('Ophalen kan alleen online'); vuHaal.bezig = 1; let n = 0;
-  try { const u = await db.retourUrl('vu/lijst.json'), j = u && await (await fetch(u)).json(), o0 = (j && Array.isArray(j.o) ? j.o : []).filter(x => x && /^[0-9a-f]{12}$/.test(x.h)).map(x => ({ h: x.h, d: String(x.d || '').slice(0, 10) })), nrs = (j && Array.isArray(j.f) ? j.f : []).map(String).filter(x => /^\d{5,12}$/.test(x) && (!VU.fact[x] || VU.fact[x].v !== 3)).slice(0, 40);
-    for (const nr of nrs) { const x = await db.retourUrl(`vu/${nr}.pdf`); if (!x) continue; try { const b = await (await fetch(x)).arrayBuffer(); if (new TextDecoder().decode(b.slice(0, 4)) !== '%PDF') continue; vuFactZet(nr, await vuLeesPdf(b)); } catch (e) { VU.fact[nr] = { d: '', cr: 0, v: 3, r: [], fout: 1 }; } n++; }
+  try { const u = await db.retourUrl('vu/lijst.json'), j = u && await (await fetch(u)).json(), o0 = (j && Array.isArray(j.o) ? j.o : []).filter(x => x && /^[0-9a-f]{12}$/.test(x.h)).map(x => ({ h: x.h, d: String(x.d || '').slice(0, 10) })), nrs = (j && Array.isArray(j.f) ? j.f : []).map(String).filter(x => /^\d{5,12}$/.test(x) && (!VU.fact[x] || !(VU.fact[x].v >= 4))).slice(0, 40);
+    for (const nr of nrs) { const x = await db.retourUrl(`vu/${nr}.pdf`); if (!x) continue; try { const b = await (await fetch(x)).arrayBuffer(); if (new TextDecoder().decode(b.slice(0, 4)) !== '%PDF') continue; vuFactZet(nr, await vuLeesPdf(b)); } catch (e) { VU.fact[nr] = { d: '', cr: 0, v: 4, r: [], fout: 1 }; } n++; }
     if (JSON.stringify(o0) !== JSON.stringify(VU.onbL || [])) { VU.onbL = o0; n = n || 0; vuBewaar(); }
     if (n) { vuKoppel(vuPakbon()); vuBewaar(); } if (hand || n) toast(n ? `✓ ${n} ${n === 1 ? 'factuur' : 'facturen'} uit facturen@ ingelezen` : 'Geen nieuwe facturen'); }
   catch (e) { if (hand) toast('Ophalen lukte niet: ' + e.message); }
@@ -223,3 +225,6 @@ async function vuClaimPdf(L, sc) {
 }
 /* 11.53: tik in een getalvakje = hele getal selecteren, typen vervangt het */
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches(':is(#vuView,#rbView) input[inputmode="numeric"]'))setTimeout(()=>{try{t.setSelectionRange(0,t.value.length)}catch(x){try{t.select()}catch(y){}}},0)});
+
+/* 11.77: gefactureerde artikelen van Versunie per leverdatum, voor Bestellen › Levering (alleen wie facturen mag zien) */
+window.waVuArt = dag => { try { if (!betalenMag()) return null; vuLaad(); const r = []; for (const [nr, f] of Object.entries(VU.fact)) if (f && !f.cr && Array.isArray(f.a)) for (const x of f.a) if (x[0] === dag) r.push({ f: nr, nr: x[1], n: x[2], oms: x[3] }); return r; } catch (e) { return null; } };
