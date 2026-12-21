@@ -138,7 +138,8 @@ function vindCode(code) {
   code = String(code || '').trim(); if (!code) return null;
   const k = S.kassa[code]; if (k && k.b) for (const b of ['vers', 'kw']) { const a = M.art[b + ':' + k.b]; if (a) return a; }
   for (const a of Object.values(M.art)) if (a.eigen && String(a.ean || '').split(/[\s,;]+/).includes(code)) return a;
-  const nr = code.replace(/^0+(?=\d{6})/, ''); const kand = [code, nr, code.length === 8 ? code.slice(0, 6) : null, /^\d{3,5}$/.test(code) ? code.padStart(6, '0') : null].filter(Boolean);
+  const nr = code.replace(/^0+(?=\d{6})/, ''), s7 = /^\d{7}$/.test(code) ? code.slice(0, 6) : null; /* 11.81: schapkaartje = 6 cijfers artikelnummer + controlecijfer */
+  const kand = [...new Set([code, nr, code.length === 8 ? code.slice(0, 6) : null, s7, s7 && s7.replace(/^0+/, ''), /^\d{3,5}$/.test(code) ? code.padStart(6, '0') : null, /^\d+$/.test(code) ? code.replace(/^0+/, '') : null].filter(Boolean))];
   for (const c of kand) { for (const b of ['vers', 'kw']) { const a = M.art[b + ':' + c]; if (a) return a; } for (const a of Object.values(M.art)) if (a.eigen && a.artNr === c) return a; }
   return null;
 }
