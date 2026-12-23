@@ -58,6 +58,11 @@ async function eigenOvernemen(a, bk) {
   if (M.min[a.key]) write('schap_min', [{ bron: bk.bron, nr: bk.nr, min: M.min[a.key] }]);
   zetAssort(bk, 'in'); log('eigen', `Boekartikel overgenomen: ${bk.naam}`); rebuild(); render(true);
 }
+function perBewerk(a) {
+  const cur = M.per && M.per[a.key] || '';
+  const ov = sheet(`<h2 style="margin:0">Bestel per</h2><p class="small">${esc(a.naam)}<br>Het advies wordt omhoog afgerond naar een veelvoud van dit getal (bijv. 24 = een hele kar). Advies 0 blijft 0. Leeg = niet afronden.</p><div class="form"><label>Bestel per (${ehTxt(a, 2)})</label><input type="number" id="bpS" inputmode="numeric" value="${cur}" placeholder="Bijv. 24"><div class="row"><button class="btn sec" data-x style="flex:1">Annuleren</button><button class="btn" id="bpO" style="flex:1">Opslaan</button></div></div>`);
+  $('#bpO').onclick = () => { const n = Math.round(C.num($('#bpS').value) || 0); write('notities', [{ sleutel: 'bp:' + a.key, tekst: n > 1 ? String(n) : '', wie: mijnNaam(), ts: new Date().toISOString() }]); M.per = M.per || {}; if (n > 1) M.per[a.key] = n; else delete M.per[a.key]; log('bestelper', `Bestel per ${a.naam}: ${n > 1 ? n : 'geen'}`); ov.remove(); render(true); };
+}
 function minBewerk(a) {
   const u = eenheid(a); const cur = M.min[a.key] || '';
   const ov = sheet(`<h2 style="margin:0">Minimale schapvoorraad</h2><p class="small">${esc(a.naam)}<br>Het advies zorgt dat er na de levering minstens zoveel in het schap ligt. Leeg = geen minimum.</p><div class="form"><label>Minimaal in het schap (${u})</label><input type="number" id="mS" inputmode="decimal" value="${cur}" placeholder="Bijv. 6"><div class="row"><button class="btn sec" data-x style="flex:1">Annuleren</button><button class="btn" id="mO" style="flex:1">Opslaan</button></div></div>`);
@@ -99,7 +104,7 @@ function extraBel(out, vandaag) {
     const arts = lijstArtikelen(od).filter(a => assStatus(a) === 'in' && !a.uit), nb = a => { const b = S.bestel[a.key + '|' + cur.besteldag]; return !(b && (b.besteld || b.aantal > 0)); };
     const verg = arts.filter(a => wk[a.key] && wk[a.key].size >= 3 && nb(a));
     if (verg.length) out.push({ ic: '🔁', t: `${odNaam(od)}: ${verg.length} ${verg.length === 1 ? 'vast artikel' : 'vaste artikelen'} nog niet besteld`, sub: 'Elke week besteld: ' + namen(verg), ga: od, extra: 1 });
-    const fo = arts.filter(a => (M.actieArt[a.key] || []).some(p => p.folder && p.zon >= cur.L && p.mon < (cur.L2 || C.add(cur.L, 7))) && nb(a));
+    const fo = arts.filter(a => (M.actieArt[a.key] || []).some(p => p.folder && p.zon >= cur.L && p.mon < (cur.L2 || C.add(cur.L, 7))) && nb(a) && (C.advies(M, a.key, cur, vrVan(a.key), bestellingenVan(a.key)).adv || 0) >= 1);
     if (fo.length) out.push({ ic: '📰', t: `${odNaam(od)}: ${fo.length} folderartikel${fo.length === 1 ? '' : 'en'} zonder bestelling`, sub: namen(fo), ga: od, extra: 1 });
   }
   const gezien = new Set();

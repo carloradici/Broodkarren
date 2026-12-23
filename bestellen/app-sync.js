@@ -153,7 +153,7 @@ window.addEventListener('offline', () => { online = false; setSync(); });
 
 function rebuild() {
   M = C.buildModel({ dagen: S.dagen, kassa: S.kassa, boeken: S.boeken, acties: alleActies(), agenda: S.agenda, inst: S.inst, vandaag: C.today(), eigen: Object.values(S.eigen || {}) });
-  M.min = S.min || {};
+  M.min = S.min || {}; M.per = {}; for (const k in S.notities || {}) if (k.startsWith('bp:') && +S.notities[k].tekst > 1) M.per[k.slice(3)] = +S.notities[k].tekst;
   M.derv = {}; const grens = C.add(C.today(), -28); for (const r of Object.values(S.derving || {})) if (r.dag >= grens && r.soort === 'weg') M.derv[r.bron + ':' + r.nr] = (M.derv[r.bron + ':' + r.nr] || 0) + (+r.aantal || 0);
   M.dervSchat = schatDerving();
   naModel(); boModel();

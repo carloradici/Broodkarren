@@ -587,8 +587,8 @@ C.advies = (M, key, lv, voorraad, bestellingen) => {
   const zeker = stock !== null && !(voorraad && voorraad.schat), drempel = zeker ? 0.3 : stock !== null || min ? 0.6 : 1.5; // 1.49: voorraad onbekend en maar 1 nodig → even kijken
   const reken = nd => { const nt = stock !== null ? Math.max(0, nd + min - Math.max(0, stock)) : Math.max(nd, min), xx = nt / he; let ad = xx < drempel ? 0 : Math.max(1, Math.round(xx)); if (!ad && stock !== null && nt >= 1) ad = 1; return [nt, xx, ad]; }; /* 11.71: voorraad raakt op = minstens 1 */
   const ruw = reken(need)[2], lf = M.leer ? M.leer(key) : 1; need *= lf; let [netto, x, adv] = reken(need); /* 11.73: geleerde factor uit jouw bestellingen */
-  const mL = !min && M.minLeer ? M.minLeer(key) : 0; if (adv > 0 && mL > adv) adv = mL; const boMin = M.boMin ? M.boMin(key, lv) : 0; if (boMin > adv) adv = boMin;
-  return { ruw, lf, mL, need, stock, netto, adv, twijfel: !adv && x >= 0.3, schat: !!(voorraad && voorraad.schat), he, min, derv, dervKorting, perHE: !!(a && a.perHE), days, kg: !!(M.keys[key] && M.keys[key].kg), weer, houdb, leegN, leegBoost, start: (!M.keys[key] || M.keys[key].first < 0) && !!M.startBasis && need > 0 };
+  const mL = !min && M.minLeer ? M.minLeer(key) : 0; if (adv > 0 && mL > adv) adv = mL; const boMin = M.boMin ? M.boMin(key, lv) : 0; if (boMin > adv) adv = boMin; const per = M.per && M.per[key] > 1 ? +M.per[key] : 0; if (per && adv > 0) adv = Math.ceil(adv / per) * per;
+  return { per, ruw, lf, mL, need, stock, netto, adv, twijfel: !adv && x >= 0.3, schat: !!(voorraad && voorraad.schat), he, min, derv, dervKorting, perHE: !!(a && a.perHE), days, kg: !!(M.keys[key] && M.keys[key].kg), weer, houdb, leegN, leegBoost, start: (!M.keys[key] || M.keys[key].first < 0) && !!M.startBasis && need > 0 };
 };
 // weekoverzicht: laatste 3 volle weken + lopende week + Gd
 C.weekTabel = (M, key) => {

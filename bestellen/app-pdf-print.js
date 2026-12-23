@@ -144,15 +144,17 @@ function takenRijen(auto) {
     + (tel.length ? rij('🔢', `${nTel} artikel${nTel === 1 ? '' : 'en'} tellen`, esc(tel.map(x => x.t.split(':')[0]).join(', ')), 'data-tktel="1"') : '')
     + rest.map(x => rij(x.ic, x.t, esc(x.sub), `data-tka="${auto.indexOf(x)}"`)).join('');
 }
+function vdgOpen() { try { return localStorage.getItem('cba-vdgopen') === C.today(); } catch (e) { return false; } }
 function takenHomeHtml() {
   const auto = autoTaken(), hand = openTaken(); if (!auto.length && !hand.length) return mag('o_agf') || mag('o_vers') || mag('o_kw') ? `<div class="blk takenblok leeg"><b>✓ Alles gedaan voor vandaag</b></div>` : '';
-  const van = [...new Set(hand.map(r => r.wie).filter(Boolean))];
-  return `<div class="blk takenblok"><h2>Vandaag</h2>${takenRijen(auto)}${hand.length ? `<button class="belrij" data-tkh="1"><span class="ic">✅</span><span><b>${hand.length} ${hand.length === 1 ? 'taak' : 'taken'}${van.length === 1 ? ' van ' + esc(van[0]) : ''}</b><small>${esc(hand[0].tekst)}${hand.length > 1 ? ' …' : ''}</small></span><span class="pijl">›</span></button>` : ''}</div>`;
+  const van = [...new Set(hand.map(r => r.wie).filter(Boolean))], n = auto.length + hand.length, open = vdgOpen();
+  return `<div class="blk takenblok${open ? '' : ' dicht'}"><button class="tkkop" data-tkkop="1"><h2>Vandaag</h2><span>${n} ${n === 1 ? 'taak' : 'taken'} ${open ? '▾' : '▸'}</span></button>${open ? takenRijen(auto) + (hand.length ? `<button class="belrij" data-tkh="1"><span class="ic">✅</span><span><b>${hand.length} ${hand.length === 1 ? 'taak' : 'taken'}${van.length === 1 ? ' van ' + esc(van[0]) : ''}</b><small>${esc(hand[0].tekst)}${hand.length > 1 ? ' …' : ''}</small></span><span class="pijl">›</span></button>` : '') : ''}</div>`;
 }
 function takenHomeEvents(v) {
   const auto = autoTaken();
   v.querySelectorAll('[data-tka]').forEach(b => b.onclick = () => { const x = auto[+b.dataset.tka]; if (!x) return; if (x.bsub) ui.bsub = x.bsub; ga(x.ga); if (x.bsub) { ui.bsub = x.bsub; render(); } });
   v.querySelectorAll('[data-tkok]').forEach(b => b.onclick = () => taakKlaar(b.dataset.tkok));
+  v.querySelectorAll('[data-tkkop]').forEach(b => b.onclick = () => { try { localStorage.setItem('cba-vdgopen', vdgOpen() ? '' : C.today()); } catch (e) {} render(); });
   v.querySelectorAll('[data-tktel]').forEach(b => b.onclick = () => ga('tellen'));
   v.querySelectorAll('[data-tkh]').forEach(b => b.onclick = () => ga('taken'));
 }

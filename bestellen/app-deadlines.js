@@ -222,6 +222,7 @@ function kaart(a, bd, laatste) {
   const dagenTxt = ad.days.length ? ad.days.map(d => C.DAGEN[C.wd(d)]).join(', ') : '';
   let why = `Verwacht ${dagenTxt}: <b>${C.fmt(ad.need)} ${u}</b>`;
   if (ad.min) why += ` · min. schap ${C.fmt(ad.min)}`;
+  if (ad.per && ad.adv) why += ` · afgerond: bestel per ${ad.per}`;
   if (ad.lf && ad.lf !== 1) why += ` · ${ad.lf > 1 ? '📈 je bestelt meestal meer' : '📉 je bestelt meestal minder'}: advies ×${C.fmt(ad.lf)}`;
   if (ad.mL && ad.adv === ad.mL && ad.mL > (ad.ruw || 0)) why += ` · minimaal ${C.fmt(ad.mL)} ${ehTxt(a, ad.mL)} (zo bestel je het meestal)`;
   if (ad.derv) why += M.dervSchat && M.dervSchat[a.key] ? ` · geschatte derving 4 wk ${C.fmt(ad.derv)} (besteld ${C.fmt(M.dervSchat[a.key].besteld)}, verkocht ${C.fmt(M.dervSchat[a.key].verkocht)}${ad.dervKorting ? `, advies −${Math.round(ad.dervKorting * 100)}%` : ''})` : ` · derving 4 wk ${C.fmt(ad.derv)}${ad.dervKorting ? ` (advies −${Math.round(ad.dervKorting * 100)}%)` : ''}`;
@@ -256,7 +257,7 @@ function kaart(a, bd, laatste) {
   ${onder}
   <div class="kaartmeer">${prijsInfo ? `<div class="lbls">${prijsInfo}</div>` : ''}<div class="meta">${routeChip(a)}${a.cons ? 'prijs ' + C.eur(a.cons) : ''}${mag('inkoop') && a.ink ? ' · inkoop ' + C.eur(a.ink) : ''}${a.bst && a.bst !== '0' && !a.eigen ? ' · bestelnr ' + esc(a.bst) : ''}</div>
   ${k ? tbl : '<div class="hint">Nog geen verkoop van dit artikel.</div>'}
-  ${!(a.uit || san || niet) ? `<div class="why">${why}</div>${rB ? `<button class="minlink" data-min="1">Min. schap: ${M.min[a.key] ? C.fmt(M.min[a.key]) + ' ' + u : 'niet ingesteld'} ✎</button>` : ''}` : ''}
+  ${!(a.uit || san || niet) ? `<div class="why">${why}</div>${rB ? `<button class="minlink" data-min="1">Min. schap: ${M.min[a.key] ? C.fmt(M.min[a.key]) + ' ' + u : 'niet ingesteld'} ✎</button><button class="minlink" data-bper="1">Bestel per: ${M.per && M.per[a.key] ? M.per[a.key] + ' ' + ehTxt(a, M.per[a.key]) : 'niet ingesteld'} ✎</button>` : ''}` : ''}
   <div class="kaartvoet">${rT && !telT && !a.uit ? '<button class="link" data-telnu="1">🔢 Tellen</button>' : ''}<button class="link" data-not="1">📝 Notitie</button><button class="link" data-sf="1">📷 Schapfoto${(S.notities['sf:' + a.key] || {}).tekst ? ' ✓' : ''}</button>${mag('tellen') && !a.uit ? '<button class="link" data-derv="1">🗑️ Derving</button><button class="link" data-leeg="1">🚫 Schap leeg</button>' : ''}</div>${assKnop ? `<div class="kaartvoet san">${assKnop}</div>` : ''}</div></div>`;
 }
 async function onKaartKlik(e) {
@@ -270,6 +271,7 @@ async function onKaartKlik(e) {
   if (e.target.dataset.not !== undefined) return notitieBewerk('a:' + key, a.naam);
   if (e.target.dataset.sf !== undefined) return schapFoto(a);
   if (e.target.dataset.min !== undefined) return minBewerk(a);
+  if (e.target.dataset.bper !== undefined) return perBewerk(a);
   if (e.target.dataset.derv !== undefined) return dervingInvoer(a);
   if (e.target.dataset.leeg !== undefined) return leegMelden(a);
   if (e.target.dataset.eigover) return eigenOvernemen(a, M.art[e.target.dataset.eigover]);
