@@ -128,8 +128,6 @@ function renderLijst(od, soft) {
   ${beginner() || !mag('bestellen') ? '' : `<div class="segment licht modus">${[['todo', 'Nog te bestellen'], ['alles', 'Alle artikelen']].concat(cur ? [['besteld', `Besteld (${alleArts.filter(a => (S.bestel[a.key + '|' + cur.besteldag] || {}).besteld).length})`]] : []).map(([k, l]) => `<button class="${ui.modus === k ? 'aan' : ''}" data-mod="${k}">${l}</button>`).join('')}${ui.modus === 'advies' || ui.modus === 'acties' ? `<button class="aan" data-mod="alles">${ui.modus === 'advies' ? 'Met advies' : 'Acties'} ✕</button>` : ''}</div>`}${cur && !leeg ? telVraagHtml(od, cur) : ''}${!ui.q && ui.modus !== 'besteld' && alleArts.length > 8 ? `<button class="btn sm sec klapalles" id="klapA">${dicht.size ? '▾ Alles uitklappen' : '▸ Alles inklappen'}</button>` : ''}</div>`;
   if (leeg) html += `<div class="blk leegblok"><h2>Nog geen bestelboek of verkoopcijfers</h2><p class="small">${!boek ? `Het bestelboek van ${bron === 'vers' ? 'Versunie' : 'Van Tol'} ontbreekt. ` : ''}${!M.dagLijst.length ? 'Er zijn nog geen dag-exports uit CasPos. ' : ''}${mag('upload') ? 'Upload ze via Kantoor, daarna zie je hier het advies.' : 'De beheerder zet dit klaar. Daarna zie je hier het advies.'}</p>${mag('upload') ? '<button class="btn" id="naarBeheer" style="width:100%">Naar Kantoor</button>' : ''}</div>`;
   else { const last = M.dagLijst[M.dagLijst.length - 1]; const oud = C.diff(last, C.today()); if (oud > 2 && (isBeheer() || mag('upload'))) html += `<div class="banner warn"><h3>Verkoop t/m ${C.fmtDag(last)}</h3><div class="sub">De laatste dag-export is ${oud} dagen oud. Het advies is minder nauwkeurig.</div></div>`; }
-  const t = (() => { let n = 0, u = 0; if (boek) { n = (boek.nieuw || []).filter(nr => M.art[bron + ':' + nr] && onderdeelVan(M.art[bron + ':' + nr]) === od).length; u = (boek.uit || []).filter(a => !a.arch && !S.schapOk.has(bron + ':' + a.nr) && M.art[bron + ':' + a.nr] && onderdeelVan(M.art[bron + ':' + a.nr]) === od).length; } for (const k in S.assort) { const r = S.assort[k], a = M.art[k]; if (!a || onderdeelVan(a) !== od || r.schap_ok) continue; if (r.status === 'gesaneerd') u++; if (r.status === 'in' && r.opgenomen) n++; } return { n, u }; })();
-  if (t.n || t.u) html += `<div class="banner"><h3><span>Assortiment gewijzigd</span><button class="btn sm sec" id="assT">Bekijk</button></h3><div class="sub">${t.n} nieuw · ${t.u} schap opnieuw indelen</div></div>`;
   if (cur && !leeg) html += boBanner(alleArts, cur);
   let arts = alleArts.filter(a => zichtbaar(a, cur)), nulVan = -1;
   let extraNaam = 'Zonder advies';
@@ -147,7 +145,6 @@ function renderLijst(od, soft) {
   $('#lijstMenu').onclick = () => lijstMenu(od, cur, arts, bdSleutel);
   const tv = $('#telV'); if (tv) tv.onclick = () => telModus(od, telKeuze(od, cur).open.map(k => M.art[k]).filter(Boolean));
   const q = $('#q'); q.oninput = () => { if (!q.value.trim() && ui.vanScan) return terugNaLijst(ui.vanScan.key); ui.q = q.value.trim(); clearTimeout(q._t); q._t = setTimeout(render, 250); };
-  const at = $('#assT'); if (at) at.onclick = () => ga('assort');
   const kb = $('#klaarB'); if (kb) kb.onclick = () => allesBesteld(od, cur); const tb = $('#termB'); if (tb) tb.onclick = () => terminalModus(od, cur);
   $('#scanB').onclick = () => scanStart(od);
   const kh = $('#klaarHome'); if (kh) kh.onclick = () => ga('home');

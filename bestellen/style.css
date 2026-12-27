@@ -803,3 +803,4 @@ body.thtdeel nav.tabs,body.thtdeel #terugB{display:none!important}body.thtdeel .
 .wrapchips{flex-wrap:wrap;overflow:visible}.wrapchips .chip{flex:0 0 auto;min-width:0;width:auto}
 .tkkop{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;cursor:pointer;gap:10px}.tkkop span{font-weight:600;opacity:.8;white-space:nowrap}.takenblok.dicht .tkkop h2{margin:0}
 .minlink+.minlink{display:block;margin-top:6px}
+.takenblok.dicht{padding:8px 16px}.assHome h2{margin:0 0 4px}.assHome .belrij:last-child{border-bottom:0}
