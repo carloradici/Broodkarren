@@ -676,5 +676,5 @@ setInterval(()=>{const was=!!L.sessie;controleerSessie();if(was&&!L.sessie){werk
 
 
 /* 11.65: melding opent in de open app zonder nieuwe geschiedenis-stap; oude stap van iOS terug = opnieuw laden */
-function gaUrl(s){try{const u=new URL(s,location.href);if(u.origin!==location.origin)return;const d=u.searchParams.get('deel');if(d)deelUrl=d;history.replaceState(null,'',location.pathname+u.hash);volgHash();render()}catch(e){}}
+function gaUrl(s){try{const u=new URL(s,location.href);if(u.origin!==location.origin)return;const d=u.searchParams.get('deel');if(d)deelUrl=d;doelZet(d,u.hash);history.replaceState(null,'',location.pathname+u.hash);volgHash();render()}catch(e){}}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

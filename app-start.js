@@ -6,20 +6,21 @@ if(window.ReactNativeWebView||window.__BEGINSTAAT__!==undefined)document.querySe
 for(const d of Object.keys(S.derving))borgHistorie(d);
 if(!document.hidden)controleerSessie();
 weerLaden();
-function volgHash(){const h=location.hash;if(!L.sessie||!h)return;const weg=()=>history.replaceState(null,'',location.pathname+location.search);
+function volgHash(){const h=location.hash;if(!L.sessie||!h)return;const weg=()=>{history.replaceState(null,'',location.pathname+location.search);doelWeg()};
   if(h==='#materiaal'){deelNaar('materiaal');tab='meer';sub='materiaal';weg();render()}
   if(h==='#vuretour'&&betalenMag()){deelNaar('vuretour');tab='meer';sub='vuretour';weg();render()} // 11.02: pushmelding nieuwe Versunie-facturen
   if(h==='#rvm'&&mag('rvm')){deel='statiegeld';tab='home';sub=null;weg();render()}
   if(h.startsWith('#rvmeld')&&mag('rvm')){RV.mf={soort:'vast',t:'',code:decodeURIComponent(h.split(':')[1]||''),foto:null};deel='statiegeld';tab='meer';sub='rvmeld';weg();render()}
   if((h==='#rvarchief'||h==='#rvrapport')&&mag('rvm')){deel='statiegeld';tab=isAdmin()?'rapport':'home';sub=null;weg();render()}
-  else if(h==='#berichten'){tab='meer';sub='berichten';weg();render()}
-  else if(h==='#tebetalen'){weg();if(betalenMag()){tab='meer';sub='tebetalen';tbTab='planning';render()}}
-  else if(h==='#uren'){weg();if(urenMag()){tab='uren';urenView='klok';sub=null;render()}}
-  else if(h==='#checklists'){weg();tab='check';sub=null;clDatum=null;render()}
-  else if(h.startsWith('#chat-')){const id=decodeURIComponent(h.slice(6));weg();tab='meer';sub='berichten';render();if(S.berichten[id])openChat(id)}
-  else if(h==='#levering'){weg();tab='lijst';sub=null;datum=iso();volgVandaag=true;render();if(mag('vinken')&&!S.levering[iso()])openLevering()}
-  else if(h==='#weekoverzicht'&&isAdmin()){weg();tab='meer';sub='weekoverzicht';woWeek=null;render()}}
-window.addEventListener('hashchange',volgHash);setTimeout(volgHash,300);
+  else if(h==='#berichten'){deelNaar('berichten');tab='meer';sub='berichten';weg();render()}
+  else if(h==='#tebetalen'){weg();if(betalenMag()){deelNaar('tebetalen');tab='meer';sub='tebetalen';tbTab='planning';render()}}
+  else if(h==='#uren'){weg();if(urenMag()){if(delen().includes('kantoor'))deel='kantoor';tab='uren';urenView='klok';sub=null;render()}}
+  else if(h==='#checklists'){weg();if(!['brood','bestellen'].includes(deelKies()))deel=delen().includes('brood')?'brood':'bestellen';tab='check';sub=null;clDatum=null;render()}
+  else if(h.startsWith('#chat-')){const id=decodeURIComponent(h.slice(6));weg();deelNaar('berichten');tab='meer';sub='berichten';render();if(S.berichten[id])openChat(id)}
+  else if(h==='#levering'){weg();if(delen().includes('brood'))deel='brood';tab='lijst';sub=null;datum=iso();volgVandaag=true;render();if(mag('vinken')&&!S.levering[iso()])openLevering()}
+  else if(h==='#weekoverzicht'&&isAdmin()){weg();deelNaar('weekoverzicht');tab='meer';sub='weekoverzicht';woWeek=null;render()}
+  if(location.hash===h)weg()}
+window.addEventListener('hashchange',()=>{if(!L.sessie&&location.hash.length>1)doelZet(null,location.hash);volgHash()});setTimeout(volgHash,300);
 document.body.insertAdjacentHTML('beforeend','<div id="cijferblok2" class="cijferblok2" role="dialog" aria-label="Cijfers invoeren"></div>');
 setTimeout(()=>{if(L.sessie&&mag('vinken'))ocrVoorbereiden()},15000);
 setTimeout(()=>{if(L.sessie&&betalenMag())vlReLees()},20000);

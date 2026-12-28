@@ -10,7 +10,9 @@ function dagNaamLang(d){const x=vanIso(d);return x.toLocaleDateString('nl-NL',{w
 function maandag(d){const x=vanIso(d),w=(x.getDay()+6)%7;return plusDagen(d,-w)}
 rapWeek=maandag(iso());
 
+let volgVoor=null;
 function render(){
+  if(!L.sessie)volgVoor=null;else if(L.sessie!==volgVoor){volgVoor=L.sessie;setTimeout(volgHash,60)}
   if(sub==='vuretour'&&vuOpen()&&(vuUi.ed||document.activeElement?.closest?.('#vuView,.rbov')))return; // 11.00: Versunie-bon niet wissen tijdens invullen
   if(sub==='vtretour'&&rbOpen()&&(rbUi.rbEdit||document.activeElement?.closest?.('#rbView,.rbov')))return; // 10.72: retourbon niet wissen tijdens invullen
   const m=document.getElementById('scherm');pasThemaToe();_render();const merk=!!m.querySelector('.merkscherm');document.getElementById('app').classList.toggle('merkmodus',merk);
