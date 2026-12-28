@@ -606,6 +606,8 @@ C.weekTabel = (M, key) => {
   const gd = []; for (let d = 0; d < 7; d++) { const b = s ? C.basis(M, key, d, M.vandaag) : 0; gd.push(b === null ? 0 : b); }
   return { rows, gd, gwt: gd.reduce((a, b) => a + b, 0) };
 };
+C.actieLater = (M, key) => { const l = M.actieArt[key]; if (!l) return []; const mon = C.monday(M.vandaag), van = C.add(mon, 14), tot = C.add(mon, 63); const z = new Set();
+  return l.filter(p => p.mon >= van && p.mon < tot).sort((a, b) => a.mon.localeCompare(b.mon)).filter(p => !z.has(p.mon) && z.add(p.mon)).map(p => ({ week: p.week, mon: p.mon, zon: p.zon, folder: p.folder, over: Math.round(C.diff(mon, p.mon) / 7) })); };
 C.actieLabel = (M, key) => {
   const l = M.actieArt[key]; if (!l) return null; const mon = C.monday(M.vandaag); const res = [];
   for (const p of l) {
