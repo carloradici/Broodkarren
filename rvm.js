@@ -1,6 +1,7 @@
 /* 11.88 (Bart/Popitin 28-12): actieve plaatsing = end_ms leeg; anders de nieuwste */
 const plEnd = (x) => { const a = x?.additionalInfo || {}, v = x?.end_ms ?? a.end_ms ?? a.endMs ?? (Number(x?.endTimeMs) > 0 ? x.endTimeMs : null); return v === "" || v == null || Number(v) === 0 ? 0 : (Number(v) || 1); };
 const plStart = (x) => { const a = x?.additionalInfo || {}; return Number(x?.start_ms ?? a.start_ms ?? a.startMs ?? (Number(x?.startTimeMs) > 0 ? x.startTimeMs : 0)) || Number(x?.createdTime) || 0; };
+const plVerrijk = async (l, get) => { await Promise.all((l || []).slice(0, 10).map(async (x) => { const id = x?.id?.id; if (!id) return; const p = "/api/plugins/telemetry/ENTITY_VIEW/" + id + "/values/"; const [a, t] = await Promise.all([get(p + "attributes").catch(() => null), get(p + "timeseries").catch(() => null)]); const z = (re) => { const q = Array.isArray(a) ? a.find((k) => re.test(String(k?.key || ""))) : null; if (q) return ["attr", q.value]; const k = t && typeof t === "object" ? Object.keys(t).find((k) => re.test(k)) : null; return k ? ["ts", (t[k] || [])[0]?.value] : null; }; const e = z(/end_?ms$/i), s = z(/start_?ms$/i); if (e) { x.end_ms = e[1] ?? ""; x._bron = e[0]; } if (s && Number(s[1]) > 0) x.start_ms = s[1]; })); return l; };
 const plKies = (l) => { const s = (a, b) => plStart(b) - plStart(a) || String(b.name || "").localeCompare(String(a.name || "")), act = l.some(plEnd) ? l.filter((x) => !plEnd(x)).sort(s) : []; return act[0] ? Object.assign({}, act[0], { _act: 1 }) : (l.slice().sort(s)[0] || null); };
 // Coop Winkelapp – statiegeld-automaat (Popitin, ThingsBoard) alleen lezen via de server (Supabase Edge Function "rvm"). 10.96.
 // Alleen een gekoppeld toestel van de winkel (JWT + mijn_winkels, en BROOD_WINKEL als dat geheim staat). Sleutel = geheim TB_SLEUTEL, nooit op de toestellen.
@@ -38,7 +39,8 @@ export function start(createClient) {
         pak(["/api/user/devices" + pg, ...(cid ? ["/api/customer/" + cid + "/devices" + pg] : ["/api/tenant/devices" + pg])], "DEVICE"),
         pak(["/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", ...(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg])], "ENTITY_VIEW"), // 10.103: plaatsingen (Popitin, mail Mendel 30-11)
         pak(cid ? ["/api/customer/" + cid + "/assets" + pg] : ["/api/tenant/assets" + pg], "ASSET")]);
-        ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), ct: Number(d?.createdTime || 0), st: x.t === "ENTITY_VIEW" ? plStart(d) : 0, end: x.t === "ENTITY_VIEW" ? plEnd(d) : 0, label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
+        await plVerrijk(L[1].l, (p) => tb(p, "plaatsing")).catch(() => null);
+        ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), ct: Number(d?.createdTime || 0), st: x.t === "ENTITY_VIEW" ? plStart(d) : 0, end: x.t === "ENTITY_VIEW" ? plEnd(d) : 0, bron: x.t === "ENTITY_VIEW" ? (d._bron || "") : "", label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
         if (!ents.length && L[0].fout) throw L[0].fout;
         KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
@@ -119,7 +121,7 @@ export function start(createClient) {
         // 10.128: vulling (BiB) per uur, 32 dagen, voor voorspelling en legen
         const vk = ks.find((k) => /_live_fill$/.test(k)), vul = !alleenPl && vk && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: vk, startTs: String(nu - 32 * 864e5), endTs: String(nu), interval: "3600000", agg: "MAX", limit: "1000" }), "vulling").then((r) => ((r || {})[vk] || []).map((x) => [Number(x.ts) || 0, Number(x.value)])).catch(() => []) : [];
         const [evL, flL, ap, vulL] = await Promise.all([h(ev), h(fl), apQ(), vul]);
-        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, vul: alleenPl ? undefined : vulL, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ct: pl.ct || 0, st: pl.st || pl.ct || 0, act: !!plA, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
+        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, vul: alleenPl ? undefined : vulL, pl: pl ? { id: pl.id, naam: pl.naam || pl.label, ct: pl.ct || 0, st: pl.st || pl.ct || 0, act: !!plA, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
       }
       const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
       if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);

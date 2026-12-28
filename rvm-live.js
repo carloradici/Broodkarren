@@ -1,6 +1,7 @@
 /* 11.88 (Bart/Popitin 28-12): actieve plaatsing = end_ms leeg; anders de nieuwste */
 const plEnd = (x) => { const a = x?.additionalInfo || {}, v = x?.end_ms ?? a.end_ms ?? a.endMs ?? (Number(x?.endTimeMs) > 0 ? x.endTimeMs : null); return v === "" || v == null || Number(v) === 0 ? 0 : (Number(v) || 1); };
 const plStart = (x) => { const a = x?.additionalInfo || {}; return Number(x?.start_ms ?? a.start_ms ?? a.startMs ?? (Number(x?.startTimeMs) > 0 ? x.startTimeMs : 0)) || Number(x?.createdTime) || 0; };
+const plVerrijk = async (l, get) => { await Promise.all((l || []).slice(0, 10).map(async (x) => { const id = x?.id?.id; if (!id) return; const p = "/api/plugins/telemetry/ENTITY_VIEW/" + id + "/values/"; const [a, t] = await Promise.all([get(p + "attributes").catch(() => null), get(p + "timeseries").catch(() => null)]); const z = (re) => { const q = Array.isArray(a) ? a.find((k) => re.test(String(k?.key || ""))) : null; if (q) return ["attr", q.value]; const k = t && typeof t === "object" ? Object.keys(t).find((k) => re.test(k)) : null; return k ? ["ts", (t[k] || [])[0]?.value] : null; }; const e = z(/end_?ms$/i), s = z(/start_?ms$/i); if (e) { x.end_ms = e[1] ?? ""; x._bron = e[0]; } if (s && Number(s[1]) > 0) x.start_ms = s[1]; })); return l; };
 const plKies = (l) => { const s = (a, b) => plStart(b) - plStart(a) || String(b.name || "").localeCompare(String(a.name || "")), act = l.some(plEnd) ? l.filter((x) => !plEnd(x)).sort(s) : []; return act[0] ? Object.assign({}, act[0], { _act: 1 }) : (l.slice().sort(s)[0] || null); };
 // Coop Winkelapp – statiegeld-automaat live (10.108): websocket van de app naar deze functie, en van hier naar Popitin (ThingsBoard).
 // Alleen lezen: alleen een abonnement op de laatste waarden van de eigen plaatsing. Sleutel = geheim TB_SLEUTEL, nooit op de telefoon.
@@ -25,7 +26,7 @@ export function start(createClient) {
         if (!w || !mijn.some((x) => x.id === w) || (VAST && w !== VAST) || !key) return stop("geen-toegang");
         const H = { "X-Authorization": "ApiKey " + key };
         const r = await fetch("https://" + TB + "/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", { headers: H, redirect: "manual" });
-        const pl = r.ok ? plKies(((await r.json()).data || []).filter((x) => UUID.test(String(x?.id?.id || "")))) : null;
+        const pl = r.ok ? plKies(await plVerrijk(((await r.json()).data || []).filter((x) => UUID.test(String(x?.id?.id || ""))), async (p) => { const q = await fetch("https://" + TB + p, { headers: H, redirect: "manual" }); if (!q.ok) throw new Error(""); return q.json(); })) : null;
         if (!pl) return stop("geen-live");
         const wacht = setTimeout(() => stop("geen-live"), 1e4);
         // @ts-ignore Deno: headers bij de websocket-handdruk
