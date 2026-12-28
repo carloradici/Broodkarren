@@ -1,3 +1,7 @@
+/* 11.88 (Bart/Popitin 28-12): actieve plaatsing = end_ms leeg; anders de nieuwste */
+const plEnd = (x) => { const a = x?.additionalInfo || {}, v = x?.end_ms ?? a.end_ms ?? a.endMs ?? (Number(x?.endTimeMs) > 0 ? x.endTimeMs : null); return v === "" || v == null || Number(v) === 0 ? 0 : (Number(v) || 1); };
+const plStart = (x) => { const a = x?.additionalInfo || {}; return Number(x?.start_ms ?? a.start_ms ?? a.startMs ?? (Number(x?.startTimeMs) > 0 ? x.startTimeMs : 0)) || Number(x?.createdTime) || 0; };
+const plKies = (l) => { const s = (a, b) => plStart(b) - plStart(a) || String(b.name || "").localeCompare(String(a.name || "")), act = l.some(plEnd) ? l.filter((x) => !plEnd(x)).sort(s) : []; return act[0] ? Object.assign({}, act[0], { _act: 1 }) : (l.slice().sort(s)[0] || null); };
 // Coop Winkelapp – statiegeld-automaat live (10.108): websocket van de app naar deze functie, en van hier naar Popitin (ThingsBoard).
 // Alleen lezen: alleen een abonnement op de laatste waarden van de eigen plaatsing. Sleutel = geheim TB_SLEUTEL, nooit op de telefoon.
 // Lukt de verbinding met Popitin niet binnen 10 s, dan krijgt de app {fout:"geen-live"} en ververst hij zelf elke 5 s.
@@ -21,7 +25,7 @@ export function start(createClient) {
         if (!w || !mijn.some((x) => x.id === w) || (VAST && w !== VAST) || !key) return stop("geen-toegang");
         const H = { "X-Authorization": "ApiKey " + key };
         const r = await fetch("https://" + TB + "/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", { headers: H, redirect: "manual" });
-        const pl = r.ok ? ((await r.json()).data || []).filter((x) => UUID.test(String(x?.id?.id || ""))).sort((a, b) => (Number(b.createdTime) || 0) - (Number(a.createdTime) || 0) || String(b.name || "").localeCompare(String(a.name || "")))[0] : null;
+        const pl = r.ok ? plKies(((await r.json()).data || []).filter((x) => UUID.test(String(x?.id?.id || "")))) : null;
         if (!pl) return stop("geen-live");
         const wacht = setTimeout(() => stop("geen-live"), 1e4);
         // @ts-ignore Deno: headers bij de websocket-handdruk
