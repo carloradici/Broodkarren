@@ -21,7 +21,7 @@ export function start(createClient) {
         if (!w || !mijn.some((x) => x.id === w) || (VAST && w !== VAST) || !key) return stop("geen-toegang");
         const H = { "X-Authorization": "ApiKey " + key };
         const r = await fetch("https://" + TB + "/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", { headers: H, redirect: "manual" });
-        const pl = r.ok ? ((await r.json()).data || []).filter((x) => UUID.test(String(x?.id?.id || ""))).sort((a, b) => String(b.name || "").localeCompare(String(a.name || "")))[0] : null;
+        const pl = r.ok ? ((await r.json()).data || []).filter((x) => UUID.test(String(x?.id?.id || ""))).sort((a, b) => (Number(b.createdTime) || 0) - (Number(a.createdTime) || 0) || String(b.name || "").localeCompare(String(a.name || "")))[0] : null;
         if (!pl) return stop("geen-live");
         const wacht = setTimeout(() => stop("geen-live"), 1e4);
         // @ts-ignore Deno: headers bij de websocket-handdruk

@@ -286,7 +286,7 @@ Deno.serve(async (req) => {
       if (TBK && !body.test && body.soort !== "update" && (!VASTW || winkel.id === VASTW) && await rvLock()) {
         try {
           const tb = async (p) => { const r = await fetch("https://dashboard.popitin.nl" + p, { method: "GET", headers: { "X-Authorization": "ApiKey " + TBK.trim() }, redirect: "manual" }); if (!r.ok) throw new Error("popitin " + r.status); return await r.json(); };
-          const pl = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))).sort((a, b) => String(b.name || "").localeCompare(String(a.name || "")))[0];
+          const pl = ((await tb("/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC")).data || []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x?.id?.id || ""))).sort((a, b) => (Number(b.createdTime) || 0) - (Number(a.createdTime) || 0) || String(b.name || "").localeCompare(String(a.name || "")))[0];
           if (pl) {
             const L = (await tb("/api/plugins/telemetry/ENTITY_VIEW/" + pl.id.id + "/values/timeseries")) || {};
             const k = Object.keys(L).find((x) => !/^kpi_|master_change|_live_faults$/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, "")) && /^live_fill$|bib|vul/i.test(x.replace(/^popitin_placement_[0-9a-f]+_?/i, ""))), v = k ? parseFloat(L[k]?.[0]?.value) : NaN;

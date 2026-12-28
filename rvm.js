@@ -34,7 +34,7 @@ export function start(createClient) {
         pak(["/api/user/devices" + pg, ...(cid ? ["/api/customer/" + cid + "/devices" + pg] : ["/api/tenant/devices" + pg])], "DEVICE"),
         pak(["/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", ...(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg])], "ENTITY_VIEW"), // 10.103: plaatsingen (Popitin, mail Mendel 30-11)
         pak(cid ? ["/api/customer/" + cid + "/assets" + pg] : ["/api/tenant/assets" + pg], "ASSET")]);
-        ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
+        ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), ct: Number(d?.createdTime || 0), label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
         if (!ents.length && L[0].fout) throw L[0].fout;
         KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
@@ -108,14 +108,14 @@ export function start(createClient) {
       if (doe === "scherm") {
         const nu = Date.now(), van = Number(q.get("van")), tot = Number(q.get("tot")), alleenPl = q.get("alleen") === "pl";
         if (!(van > nu - 32 * 864e5) || !(tot > van && tot <= nu + 36e5)) return js({ ok: false, fout: "Ongeldige vraag" }, 400);
-        const T = (e, p, s) => tb("/api/plugins/telemetry/" + e.t + "/" + e.id + p, s), asset = ents.find((e) => e.t === "ASSET"), pl = ents.filter((e) => e.t === "ENTITY_VIEW").sort((a, b) => (b.naam || "").localeCompare(a.naam || ""))[0];
+        const T = (e, p, s) => tb("/api/plugins/telemetry/" + e.t + "/" + e.id + p, s), asset = ents.find((e) => e.t === "ASSET"), pl = ents.filter((e) => e.t === "ENTITY_VIEW").sort((a, b) => (b.ct || 0) - (a.ct || 0) || (b.naam || "").localeCompare(a.naam || ""))[0]; /* 11.86: nieuwste plaatsing = laatst aangemaakt */
         const [aL, pK, pL] = await Promise.all([!alleenPl && asset ? T(asset, "/values/timeseries", "laatste waarden").catch(() => null) : null, pl ? T(pl, "/keys/timeseries", "meetwaarden").catch(() => []) : [], pl ? T(pl, "/values/timeseries", "live status").catch(() => ({})) : {}]);
         const ks = Array.isArray(pK) ? pK.filter((k) => typeof k === "string") : [], ev = ks.find((k) => /^popitin_placement_[0-9a-f]+$/i.test(k)), fl = ks.find((k) => /_live_faults$/.test(k));
         const h = (k) => k && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: k, startTs: String(Math.round(van)), endTs: String(Math.round(tot)), limit: "1000", agg: "NONE", orderBy: "DESC" }), "historie").then((r) => (r || {})[k] || []).catch(() => []) : [];
         // 10.128: vulling (BiB) per uur, 32 dagen, voor voorspelling en legen
         const vk = ks.find((k) => /_live_fill$/.test(k)), vul = !alleenPl && vk && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: vk, startTs: String(nu - 32 * 864e5), endTs: String(nu), interval: "3600000", agg: "MAX", limit: "1000" }), "vulling").then((r) => ((r || {})[vk] || []).map((x) => [Number(x.ts) || 0, Number(x.value)])).catch(() => []) : [];
         const [evL, flL, ap, vulL] = await Promise.all([h(ev), h(fl), apQ(), vul]);
-        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, vul: alleenPl ? undefined : vulL, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
+        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, vul: alleenPl ? undefined : vulL, pl: pl ? { id: pl.id, naam: pl.label || pl.naam, ct: pl.ct || 0, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
       }
       const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
       if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);
