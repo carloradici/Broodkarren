@@ -40,7 +40,7 @@ export function start(createClient) {
         pak(["/api/user/entityViews?type=popitin-placement-history&pageSize=100&page=0&sortProperty=createdTime&sortOrder=DESC", ...(cid ? ["/api/customer/" + cid + "/entityViews" + pg] : ["/api/tenant/entityViews" + pg])], "ENTITY_VIEW"), // 10.103: plaatsingen (Popitin, mail Mendel 30-11)
         pak(cid ? ["/api/customer/" + cid + "/assets" + pg] : ["/api/tenant/assets" + pg], "ASSET")]);
         await plVerrijk(L[1].l, (p) => tb(p, "plaatsing")).catch(() => null);
-        ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), ct: Number(d?.createdTime || 0), st: x.t === "ENTITY_VIEW" ? plStart(d) : 0, end: x.t === "ENTITY_VIEW" ? plEnd(d) : 0, bron: x.t === "ENTITY_VIEW" ? (d._bron || "") : "", label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
+        ents = L.flatMap((x) => x.l.map((d) => ({ id: String(d?.id?.id || ""), t: x.t, naam: String(d?.name || ""), ct: Number(d?.createdTime || 0), dev: x.t === "ENTITY_VIEW" ? String(d?.entityId?.id || "") : "", st: x.t === "ENTITY_VIEW" ? plStart(d) : 0, end: x.t === "ENTITY_VIEW" ? plEnd(d) : 0, bron: x.t === "ENTITY_VIEW" ? (d._bron || "") : "", label: String(d?.label || ""), type: String(d?.type || "") }))).filter((d) => UUID.test(d.id));
         if (!ents.length && L[0].fout) throw L[0].fout;
         KAS.set(kk, { t: Date.now(), me, cid, L, ents }); }
       if (doe === "apparaten") return js({ ok: true, apparaten: ents });
@@ -57,10 +57,10 @@ export function start(createClient) {
         const u = await leesBewijs(body.bewijs, w); if (!u) return js({ ok: false, fout: "Log opnieuw in met je pincode" }, 401);
         const g = (((await sb.from("app_data").select("waarde").eq("winkel", w).eq("sleutel", "beheer:gebruikers").maybeSingle()).data?.waarde?.lijst) || []).find((x) => x.id === u);
         if (!g || !(g.rol === "admin" || (g.actief !== false && g.rechten?.rvm_cmd === true))) return js({ ok: false, fout: "Geen recht om de automaat te bedienen" }, 403);
-        const ds = ents.filter((e) => e.t === "DEVICE"), d = ds.find((e) => e.id === String(body.id || "")) || ds[0]; if (!d) return js({ ok: false, fout: "Automaat niet gevonden" }, 404);
+        /* 11.92: opdracht naar het apparaat van de actieve plaatsing */ const ds = ents.filter((e) => e.t === "DEVICE"), evq = ents.filter((e) => e.t === "ENTITY_VIEW").sort((a, b) => (b.st || b.ct || 0) - (a.st || a.ct || 0)), plq = (evq.some((e) => e.end) ? evq.find((e) => !e.end) : null) || evq[0], d = (plq?.dev && (ds.find((e) => e.id === plq.dev) || { id: plq.dev, naam: plq.naam })) || ds.find((e) => e.id === String(body.id || "")) || ds[0]; if (!d) return js({ ok: false, fout: "Automaat niet gevonden" }, 404); const dn = (String(d.naam || plq?.naam || "").match(/PROD0*(\d+)/i) || [])[1]; const dnm = dn ? "Prod" + dn.padStart(4, "0") : "de automaat";
         const kz = "cmd|" + w; if (Date.now() - (KAS.get(kz)?.t || 0) < 2e4) return js({ ok: false, fout: "Even wachten, er is net een opdracht gestuurd" }, 429); KAS.set(kz, { t: Date.now() });
         let r; try { r = await fetch(TB + "/api/rpc/twoway/" + encodeURIComponent(d.id), { method: "POST", headers: { "X-Authorization": "ApiKey " + key.trim(), "Content-Type": "application/json" }, body: JSON.stringify({ method: M, params: { command_id: crypto.randomUUID(), confirmed: true }, timeout: 15000, persistent: false }), redirect: "manual", signal: AbortSignal.timeout(25000) }); } catch (_) { return js({ ok: false, fout: "Automaat reageert niet" }, 504); }
-        if (r.status === 401 || r.status === 403) return js({ ok: false, fout: "Geen toestemming bij Popitin: vraag Mendel om de rechten van de sleutel" }, 403);
+        if (r.status === 401 || r.status === 403) return js({ ok: false, fout: "Popitin weigert de opdracht voor " + dnm + ": vraag Mendel om bedienen toe te staan" }, 403);
         if (r.status === 408 || r.status === 504) return js({ ok: false, fout: "Automaat reageert niet" }, 504);
         if (!r.ok) return js({ ok: false, fout: "Popitin antwoordt " + r.status }, 502);
         return js({ ok: true });
@@ -121,7 +121,7 @@ export function start(createClient) {
         // 10.128: vulling (BiB) per uur, 32 dagen, voor voorspelling en legen
         const vk = ks.find((k) => /_live_fill$/.test(k)), vul = !alleenPl && vk && pl ? T(pl, "/values/timeseries?" + new URLSearchParams({ keys: vk, startTs: String(nu - 32 * 864e5), endTs: String(nu), interval: "3600000", agg: "MAX", limit: "1000" }), "vulling").then((r) => ((r || {})[vk] || []).map((x) => [Number(x.ts) || 0, Number(x.value)])).catch(() => []) : [];
         const [evL, flL, ap, vulL] = await Promise.all([h(ev), h(fl), apQ(), vul]);
-        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, vul: alleenPl ? undefined : vulL, pl: pl ? { id: pl.id, naam: pl.naam || pl.label, ct: pl.ct || 0, st: pl.st || pl.ct || 0, act: !!plA, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
+        return js({ ok: true, apparaten: alleenPl ? undefined : ents, asset: asset?.id || null, assetLaatste: aL, ap, vul: alleenPl ? undefined : vulL, pl: pl ? { id: pl.id, dev: pl.dev || "", naam: pl.naam || pl.label, ct: pl.ct || 0, st: pl.st || pl.ct || 0, act: !!plA, ev, flt: fl, live: pL || {}, evL, fltL: flL } : null });
       }
       const id = String(q.get("id") || ""), E = ents.find((d) => d.id === id);
       if (!UUID.test(id) || !E) return js({ ok: false, fout: "Onbekende automaat" }, 400);
