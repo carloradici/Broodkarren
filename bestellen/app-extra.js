@@ -194,6 +194,9 @@ async function scanStart(od, opVondst, rauw) {
 }
 /* ---------- 1.50: naar de terminal (QR per afgevinkt artikel) ---------- */
 // 2.21: in de volgorde waarin je ze hebt afgevinkt (eerst besteld = eerst)
+/* 11.94: onbekend in terminal = notitie 'ot:<key>' met datum */
+function otZet(a, aan) { const t = aan ? C.today() : ''; write('notities', [{ sleutel: 'ot:' + a.key, tekst: t, wie: mijnNaam(), ts: new Date().toISOString() }]); M.ot = M.ot || {}; if (aan) M.ot[a.key] = t; else delete M.ot[a.key]; log('onbekend', `Onbekend in terminal ${a.naam}: ${aan ? 'ja' : 'nee'}`); }
+const otDag = d => `${+d.slice(8)}-${+d.slice(5, 7)}`;
 function terminalLijst(od, cur) { if (!cur) return []; const t = a => (S.bestel[a.key + '|' + cur.besteldag] || {}).besteld_om || ''; return lijstArtikelen(od).filter(a => { const b = S.bestel[a.key + '|' + cur.besteldag]; return b && b.besteld && C.num(b.aantal) > 0; }).sort((x, y) => t(x) < t(y) ? -1 : t(x) > t(y) ? 1 : 0); }
 function terminalModus(od, cur, alles) {
   // 1.70: per artikel onthouden wat al op de terminal staat; opnieuw openen = alleen de rest
@@ -215,10 +218,10 @@ function terminalModus(od, cur, alles) {
       <div class="tmqr">${qr || '<span class="small">Geen bestelnummer: typ het artikel zelf in</span>'}</div><div class="tmnr">${esc(nr)}</div><div class="tmuitleg">Scan de code met de terminal, typ het aantal en tik ✓. Daarna hier Volgende of veeg.</div>
       <div class="telnaam">${esc(a.naam)}</div><div class="telsub">${esc(a.merk || '')}</div>
       <div class="tmaantal">Aantal: <b>${C.fmt(n)}</b> <span>${ehTxt(a, n)}${kwDoos(a) ? ` · ${C.fmt(n * a.he)} ${stukMv(a, n * a.he)}` : ''}</span></div>
-      <div class="telacties tm2"><button id="tmV" ${i ? '' : 'disabled'}>‹ Vorige</button><button class="hoofd" id="tmN">Volgende ›</button></div>`;
+      <div class="telacties tm2"><button id="tmO" class="tmot${(M.ot || {})[a.key] ? ' aan' : ''}">${(M.ot || {})[a.key] ? '✓ Onbekend gemeld · weghalen' : '⚠️ Onbekend in terminal'}</button><button id="tmV" ${i ? '' : 'disabled'}>‹ Vorige</button><button class="hoofd" id="tmN">Volgende ›</button></div>`;
     }
     const b = id => ov.querySelector(id); b('#tmX').onclick = sluit; if (b('#tmK')) b('#tmK').onclick = sluit; if (b('#tmA')) b('#tmA').onclick = () => { ov.remove(); terminalModus(od, cur, true); };
-    if (b('#tmV')) b('#tmV').onclick = () => { if (i > 0) { i--; teken(); } }; if (b('#tmN')) b('#tmN').onclick = verder;
+    if (b('#tmV')) b('#tmV').onclick = () => { if (i > 0) { i--; teken(); } }; if (b('#tmN')) b('#tmN').onclick = verder; if (b('#tmO')) b('#tmO').onclick = () => { const a = arts[i]; if ((M.ot || {})[a.key]) { otZet(a, false); teken(); } else { otZet(a, true); toast('Gemeld als onbekend in terminal'); verder(); } };
   };
   let x0 = null; ov.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   ov.addEventListener('touchend', e => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) < 60) return; if (d < 0 && i < arts.length) verder(); else if (d > 0 && i > 0) { i--; teken(); } });

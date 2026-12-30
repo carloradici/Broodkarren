@@ -200,6 +200,7 @@ function kaart(a, bd, laatste) {
   for (const [ri, r2] of wt.rows.entries()) { if (comp && ri !== 2) continue; let s = 0, any = false; tbl += `<tr><td class="l">${r2.week}</td>${r2.cells.map(c => { if (c.v !== null) { s += c.v; any = true; } return `<td class="${c.actie ? 'a' : ''} ${c.dag === C.today() ? 'today' : ''}">${c.v === null ? '' : C.fmt(c.v)}</td>`; }).join('')}<td>${any ? C.fmt(s) : ''}</td></tr>`; }
   tbl += `<tr class="gd"><td class="l">gem.</td>${wt.gd.map(g => `<td>${C.fmt(g)}</td>`).join('')}<td class="gwt">${C.fmt(wt.gwt)}</td></tr></table>`;
   const labels = [];
+  if (!teller && (M.ot || {})[a.key]) labels.push(`<span class="lbl uit">⚠️ Onbekend in terminal (${otDag(M.ot[a.key])})</span>`);
   { const dm = d => `${+d.slice(8)}-${+d.slice(5, 7)}`, gez = new Set(); // 2.20: met actieweek, tik = actieplanning van die week
     (M.actieArt[a.key] || []).filter(x => x.plek && x.zon >= C.today()).sort((x, y) => x.mon.localeCompare(y.mon)).forEach(pa => { const wk = weekSleutel(pa.mon); if (gez.has(wk)) return; gez.add(wk);
       labels.push(`<button class="lbl info" data-kwwk="${wk}">📍 ${esc(pa.plek)} · wk ${+wk.slice(5)} (${dm(pa.mon)} t/m ${dm(pa.zon)})${pa.plekF > 0 && pa.plekF !== 1 ? ' ×' + String(pa.plekF).replace('.', ',') : ''}</button>`); }); }
