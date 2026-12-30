@@ -86,7 +86,9 @@ function kantoorHomeHtml(){const s=sub;sub='kantoor';try{return meerHtml().repla
 function deelActie(a,v){
   if(a==='deel'){const g=ik();if(!g||!delen().includes(v))return true;const cb=document.getElementById('deelOnthoud');L.deel={...(L.deel||{})};if(cb&&cb.checked)L.deel[g.id]=v;else delete L.deel[g.id];bewaarL();deel=v;tab='home';sub=null;terugL=[];render();return true}
   if(a==='deelkies'){deel='';sub=null;tab='home';render();return true}
-  if(a==='bameld'){baNaar('meldingen');return true}
+  if(a==='bameld'){tab='meer';sub='push';render();return true}
+  if(a==='bameldaan'){const f=pBa();if(f?.meldAan)f.meldAan().then(()=>{toast('Meldingen van Bestellen staan aan');render()}).catch(()=>toast('Aanzetten lukte niet'));return true}
+  if(a==='batijd'){const f=pBa(),q=id=>document.getElementById(id)?.value;if(f?.meldTijd?.({uur:+q('btU')||3,bestel:q('btB')||'08:30',export:q('btE')||'10:00',inout:q('btI')||'11:00'}))toast('Tijden opgeslagen');return true}
   if(deel===''&&a==='sub'){const d=delen();deel=(L.deel||{})[L.sessie]||(d.includes('brood')?'brood':d[0]);tab='meer';sub=null;terugL=[]} // 10.76: Algemeen op de keuzepagina
   if(a==='terug'){let p;while((p=terugL.pop())&&p.tab===tab&&p.sub===sub);p=p||terugDoel();plekBewaar();tab=p.tab;sub=p.sub;render();plekTerug(false);return true}
   return drActie(a,v)}

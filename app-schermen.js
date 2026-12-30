@@ -230,7 +230,7 @@ function meerHtml(){
   if(sub==='export'&&mag('export'))return terug+exportHtml();
   if(sub==='notities')return terug+notOverzichtHtml();
   if(sub==='materiaal')return terug+materiaalHtml();
-  if(sub==='push'&&isAdmin()&&kanBeheren())return terug+pushHtml();
+  if(sub==='push')return terug+(isAdmin()&&kanBeheren()?pushHtml():pushMHtml());
   if(sub==='cadeau'&&isAdmin()&&kanBeheren())return terug+cadeauHtml();
   if(sub==='klaar'&&isAdmin()&&kanBeheren())return terug+klaarHtml();
   if(sub==='dervlijsten'&&mag('derving'))return terug+dervLijstenHtml();

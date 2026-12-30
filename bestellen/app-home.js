@@ -424,6 +424,9 @@ async function pushAbo() {
   if (!sub) { const b64 = VAPID_PUB.replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(b64 + '='.repeat((4 - b64.length % 4) % 4)); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); }
   return sub.toJSON();
 }
+function meldInfo() { const cur = ls.get('cba-push'), uit = (cur && cur.uit) || [], p = (S.inst && S.inst.push) || {}; return { aan: !!cur && pushStatus() === 'granted', soorten: SOORTEN.filter(s => !s[3] || mag(s[3])).map(s => ({ k: s[0], t: s[1], s: s[2], aan: !uit.includes(s[0]) })), tijden: mag('instellingen') ? { uur: +p.uur || 3, bestel: p.bestel || '08:30', export: p.export || '10:00', inout: p.inout || '11:00' } : null }; }
+async function meldZet(k, aan) { const u = new Set((ls.get('cba-push') || {}).uit || []); aan ? u.delete(k) : u.add(k); await pushOpslaan([...u]); return true; }
+function meldTijd(t) { if (!mag('instellingen')) return false; saveInst(Object.assign({}, S.inst || {}, { push: Object.assign({}, (S.inst && S.inst.push) || {}, t) })); return true; }
 async function pushOpslaan(uit) {
   const sub = await pushAbo(); const cur = ls.get('cba-push') || {};
   const row = { winkel_id: W, endpoint: sub.endpoint, sub, wie: wieSleutel(), rol: mag('upload') ? 'beheer' : 'medewerker', uit: uit || cur.uit || [] };
@@ -432,6 +435,7 @@ async function pushOpslaan(uit) {
 /* 2.34: foutmelding in gewone taal */
 const pushFout = e => { const m = String((e && e.message) || e); return /23514|check constraint/i.test(m) ? 'de server-update (SQL) is nog niet gedraaid' : /401|JWT|jwt/.test(m) ? 'je sessie is verlopen, log opnieuw in' : /42501|row-level|permission/i.test(m) ? 'geen toegang, log opnieuw in' : /Failed to fetch|NetworkError|Load failed/i.test(m) ? 'geen internet' : m.slice(0, 120); };
 function renderMeldingen() {
+  if (INAPP) { naarWA('sub', 'push'); ui.tab = 'meer'; return render(); }
   const v = $('#view'); const st = pushStatus(); const cur = ls.get('cba-push');
   const uit = (cur && cur.uit) || [];
   let h = '<div class="blk"><h2>Pushmeldingen</h2>' + (INAPP ? '<p class="small">Meldingen van Bestellen komen binnen via Coop Winkelapp. Krijg je niets? Zet meldingen aan in de Winkelapp bij Meer › Meldingen.</p>' : '');

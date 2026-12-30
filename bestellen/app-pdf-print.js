@@ -237,7 +237,7 @@ function meerItems() {
   const kU = mag('upload'), kI = mag('instellingen'), kT = mag('team');
   const L = [
     ['mij', 'mApp', '⚙️', INAPP ? 'Weergave Bestellen' : 'App-instellingen', 'Licht of donker, tekstgrootte, scannen', 'weergave thema donker licht donkere modus lettergrootte tekst groot scherm', true, () => ga('appinst')],
-    ['mij', 'mMeld', '🔔', INAPP ? 'Meldingen Bestellen' : 'Pushmeldingen', 'Meldingen op dit toestel aan of uit', 'notificatie notificaties push bel herinnering melding', true, () => ga('meldingen')],
+    ...(INAPP ? [] : [['mij', 'mMeld', '🔔', 'Pushmeldingen', 'Meldingen op dit toestel aan of uit', 'notificatie notificaties push bel herinnering melding', true, () => ga('meldingen')]]),
     ['snel', 'mLev', '🚚', 'Overtypen in de terminal', 'Per leverancier, met controle', 'leverancier terminal versunie van tol lijst bellen pdf printen', mag('bestellen') || mag('afvinken'), () => ga('leverancier')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mRoute', '🚶', 'Looproute', 'Bestellijst in de volgorde waarin je door de winkel loopt', 'looproute route pad paden volgorde lopen winkel stelling bestelvolgorde', mag('bestellen') || mag('afvinken'), () => ga('route')],
     [kantoorMag() ? 'bestellen' : 'snel', 'mEer', '📜', 'Eerdere bestellingen', 'Terugkijken wat er per besteldag besteld is', 'eerder vorige bestellingen geschiedenis historie besteld terugkijken', mag('bestellen') || mag('afvinken'), () => { ui.eTerug = null; ga('eerder'); }],

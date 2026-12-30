@@ -641,3 +641,5 @@ input[type=checkbox],input[type=radio]{accent-color:var(--oranje)}
 .tbmeer>summary::after{content:"▾";margin-left:8px;color:var(--oranje)}.tbmeer[open]>summary::after{content:"▴"}.tbmeer>summary::-webkit-details-marker{display:none}
 .vuzk .vuzkr{display:flex;gap:12px;align-items:flex-start}.vuzk img{width:96px;max-height:130px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--lijn);flex:none;cursor:zoom-in}.vuzk img.groot{width:100%;max-height:none}.vuzk .vuzkr:has(img.groot){flex-direction:column}.vuzk .rbknop{margin:10px 0 0}.vuzk .groen{color:var(--groen,#2e9d4f);font-weight:600}
 #vuView .vuzk .rbknop{margin:10px 0 0}
+details.pgrp>summary{list-style:none}details.pgrp>summary::-webkit-details-marker{display:none}details.pgrp[open] .pgpijl{display:inline-block;transform:rotate(90deg)}details.pgrp .sectie{margin-left:0;margin-right:0}
+details.pgrp .rij .knop{flex:none;width:44px;min-width:44px!important;padding:0}details.pgrp .rij b{font-size:15px}
