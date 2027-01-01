@@ -643,3 +643,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--oranje)}
 #vuView .vuzk .rbknop{margin:10px 0 0}
 details.pgrp>summary{list-style:none}details.pgrp>summary::-webkit-details-marker{display:none}details.pgrp[open] .pgpijl{display:inline-block;transform:rotate(90deg)}details.pgrp .sectie{margin-left:0;margin-right:0}
 details.pgrp .rij .knop{flex:none;width:44px;min-width:44px!important;padding:0}details.pgrp .rij b{font-size:15px}
+/* 12.00: statiegeld codelijst inklapbaar + Meer details voor medewerkers */
+.rvcd{border-bottom:1px solid var(--lijn,rgba(127,127,127,.25))}.rvcd>summary{list-style:none;cursor:pointer;padding:12px 4px;display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}.rvcd>summary::-webkit-details-marker{display:none}.rvcd>summary::after{content:'›';margin-left:auto;font-size:20px;opacity:.6;transition:transform .2s}.rvcd[open]>summary::after{transform:rotate(90deg)}
+.rvdet{margin-top:10px}.rvdet>summary{list-style:none;cursor:pointer;text-align:center;padding:12px;border:2px solid var(--oranje);border-radius:14px;color:var(--oranje);font-weight:700}.rvdet>summary::-webkit-details-marker{display:none}.rvdet[open]>summary{margin-bottom:10px}
